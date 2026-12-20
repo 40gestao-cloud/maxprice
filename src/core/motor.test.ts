@@ -213,7 +213,7 @@ describe('tabelas do Simples', () => {
     expect(codigos(anexoPeloFatorR('', 0))).toEqual(['valor_invalido', 'valor_invalido'])
   })
   it('empregados do MEI por ano', () => {
-    expect([2026, 2027, 2030].map(empregadosDoMei)).toEqual([1, 2, 2])
+    expect([2000, 2026, 2027, 2030].map(empregadosDoMei)).toEqual([1, 1, 2, 2])
   })
   it('teto do MEI por ano', () => {
     expect([2010, 2026, 2027, 2030].map((a) => tetoDoMei(a).toString())).toEqual([
