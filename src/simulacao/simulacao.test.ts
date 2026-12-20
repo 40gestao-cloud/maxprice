@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formarPreco } from '../core'
+import { Decimal, formarPreco } from '../core'
 import { avisosDosDados } from './avisos'
 import { CAMPOS_INICIAIS, type Campos, camposIniciais, ITEM_VAZIO } from './campos'
 import {
@@ -201,6 +201,32 @@ describe('avisos dos dados', () => {
     expect(codigos(mei, 2026)).toEqual(['teto_do_mei']) // 96 mil por ano
     expect(codigos(mei, 2027)).toEqual([])
     expect(codigos(g1)).toEqual([])
+  })
+  it('teto e empregados do MEI também nos serviços pela jornada', () => {
+    const salao: Campos = {
+      ...camposIniciais('beleza_estetica'),
+      minutos: '60',
+      custos_fixos_mes: '2.640',
+      aproveitamento: '75',
+      regime: 'mei',
+      lucro: '20',
+    }
+    const doSalao = (c: Campos, ano: number) =>
+      avisosDosDados('beleza_estetica', c, ano, new Decimal('66.67')).map((a) => a.codigo)
+    // 8 h × 22 dias × 75% = 132 atendimentos de 1 h × 66,67 × 12 = 105.605,28 por ano
+    expect(doSalao(salao, 2026)).toEqual(['teto_do_mei'])
+    expect(doSalao(salao, 2027)).toEqual([])
+    const [aviso] = avisosDosDados('beleza_estetica', salao, 2026, new Decimal('66.67'))
+    expect(aviso!.mensagem).toMatch(/132 atendimentos por mês/)
+    expect(aviso!.mensagem).toMatch(/6\.750,00 por mês de atividade/)
+    // sem o preço não dá para estimar o faturamento
+    expect(avisosDosDados('beleza_estetica', salao, 2026)).toEqual([])
+    // o dono mais um empregado em 2026, mais dois a partir de 2027
+    const tres = { ...salao, pessoas: '3', aproveitamento: '10' }
+    expect(doSalao(tres, 2026)).toEqual(['empregados_do_mei'])
+    expect(doSalao(tres, 2027)).toEqual([])
+    expect(doSalao({ ...tres, pessoas: '4' }, 2027)).toEqual(['empregados_do_mei'])
+    expect(doSalao({ ...tres, regime: 'simples', rbt12: '100.000' }, 2026)).toEqual([])
   })
   it('sublimite, Anexo IV e taxa do cartão junto com a do canal', () => {
     expect(codigos({ ...g1, regime: 'simples', rbt12: '4.000.000' })).toEqual(['sublimite'])

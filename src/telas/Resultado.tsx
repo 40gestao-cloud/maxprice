@@ -66,7 +66,7 @@ export function Resultado({ id, nicho, campos }: Props) {
             <SubTitulo>Para onde vai o dinheiro</SubTitulo>
             <TabelaMemoria memoria={m} />
           </Painel>
-          {[...p.avisos, ...avisosDosDados(nicho, campos, ANO)].map((a) => (
+          {[...p.avisos, ...avisosDosDados(nicho, campos, ANO, m.precoAoCliente)].map((a) => (
             <Aviso key={a.codigo} tipo="aviso">
               {a.mensagem}
             </Aviso>
@@ -227,6 +227,8 @@ function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado:
       )}
       <p className="mt-1 text-sm text-secundario">
         Vendendo a mesma quantidade. O custo fixo não baixa com o desconto.
+        {entrada.taxasFixas.some((t) => t.id === 'marketplace_fixa') &&
+          ' A taxa fixa e o frete do canal podem mudar com o preço: confira no site do canal.'}
       </p>
     </Painel>
   )
@@ -366,8 +368,7 @@ function Equilibrio({ custos, informados, falta, memoria }: PropsEquilibrio) {
       {pe.ok ? (
         <p className="mt-2">
           Com {reais(custos)} de custos fixos no mês
-          {custos.equals(informados ?? 0) ? '' : ', já com os salários'}, o negócio empata vendendo
-          só isto com{' '}
+          {custos.equals(informados ?? 0) ? '' : ', já com os salários'}, o negócio empata com{' '}
           <strong>
             {decimalBR(pe.valor.unidades, 0)} {pe.valor.unidades.equals(1) ? 'venda' : 'vendas'}
           </strong>{' '}

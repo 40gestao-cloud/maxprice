@@ -99,6 +99,12 @@ function enganosDeCusto(nicho: Nicho, c: Campos): Engano[] {
     { minutos: digitar(n(c.minutos).dividedBy(100).times(60)) },
   )
   se(
+    c.valor_hora !== '' && c.minutos_pausa !== '',
+    'pausa_esquecida',
+    'Você cobrou a mão de obra pelo tempo de cadeira inteiro. Na pausa, a profissional atende outra pessoa: tire a pausa da mão de obra.',
+    { minutos_pausa: '' },
+  )
+  se(
     c.metodo_fixo === 'hora_mes',
     'aproveitamento_esquecido',
     'Você dividiu pela jornada cheia. Conte só as horas que viram atendimento pago.',

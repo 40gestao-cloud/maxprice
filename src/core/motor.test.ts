@@ -21,6 +21,7 @@ import {
   simplesNacional,
   somar,
   tetoDoMei,
+  empregadosDoMei,
 } from './index'
 
 const base = (custo: number | string, extra: Partial<BasePreco> = {}): BasePreco => ({
@@ -210,6 +211,9 @@ describe('tabelas do Simples', () => {
     expect(anexoPeloFatorR(28000, 100000)).toEqual({ ok: true, valor: 'III' })
     expect(anexoPeloFatorR(27999, 100000)).toEqual({ ok: true, valor: 'V' })
     expect(codigos(anexoPeloFatorR('', 0))).toEqual(['valor_invalido', 'valor_invalido'])
+  })
+  it('empregados do MEI por ano', () => {
+    expect([2026, 2027, 2030].map(empregadosDoMei)).toEqual([1, 2, 2])
   })
   it('teto do MEI por ano', () => {
     expect([2010, 2026, 2027, 2030].map((a) => tetoDoMei(a).toString())).toEqual([

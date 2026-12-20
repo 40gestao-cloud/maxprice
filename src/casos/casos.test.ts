@@ -19,7 +19,7 @@ const GABARITO: Record<string, [string, string, string]> = {
   bolo: ['3.24', '47', '6.12'],
   executivo: ['12.46', '56', '28.32'],
   corte: ['23.00', '30', '32.86'],
-  coloracao: ['123.35', '38', '198.95'],
+  coloracao: ['112.35', '38', '181.21'],
   manicure: ['23.20', '20', '29.00'],
   computador: ['115.00', '29', '161.97'],
   consultoria: ['1010.00', '35', '1553.85'],
@@ -77,7 +77,10 @@ describe('outros enganos', () => {
     ['cafe', 'custo', '12', 'frete_esquecido'],
     ['fone', 'custo', '69', 'taxa_fixa_esquecida'],
     ['batata', 'custo', '15,30', 'rendimento_esquecido'],
-    ['coloracao', 'custo', '108,35', 'aproveitamento_esquecido'],
+    // 36 + 2 + 1,35 + 33 + 25: a estrutura dividida pelas 352 horas da jornada cheia
+    ['coloracao', 'custo', '97,35', 'aproveitamento_esquecido'],
+    // mão de obra de 2 h em vez de 1 h 30
+    ['coloracao', 'custo', '123,35', 'pausa_esquecida'],
     ['cafe', 'percentuais', '33', 'lucro_esquecido'],
     ['cafe', 'percentuais', '23', 'custo_fixo_esquecido'],
     ['cafe', 'divisor', '0,48', 'percentual_no_lugar_do_divisor'],

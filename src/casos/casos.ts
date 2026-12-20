@@ -181,7 +181,7 @@ export const CASOS: Caso[] = [
     'beleza_estetica',
     'coloracao',
     'Coloração completa',
-    'O salão do MaxStudio faz coloração. Nem toda a jornada da equipe vira atendimento.',
+    'O salão do MaxStudio faz coloração. Enquanto a tinta age, a profissional atende outra cliente. Nem toda a jornada da equipe vira atendimento.',
     {
       itens: [
         { nome: 'Tinta', preco: '36,00', embalagem: '60', usada: '60' },
@@ -189,6 +189,7 @@ export const CASOS: Caso[] = [
         { nome: 'Xampu', preco: '45,00', embalagem: '1.000', usada: '30' },
       ],
       minutos: '120',
+      minutos_pausa: '30',
       valor_hora: '22,00',
       custos_fixos_mes: '4.400,00',
       pessoas: '2',

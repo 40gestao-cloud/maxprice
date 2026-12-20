@@ -302,7 +302,7 @@ const custoFixo = (n: Nicho): DefCampo[] => {
       ajuda:
         n === 'comercio_varejo'
           ? 'Aluguel, energia, salários com encargos, pró-labore, troca de equipamentos, DAS do MEI.'
-          : 'Aluguel, energia, troca de equipamentos, DAS do MEI. Sem a mão de obra da etapa 1.',
+          : 'Aluguel, energia, pró-labore de quem não atende, troca de equipamentos, DAS do MEI. Sem a mão de obra da etapa 1.',
       obrigatorio: true,
       visivel: (c) => c.metodo_fixo === 'mes' || c.metodo_fixo === 'hora_mes',
     },

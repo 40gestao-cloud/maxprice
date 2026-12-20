@@ -1,5 +1,12 @@
 // Alertas que não impedem o preço: limites da lei e dados que não combinam entre si.
-import { horasProdutivas, ler, SUBLIMITE_ICMS_ISS, tetoDoMei } from '../core'
+import {
+  type Decimal,
+  empregadosDoMei,
+  horasProdutivas,
+  ler,
+  SUBLIMITE_ICMS_ISS,
+  tetoDoMei,
+} from '../core'
 import { enxuto, lerBR, reais } from '../lib/numeros'
 import type { Campos } from './campos'
 import { jornadaDe, simplesDe } from './interpretar'
@@ -7,17 +14,61 @@ import type { Nicho } from './nichos'
 
 type AvisoDosDados = { codigo: string; mensagem: string }
 
-export function avisosDosDados(n: Nicho, c: Campos, ano: number): AvisoDosDados[] {
-  const avisos: AvisoDosDados[] = []
+/**
+ * Faturamento do ano que os dados indicam, ou null quando não dá para saber.
+ * Nos serviços pela jornada: as horas vendidas no mês ÷ horas de cada atendimento.
+ */
+function faturamentoDoAno(
+  n: Nicho,
+  c: Campos,
+  preco: Decimal | null,
+): { valor: Decimal; atendimentos?: Decimal } | null {
+  if (c.metodo_fixo === 'mes') {
+    const mes = ler(lerBR(c.faturamento_mes))
+    return mes ? { valor: mes.times(12) } : null
+  }
+  if (c.metodo_fixo !== 'hora_mes' || !preco) return null
+  const horasDoMes = horasProdutivas(jornadaDe(c))
+  const porAtendimento =
+    n === 'beleza_estetica' ? ler(lerBR(c.minutos))?.dividedBy(60) : ler(lerBR(c.horas))
+  if (!horasDoMes.ok || !porAtendimento || porAtendimento.isZero()) return null
+  const atendimentos = horasDoMes.valor.dividedBy(porAtendimento).floor()
+  return { valor: atendimentos.times(preco).times(12), atendimentos }
+}
 
-  const porAno = ler(lerBR(c.faturamento_mes))?.times(12)
+function avisosDoMei(n: Nicho, c: Campos, ano: number, preco: Decimal | null): AvisoDosDados[] {
+  if (c.regime !== 'mei') return []
+  const avisos: AvisoDosDados[] = []
   const teto = tetoDoMei(ano)
-  if (c.regime === 'mei' && c.metodo_fixo === 'mes' && porAno?.greaterThan(teto)) {
+  const doAno = faturamentoDoAno(n, c, preco)
+  if (doAno?.valor.greaterThan(teto)) {
+    const origem = doAno.atendimentos
+      ? `Com a jornada e o aproveitamento informados, são ${enxuto(doAno.atendimentos, 0)} atendimentos por mês a ${reais(preco!)}: ${reais(doAno.valor)} por ano.`
+      : `Esse faturamento dá ${reais(doAno.valor)} por ano.`
     avisos.push({
       codigo: 'teto_do_mei',
-      mensagem: `Esse faturamento dá ${reais(porAno)} por ano. Em ${ano}, o MEI só pode faturar ${reais(teto)}. Use o Simples Nacional.`,
+      mensagem: `${origem} Em ${ano}, o MEI só pode faturar ${reais(teto)}, ou ${reais(teto.dividedBy(12))} por mês de atividade para quem abriu no ano. Use o Simples Nacional.`,
     })
   }
+  const pessoas = c.metodo_fixo === 'hora_mes' ? ler(lerBR(c.pessoas)) : null
+  const limite = empregadosDoMei(ano)
+  if (pessoas?.greaterThan(limite + 1)) {
+    avisos.push({
+      codigo: 'empregados_do_mei',
+      mensagem: `Em ${ano}, o MEI pode ter só ${limite === 1 ? 'um empregado' : `${limite} empregados`} além do dono, e são ${enxuto(pessoas, 0)} pessoas atendendo. Use o Simples Nacional.`,
+    })
+  }
+  return avisos
+}
+
+export function avisosDosDados(
+  n: Nicho,
+  c: Campos,
+  ano: number,
+  /** preço ao cliente, para estimar o faturamento pela jornada */
+  preco: Decimal | null = null,
+): AvisoDosDados[] {
+  const avisos = avisosDoMei(n, c, ano, preco)
 
   const simples = c.regime === 'simples' ? simplesDe(n, c) : null
   if (simples?.ok && ler(lerBR(c.rbt12))?.greaterThan(SUBLIMITE_ICMS_ISS)) {

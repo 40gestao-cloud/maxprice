@@ -12,3 +12,13 @@ const TETOS = [
 /** Receita bruta máxima do MEI no ano. */
 export const tetoDoMei = (ano: number): Decimal =>
   new Decimal((TETOS.find((t) => ano >= t.desde) ?? TETOS[TETOS.length - 1]!).valor)
+
+// Art. 18-C da LC 123/2006, com a LC 238/2026: dois empregados a partir de 2027.
+const EMPREGADOS = [
+  { desde: 2027, valor: 2 },
+  { desde: 2009, valor: 1 },
+]
+
+/** Quantos empregados o MEI pode ter no ano, além do próprio dono. */
+export const empregadosDoMei = (ano: number): number =>
+  (EMPREGADOS.find((e) => ano >= e.desde) ?? EMPREGADOS[EMPREGADOS.length - 1]!).valor
