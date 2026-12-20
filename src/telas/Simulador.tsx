@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Aviso, classesBotao, Vazio } from '../componentes/base'
 import { casoPorId } from '../casos/casos'
 import { enderecos, trocarPor } from '../lib/rota'
-import { abrir, novaSimulacao, salvar, type Simulacao } from '../lib/simulacoes'
+import { desempacotar, idDoPacote } from '../lib/compartilhar'
+import { abrir, novaSimulacao, receber, salvar, type Simulacao } from '../lib/simulacoes'
 import type { Campos } from '../simulacao/campos'
 import type { Nicho } from '../simulacao/nichos'
 import { Dados } from './Dados'
@@ -23,6 +24,34 @@ export function Nova({ nicho, caso }: { nicho: Nicho; caso?: string }) {
     salvar(s).then(abrirResultado, abrirResultado)
   }, [nicho, caso])
   return null
+}
+
+/** Simulação que chegou por link: fica guardada e abre no preço. */
+export function Receber({ nicho, pacote }: { nicho: Nicho; pacote: string }) {
+  // App dá uma `key` por link, então o pacote não muda nesta tela
+  const [lido] = useState(() => desempacotar(nicho, pacote))
+  const [falhou, setFalhou] = useState(false)
+  const jaAbriu = useRef(false)
+  useEffect(() => {
+    if (jaAbriu.current || !lido) return
+    jaAbriu.current = true
+    receber(idDoPacote(nicho, pacote), nicho, lido.campos, lido.autor).then(
+      (s) => trocarPor(enderecos.resultado(s.id)),
+      () => setFalhou(true),
+    )
+  }, [nicho, pacote, lido])
+  if (lido && !falhou) return null
+  return (
+    <Vazio
+      icone="simulacoes"
+      titulo="Link incompleto"
+      texto="Este link de simulação chegou cortado. Peça para mandarem de novo."
+    >
+      <a href={enderecos.inicio} className={classesBotao()}>
+        Ir para o início
+      </a>
+    </Vazio>
+  )
 }
 
 type Props = { id: string; etapa: number | null }
@@ -81,7 +110,7 @@ export function Simulador({ id, etapa }: Props) {
         </div>
       )}
       {etapa === null ? (
-        <Resultado id={id} nicho={sim.nicho} campos={sim.campos} />
+        <Resultado sim={sim} />
       ) : (
         <Dados
           key={etapa}

@@ -9,7 +9,8 @@ import { Area } from './telas/Area'
 import { Aula } from './telas/Aula'
 import { Inicio } from './telas/Inicio'
 import { Simulacoes } from './telas/Simulacoes'
-import { Nova, Simulador } from './telas/Simulador'
+import { Comparar } from './telas/Comparar'
+import { Nova, Receber, Simulador } from './telas/Simulador'
 import { Casos, Treino } from './telas/Treino'
 
 export function App() {
@@ -31,6 +32,10 @@ export function App() {
         {rota.tela === 'casos' && <Casos />}
         {rota.tela === 'treino' && <Treino key={rota.id} id={rota.id} />}
         {rota.tela === 'nova' && <Nova nicho={rota.nicho} caso={rota.caso} />}
+        {rota.tela === 'abrir' && (
+          <Receber key={rota.pacote} nicho={rota.nicho} pacote={rota.pacote} />
+        )}
+        {rota.tela === 'comparar' && <Comparar key={`${rota.a}/${rota.b}`} a={rota.a} b={rota.b} />}
         {(rota.tela === 'dados' || rota.tela === 'resultado') && (
           <Simulador key={rota.id} id={rota.id} etapa={rota.tela === 'dados' ? rota.etapa : null} />
         )}

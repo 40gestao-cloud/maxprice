@@ -14,6 +14,10 @@ export type Simulacao = {
   campos: Campos
   criadaEm: number
   atualizadaEm: number
+  /** quem mandou, quando a simulação chegou por link */
+  autor?: string
+  /** a simulação de onde esta foi copiada, para comparar as duas */
+  base?: string
 }
 
 const guarda = createStore('maxprice', 'simulacoes')
@@ -43,7 +47,62 @@ const completar = (s: Simulacao): Simulacao => ({
   campos: Object.assign(camposIniciais(s.nicho), { mao_metodo: 'hora' }, s.campos),
 })
 
-export const salvar = (s: Simulacao) => set(s.id, s, guarda)
+/**
+ * Pede ao navegador que não apague as simulações quando faltar espaço. Chrome e
+ * Edge decidem sozinhos, sem perguntar; quem recusa só deixa tudo como antes.
+ */
+let pediuParaGuardar = false
+function pedirParaGuardar() {
+  if (pediuParaGuardar) return
+  pediuParaGuardar = true
+  const armazenamento = navigator.storage
+  if (!armazenamento?.persist) return
+  void armazenamento
+    .persisted()
+    .then((ja) => ja || armazenamento.persist())
+    .catch(() => false)
+}
+
+export const salvar = (s: Simulacao) => {
+  pedirParaGuardar()
+  return set(s.id, s, guarda)
+}
+/** Copia para testar outro cenário: muda um dado e compara com a original. */
+export async function duplicar(s: Simulacao): Promise<Simulacao> {
+  const agora = Date.now()
+  const nome = s.campos.produto.trim()
+  const copia: Simulacao = {
+    id: crypto.randomUUID(),
+    dono: VISITANTE,
+    nicho: s.nicho,
+    campos: {
+      ...structuredClone(s.campos),
+      produto: nome ? `${nome} (outro cenário)` : 'Outro cenário',
+    },
+    criadaEm: agora,
+    atualizadaEm: agora,
+    base: s.id,
+  }
+  await salvar(copia)
+  return copia
+}
+
+/** Guarda a simulação recebida; o mesmo link abre sempre a mesma. */
+export async function receber(
+  id: string,
+  nicho: Nicho,
+  campos: Campos,
+  autor: string,
+): Promise<Simulacao> {
+  const ja = await get<Simulacao>(id, guarda)
+  if (ja) return completar(ja)
+  const agora = Date.now()
+  const s: Simulacao = { id, dono: VISITANTE, nicho, campos, criadaEm: agora, atualizadaEm: agora }
+  if (autor) s.autor = autor
+  await salvar(s)
+  return s
+}
+
 export const apagar = (id: string) => del(id, guarda)
 export const apagarTudo = () => clear(guarda)
 

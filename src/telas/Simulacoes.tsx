@@ -203,8 +203,15 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
           className="group flex flex-1 flex-col gap-4 px-4 pt-4"
         >
           <span className="flex items-start justify-between gap-3">
-            <span className="min-w-0 text-lg leading-snug font-extrabold break-words group-hover:underline">
-              {nomeDe(s)}
+            <span className="min-w-0">
+              <span className="block text-lg leading-snug font-extrabold break-words group-hover:underline">
+                {nomeDe(s)}
+              </span>
+              {s.autor && (
+                <span className="mt-1 block text-sm font-bold text-marca">
+                  Recebida de {s.autor}
+                </span>
+              )}
             </span>
             {m ? (
               <EtiquetaMini>{reais(m.precoAoCliente)}</EtiquetaMini>

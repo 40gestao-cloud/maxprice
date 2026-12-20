@@ -1,0 +1,247 @@
+// Dois cenários lado a lado: o aluno muda um dado e vê o que acontece com o preço.
+import { useEffect, useState } from 'react'
+
+import { Atalho, Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
+import { BarraPreco } from '../componentes/BarraPreco'
+import { Icone } from '../componentes/Icone'
+import { nomeDe } from '../componentes/LinhaSimulacao'
+import { partesDe } from '../componentes/partesDoPreco'
+import { compararLados, conclusao, type Lado } from '../lib/comparar'
+import { reais } from '../lib/numeros'
+import { enderecos, irPara } from '../lib/rota'
+import { abrir, duplicar, listar, type Simulacao } from '../lib/simulacoes'
+import { custosFixosDoMes, precoDosCampos } from '../simulacao/interpretar'
+import { NICHOS } from '../simulacao/nichos'
+
+const ladoDe = (s: Simulacao): Lado | null => {
+  const r = precoDosCampos(s.nicho, s.campos)
+  return r.ok
+    ? { memoria: r.valor.memoria, custosFixos: custosFixosDoMes(s.nicho, s.campos) }
+    : null
+}
+
+type Props = { a: string; b?: string }
+
+export function Comparar({ a, b }: Props) {
+  const [lista, setLista] = useState<Simulacao[] | null>(null)
+  const [falhou, setFalhou] = useState(false)
+
+  useEffect(() => {
+    listar().then(setLista, () => setFalhou(true))
+  }, [])
+
+  // a recém-aberta ainda pode não estar na lista: abre direto pelo id
+  const [simA, setSimA] = useState<Simulacao | null | undefined>(undefined)
+  useEffect(() => {
+    abrir(a).then(setSimA, () => setSimA(null))
+  }, [a])
+
+  if (falhou || simA === null) {
+    return (
+      <Vazio
+        icone="simulacoes"
+        titulo="Simulação não encontrada"
+        texto="Ela foi apagada ou está salva em outro aparelho."
+      >
+        <a href={enderecos.simulacoes} className={classesBotao()}>
+          Minhas simulações
+        </a>
+      </Vazio>
+    )
+  }
+  if (!lista || simA === undefined) return null
+
+  const simB = b ? lista.find((s) => s.id === b) : undefined
+  if (!b || !simB) return <Escolher base={simA} lista={lista} />
+  return <LadoALado simA={simA} simB={simB} />
+}
+
+function Escolher({ base, lista }: { base: Simulacao; lista: Simulacao[] }) {
+  const [criando, setCriando] = useState(false)
+  const outras = lista
+    .filter((s) => s.id !== base.id && ladoDe(s))
+    // primeiro as da mesma área, que é a comparação que faz sentido
+    .sort((x, y) => Number(y.nicho === base.nicho) - Number(x.nicho === base.nicho))
+  const criar = async () => {
+    setCriando(true)
+    try {
+      const copia = await duplicar(base)
+      irPara(enderecos.dados(copia.id))
+    } catch {
+      setCriando(false)
+    }
+  }
+  return (
+    <div data-nicho={base.nicho}>
+      <Titulo>Comparar cenários</Titulo>
+      <p className="mt-2 text-lg text-secundario">
+        Mude um dado de “{nomeDe(base)}” e veja o que acontece com o preço e o lucro.
+      </p>
+      <Painel className="mt-5">
+        <SubTitulo>Criar outro cenário</SubTitulo>
+        <p className="mt-1">
+          Faz uma cópia com os mesmos dados. Troque o que quiser testar, por exemplo o canal de
+          venda, o imposto ou o lucro, e volte aqui para comparar.
+        </p>
+        <Botao className="mt-4 w-full sm:w-auto" onClick={criar} disabled={criando}>
+          <Icone nome="mais" className="size-5" />
+          Criar cópia para testar
+        </Botao>
+      </Painel>
+      {outras.length > 0 && (
+        <Painel className="mt-4">
+          <SubTitulo>Ou compare com uma que você já fez</SubTitulo>
+          <ul className="mt-2 divide-y-2 divide-dashed divide-linha">
+            {outras.map((s) => {
+              const lado = ladoDe(s)!
+              return (
+                <li key={s.id} data-nicho={s.nicho}>
+                  <a
+                    href={enderecos.comparar(base.id, s.id)}
+                    className="group flex items-center gap-3 rounded-xl py-3 hover:bg-marca-clara sm:-mx-2 sm:px-2"
+                  >
+                    <span className="rounded-xl bg-marca p-2 text-white">
+                      <Icone nome={s.nicho} className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-extrabold break-words">{nomeDe(s)}</span>
+                      <span className="block text-sm text-secundario">
+                        {NICHOS[s.nicho].nome}, {reais(lado.memoria.precoAoCliente)}
+                      </span>
+                    </span>
+                    <Atalho>Comparar</Atalho>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </Painel>
+      )}
+    </div>
+  )
+}
+
+function LadoALado({ simA, simB }: { simA: Simulacao; simB: Simulacao }) {
+  const a = ladoDe(simA)
+  const b = ladoDe(simB)
+  if (!a || !b) {
+    const falta = a ? simB : simA
+    return (
+      <Vazio
+        icone="comparar"
+        titulo="Faltam dados"
+        texto={`“${nomeDe(falta)}” ainda não tem preço.`}
+      >
+        <a href={enderecos.dados(falta.id)} className={classesBotao()}>
+          Completar os dados
+        </a>
+      </Vazio>
+    )
+  }
+  const linhas = compararLados(a, b)
+  return (
+    <>
+      <Titulo>Comparar cenários</Titulo>
+      <p
+        role="status"
+        className="mt-4 rounded-2xl bg-lucro px-4 py-3 text-lg font-extrabold text-tinta shadow-[0_3px_0_#a88600]"
+      >
+        {conclusao(a.memoria, b.memoria)}
+      </p>
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
+        <Cenario numero={1} sim={simA} lado={a} />
+        <Cenario numero={2} sim={simB} lado={b} />
+      </div>
+      <Painel className="mt-4 px-3 sm:px-6">
+        <SubTitulo>Linha por linha</SubTitulo>
+        <table className="mt-2 w-full border-collapse text-sm sm:text-base">
+          <thead>
+            <tr className="text-secundario">
+              <th scope="col" className="py-2 text-left font-bold">
+                <span className="sr-only">Parte</span>
+              </th>
+              <th scope="col" className="py-2 text-right font-bold">
+                Cenário 1
+              </th>
+              <th scope="col" className="py-2 pl-2 text-right font-bold">
+                Cenário 2
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l) => (
+              <tr key={l.rotulo} className="border-t border-linha align-top">
+                <th scope="row" className="py-2.5 pr-2 text-left font-bold">
+                  {l.rotulo}
+                </th>
+                <td
+                  className={`py-2.5 text-right whitespace-nowrap ${l.melhor === 'a' ? 'font-extrabold' : ''}`}
+                >
+                  {l.a}
+                </td>
+                <td
+                  className={`py-2.5 pl-2 text-right whitespace-nowrap ${l.melhor === 'b' ? 'font-extrabold' : ''}`}
+                >
+                  {l.b}
+                  {l.diferenca && (
+                    <span
+                      className={`mt-0.5 block text-xs font-bold ${
+                        l.melhor === 'b'
+                          ? 'text-marca'
+                          : l.melhor === 'a'
+                            ? 'text-erro'
+                            : 'text-secundario'
+                      }`}
+                    >
+                      {l.diferenca}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-sm text-secundario">
+          Embaixo do cenário 2, quanto ele muda em relação ao 1. Em negrito, o lado melhor para o
+          negócio.
+        </p>
+      </Painel>
+      <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+        <a href={enderecos.dados(simB.id)} className={classesBotao('secundario')}>
+          <Icone nome="editar" className="size-5" />
+          Mudar o cenário 2
+        </a>
+        <a href={enderecos.comparar(simA.id)} className={classesBotao('secundario')}>
+          <Icone nome="comparar" className="size-5" />
+          Comparar com outra
+        </a>
+      </div>
+    </>
+  )
+}
+
+function Cenario({ numero, sim, lado }: { numero: number; sim: Simulacao; lado: Lado }) {
+  return (
+    <a
+      href={enderecos.resultado(sim.id)}
+      data-nicho={sim.nicho}
+      className="cartao group flex min-w-0 flex-col rounded-2xl bg-white p-3 sm:p-5"
+    >
+      <span className="inline-flex w-fit rounded-full bg-marca px-2.5 py-0.5 text-xs font-extrabold text-white sm:text-sm">
+        Cenário {numero}
+      </span>
+      <span className="mt-2 block leading-snug font-extrabold break-words sm:text-lg">
+        {nomeDe(sim)}
+      </span>
+      <span className="mt-auto block pt-3 text-xl font-extrabold text-marca sm:text-3xl">
+        {reais(lado.memoria.precoAoCliente)}
+      </span>
+      <span className="mt-2 block">
+        <BarraPreco fatias={partesDe(lado.memoria)} tamanho="mini" />
+      </span>
+      <span className="mt-1 block text-xs font-bold text-secundario sm:text-sm">
+        Lucro de {reais(lado.memoria.lucro)}
+      </span>
+    </a>
+  )
+}

@@ -3,7 +3,9 @@ import { type ReactNode, useState } from 'react'
 import { Aviso, Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
 import { BarraPreco, Legenda } from '../componentes/BarraPreco'
 import { Simbolo } from '../componentes/Campo'
+import { Compartilhar } from '../componentes/Compartilhar'
 import { Etiqueta } from '../componentes/Etiqueta'
+import { Icone } from '../componentes/Icone'
 import { partesDe } from '../componentes/partesDoPreco'
 import {
   analisarPreco,
@@ -21,16 +23,14 @@ import {
 } from '../core'
 import { decimalBR, enxuto, lerBR, porcento, reais } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
-import type { Campos } from '../simulacao/campos'
+import type { Simulacao } from '../lib/simulacoes'
 import { avisosDosDados } from '../simulacao/avisos'
 import { custosFixosDoMes, entradaDosCampos, faltaParaOEquilibrio } from '../simulacao/interpretar'
-import type { Nicho } from '../simulacao/nichos'
 
 const ANO = new Date().getFullYear()
 
-type Props = { id: string; nicho: Nicho; campos: Campos }
-
-export function Resultado({ id, nicho, campos }: Props) {
+export function Resultado({ sim }: { sim: Simulacao }) {
+  const { id, nicho, campos } = sim
   const entrada = entradaDosCampos(nicho, campos)
   const r = entrada.ok ? formarPreco(entrada.valor) : entrada
   if (!entrada.ok || !r.ok) {
@@ -51,6 +51,11 @@ export function Resultado({ id, nicho, campos }: Props) {
   return (
     <>
       <Titulo nicho={nicho}>{campos.produto.trim() || 'Preço de venda'}</Titulo>
+      {sim.autor && (
+        <p className="mt-3 inline-flex rounded-full bg-marca-clara px-3 py-1 text-sm font-bold text-marca">
+          Recebida de {sim.autor}
+        </p>
+      )}
       <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
         <div className="grid gap-4">
           <Etiqueta>
@@ -84,8 +89,17 @@ export function Resultado({ id, nicho, campos }: Props) {
           <ErroComum entrada={entrada.valor} formado={p} />
         </div>
       </div>
-      <div className="mt-6 flex flex-wrap gap-3 max-sm:*:flex-1">
+      <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+        <Compartilhar nicho={nicho} campos={campos} memoria={m} />
+        <a
+          href={enderecos.comparar(sim.base ?? id, sim.base ? id : undefined)}
+          className={classesBotao('secundario')}
+        >
+          <Icone nome="comparar" className="size-5" />
+          {sim.base ? 'Comparar com a original' : 'Comparar cenários'}
+        </a>
         <a href={enderecos.dados(id)} className={classesBotao('secundario')}>
+          <Icone nome="editar" className="size-5" />
           Mudar os dados
         </a>
         <a href={enderecos.nova(nicho)} className={classesBotao()}>
