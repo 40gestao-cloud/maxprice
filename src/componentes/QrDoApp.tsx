@@ -41,6 +41,12 @@ function JanelaQr({ aoFechar }: { aoFechar: () => void }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!copiado) return
+    const t = setTimeout(() => setCopiado(false), 2500)
+    return () => clearTimeout(t)
+  }, [copiado])
+
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(`https://${ENDERECO_DO_APP}`)

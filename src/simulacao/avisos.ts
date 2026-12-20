@@ -29,8 +29,12 @@ function faturamentoDoAno(
   }
   if (c.metodo_fixo !== 'hora_mes' || !preco) return null
   const horasDoMes = horasProdutivas(jornadaDe(c))
+  // na pausa o profissional atende outra pessoa: conta só o tempo dele em cada atendimento
+  const pausa = ler(lerBR(c.minutos_pausa)) ?? null
+  const minutos = ler(lerBR(c.minutos))
+  const doProfissional = minutos && pausa?.lessThan(minutos) ? minutos.minus(pausa) : minutos
   const porAtendimento =
-    n === 'beleza_estetica' ? ler(lerBR(c.minutos))?.dividedBy(60) : ler(lerBR(c.horas))
+    n === 'beleza_estetica' ? doProfissional?.dividedBy(60) : ler(lerBR(c.horas))
   if (!horasDoMes.ok || !porAtendimento || porAtendimento.isZero()) return null
   const atendimentos = horasDoMes.valor.dividedBy(porAtendimento).floor()
   return { valor: atendimentos.times(preco).times(12), atendimentos }

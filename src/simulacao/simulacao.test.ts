@@ -228,6 +228,25 @@ describe('avisos dos dados', () => {
     expect(doSalao({ ...tres, pessoas: '4' }, 2027)).toEqual(['empregados_do_mei'])
     expect(doSalao({ ...tres, regime: 'simples', rbt12: '100.000' }, 2026)).toEqual([])
   })
+  it('na pausa o profissional atende outra pessoa: cabem mais atendimentos no mês', () => {
+    const salao: Campos = {
+      ...camposIniciais('beleza_estetica'),
+      minutos: '60',
+      custos_fixos_mes: '2.640',
+      aproveitamento: '75',
+      regime: 'mei',
+      lucro: '20',
+    }
+    const aviso = (c: Campos) =>
+      avisosDosDados('beleza_estetica', c, 2026, new Decimal('50')).map((a) => a.mensagem)
+    // sem pausa: 132 atendimentos × 50 × 12 = 79.200, abaixo do teto
+    expect(aviso(salao)).toEqual([])
+    // 20 min de pausa: 40 min do profissional, 198 atendimentos, 118.800 por ano
+    const [comPausa] = aviso({ ...salao, minutos_pausa: '20' })
+    expect(comPausa).toMatch(/198 atendimentos por mês/)
+    // pausa que não cabe no atendimento: o motor já recusa; aqui segue o tempo inteiro
+    expect(aviso({ ...salao, minutos_pausa: '90' })).toEqual([])
+  })
   it('sublimite, Anexo IV e taxa do cartão junto com a do canal', () => {
     expect(codigos({ ...g1, regime: 'simples', rbt12: '4.000.000' })).toEqual(['sublimite'])
     const limpeza = { ...CAMPOS_INICIAIS, regime: 'simples', rbt12: '100.000', anexo: 'IV' }
