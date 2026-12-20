@@ -189,7 +189,7 @@ function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado:
       <label htmlFor="teste" className="mt-3 mb-1 block font-bold">
         Se eu vender por
       </label>
-      <div className="caixa flex overflow-hidden rounded-xl border-2 border-linha">
+      <div className="caixa flex overflow-hidden rounded-xl border-2 border-borda">
         <Simbolo>R$</Simbolo>
         <input
           id="teste"

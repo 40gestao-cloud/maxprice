@@ -8,8 +8,11 @@ const ESTILOS = {
   /** os dois para fundo na cor da área */
   claro: 'relevo [--relevo:var(--color-marca-suave)] bg-white text-marca',
   contorno: 'border-2 border-marca-suave text-white hover:bg-marca-escura',
-  secundario: 'bg-marca-clara text-marca hover:bg-linha',
-  perigoSuave: 'bg-erro-claro text-erro hover:bg-erro hover:text-white',
+  /** claro com contorno e base na cor da área: não some no fundo cinza */
+  secundario:
+    'bg-marca-clara text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave),0_3px_0_var(--color-marca-media)] hover:bg-linha',
+  perigoSuave:
+    'bg-erro-claro text-erro shadow-[inset_0_0_0_2px_#f0b6b2,0_3px_0_var(--color-erro)] hover:bg-erro hover:text-white',
   perigo: 'relevo relevo-erro bg-erro text-white',
 }
 

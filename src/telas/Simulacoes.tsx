@@ -102,7 +102,7 @@ export function Simulacoes() {
               </li>
             ))}
           </ul>
-          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-2 border-dashed border-linha p-4">
+          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-2 border-dashed border-borda p-4">
             <p className="min-w-56 flex-1">
               <strong>Computador da escola?</strong> Apague tudo antes de sair.
             </p>
@@ -149,7 +149,7 @@ const Filtro = ({ nicho, ativo, aoEscolher, children }: PropsFiltro) => (
     className={`flex min-h-11 shrink-0 items-center whitespace-nowrap gap-2 rounded-full px-4 font-bold ${
       ativo
         ? 'bg-marca text-white'
-        : 'bg-white text-marca shadow-[0_2px_0_var(--color-linha)] hover:bg-marca-clara'
+        : 'bg-white text-marca shadow-[inset_0_0_0_1px_var(--color-linha),0_3px_0_var(--color-borda)] hover:bg-marca-clara'
     }`}
   >
     {children}

@@ -8,7 +8,8 @@ export const CORES_FATIA = {
   custo: 'bg-marca',
   taxas: 'bg-marca-media',
   custo_fixo: 'bg-marca-suave',
-  lucro: 'bg-lucro',
+  // contorno de amarelo escuro: o lucro não se perde no branco
+  lucro: 'bg-lucro shadow-[inset_0_0_0_1.5px_#a88600]',
 }
 export type ParteDoPreco = keyof typeof CORES_FATIA
 export type Fatia = { parte: ParteDoPreco; fracao: Decimal }

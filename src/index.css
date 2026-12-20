@@ -11,6 +11,8 @@
   --color-tinta: #14262b;
   --color-secundario: #48606a;
   --color-linha: #b9c9ce;
+  /* borda que se vê: 3:1 sobre o fundo e sobre o branco, para cartões, campos e chips */
+  --color-borda: #76909a;
   --color-fundo: #eef3f4;
   --color-erro: #b3261e;
   --color-erro-escuro: #8c1d17;
@@ -48,7 +50,9 @@
 @layer components {
   /* acabamento: base sólida, sem sombra borrada */
   .cartao {
-    box-shadow: 0 3px 0 var(--color-linha);
+    box-shadow:
+      0 0 0 1px var(--color-linha),
+      0 3px 0 var(--color-borda);
   }
   .etiqueta {
     --corte: 2.75rem;
@@ -72,7 +76,9 @@
       100%;
   }
   .recibo-base {
-    filter: drop-shadow(0 3px 0 var(--color-linha));
+    /* contorno fino dos lados e de cima, e a base firme embaixo, seguindo o picote */
+    filter: drop-shadow(1px 0 0 var(--color-linha)) drop-shadow(-1px 0 0 var(--color-linha))
+      drop-shadow(0 -1px 0 var(--color-linha)) drop-shadow(0 3px 0 var(--color-borda));
   }
   .visor {
     box-shadow: 0 4px 0 var(--color-marca-escura);

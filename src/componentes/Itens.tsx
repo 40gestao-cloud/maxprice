@@ -73,7 +73,7 @@ export function Itens({ nicho, itens, erros, aoMudar }: Props) {
                         id={`item${i}_unidade`}
                         value={item.unidade}
                         onChange={(e) => mudar(i, { unidade: e.target.value })}
-                        className="min-h-12 w-full appearance-none rounded-xl border-2 border-linha bg-white px-3 text-lg"
+                        className="min-h-12 w-full appearance-none rounded-xl border-2 border-borda bg-white px-3 text-lg"
                       >
                         {Object.entries(MEDIDAS).map(([valor, m]) => (
                           <option key={valor} value={valor}>

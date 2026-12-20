@@ -19,7 +19,7 @@ export function Campo({ def, valor, erro, aoMudar }: Props) {
           {def.opcoes.map((o) => (
             <label
               key={o.valor}
-              className="flex cursor-pointer gap-3 rounded-xl border-2 border-linha p-3 hover:border-marca has-checked:border-marca has-checked:bg-marca-clara"
+              className="flex cursor-pointer gap-3 rounded-xl border-2 border-borda p-3 hover:border-marca has-checked:border-marca has-checked:bg-marca-clara"
             >
               <input
                 type="radio"
@@ -89,7 +89,7 @@ export function Entrada({ id, rotulo, valor, aoMudar, erro, ajuda, ...p }: Props
         {p.opcional && <span className="font-medium text-secundario"> (opcional)</span>}
       </label>
       <div
-        className={`caixa flex overflow-hidden rounded-xl border-2 bg-white ${erro ? 'border-erro' : 'border-linha'}`}
+        className={`caixa flex overflow-hidden rounded-xl border-2 bg-white ${erro ? 'border-erro' : 'border-borda'}`}
       >
         {p.antes && <Simbolo>{p.antes}</Simbolo>}
         <input

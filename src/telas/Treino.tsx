@@ -121,7 +121,7 @@ function CartaoDoCaso({ caso: c, placar }: { caso: Caso; placar: Placar | undefi
           <span className="self-start rounded-full bg-marca-clara px-2.5 py-0.5 text-sm font-bold text-marca">
             {c.tema}
           </span>
-          <span className="mt-auto flex items-center justify-between gap-3 border-t-2 border-dashed border-linha pt-3 font-bold">
+          <span className="mt-auto flex items-center justify-between gap-3 border-t-2 border-dashed border-borda pt-3 font-bold">
             {placar ? (
               <span className="flex items-center gap-2">
                 <span className="rounded-full bg-lucro p-1 text-tinta">
