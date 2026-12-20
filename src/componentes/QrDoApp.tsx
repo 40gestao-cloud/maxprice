@@ -14,12 +14,14 @@ export function QrDoApp() {
       <button
         type="button"
         onClick={() => setAberto(true)}
-        aria-label="QR code do MaxPrice"
+        aria-label="QR code para abrir no celular"
         aria-haspopup="dialog"
-        title="QR code do MaxPrice"
-        className={`flex size-11 items-center justify-center rounded-full ${aberto ? 'bg-white text-marca' : 'hover:bg-marca-escura'}`}
+        title="QR code para abrir no celular"
+        // amarelo com relevo: a única peça do topo que abre algo, não muda de tela
+        className="relevo flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-lucro px-2.5 font-extrabold text-tinta [--relevo:#a88600] lg:px-4"
       >
         <Icone nome="qr" className="size-6" />
+        <span className="hidden lg:inline">No celular</span>
       </button>
       {aberto && <JanelaQr aoFechar={() => setAberto(false)} />}
     </>

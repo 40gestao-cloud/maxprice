@@ -36,28 +36,25 @@ const DESTINOS: Destino[] = [
 ]
 
 export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
-  const link = (d: Destino) => {
-    const atual = d.telas.includes(tela)
-    return (
-      <a
-        key={d.nome}
-        href={d.href}
-        aria-current={atual ? 'page' : undefined}
-        className={`flex min-h-11 items-center gap-2 rounded-full px-4 font-bold ${
-          atual ? 'bg-white text-marca' : 'hover:bg-marca-escura'
-        }`}
-      >
-        <Icone nome={d.nome} className="size-5" />
-        {d.rotulo}
-      </a>
-    )
-  }
   const [inicio, ...outros] = DESTINOS
+  const noInicio = inicio!.telas.includes(tela)
   return (
-    <header className="bg-marca text-white">
-      <div className="relative mx-auto flex max-w-6xl items-center justify-center gap-2 px-4 py-3 sm:justify-start">
-        {/* no computador o Início abre o cabeçalho, antes da logo; no celular está na barra de baixo */}
-        <div className="hidden sm:mr-2 sm:flex">{link(inicio!)}</div>
+    // a base escura embaixo é a mesma dos painéis: o topo parece uma peça só
+    <header className="border-b-4 border-marca-escura bg-marca text-white">
+      <div className="relative mx-auto flex max-w-6xl items-center justify-center gap-3 px-4 py-3 sm:justify-start">
+        {/* Início: uma tecla com relevo, só o desenho da casa, antes da logo.
+            No celular ele está na barra de baixo. */}
+        <a
+          href={inicio!.href}
+          aria-label="Início"
+          title="Início"
+          aria-current={noInicio ? 'page' : undefined}
+          className={`relevo hidden size-11 items-center justify-center rounded-xl [--relevo:#00222b] sm:flex ${
+            noInicio ? 'bg-white text-marca' : 'bg-marca-escura hover:bg-marca-media'
+          }`}
+        >
+          <Icone nome="inicio" className="size-6" />
+        </a>
         <a
           href={enderecos.inicio}
           className="flex items-center gap-2 rounded-lg text-2xl font-extrabold"
@@ -74,8 +71,31 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
             Max<span className="text-lucro">Price</span>
           </span>
         </a>
-        <nav aria-label="Principal" className="ml-auto hidden gap-2 sm:flex">
-          {outros.map(link)}
+        {/* os destinos num trilho, como uma chave de duas posições */}
+        <nav
+          aria-label="Principal"
+          className="ml-auto hidden gap-1 rounded-2xl bg-marca-escura p-1 sm:flex"
+        >
+          {outros.map((d) => {
+            const atual = d.telas.includes(tela)
+            return (
+              <a
+                key={d.nome}
+                href={d.href}
+                aria-current={atual ? 'page' : undefined}
+                className={`flex min-h-11 items-center gap-2 rounded-xl px-4 font-bold ${
+                  atual
+                    ? 'bg-white text-marca shadow-[0_3px_0_var(--color-marca-suave)]'
+                    : 'text-marca-clara hover:bg-marca hover:text-white'
+                }`}
+              >
+                <Icone nome={d.nome} className="size-5" />
+                {/* em tela média o nome curto, para o trilho caber */}
+                <span className="hidden lg:inline">{d.rotulo}</span>
+                <span className="lg:hidden">{d.curto}</span>
+              </a>
+            )
+          })}
         </nav>
         {/* no celular a logo fica no meio, e o QR code no canto */}
         <div className="absolute right-3 sm:static">
