@@ -81,15 +81,17 @@ export function Simulacoes() {
             <div
               role="group"
               aria-label="Mostrar"
-              className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] pt-1 pb-2 sm:mx-0 sm:flex-wrap sm:px-0"
+              // no celular cabem todos numa linha, sem rolar para o lado: só o desenho e o número
+              className="mt-5 flex gap-2 pt-2 pb-2 sm:flex-wrap sm:pt-1"
             >
-              <Filtro ativo={!ativo} aoEscolher={() => setFiltro(null)}>
+              <Filtro ativo={!ativo} todas aoEscolher={() => setFiltro(null)}>
                 Todas <Contagem>{lista.length}</Contagem>
               </Filtro>
               {areas.map((n) => (
                 <Filtro key={n} nicho={n} ativo={ativo === n} aoEscolher={() => setFiltro(n)}>
                   <Icone nome={n} className="size-5" />
-                  {NICHOS[n].nome}
+                  {/* o nome some da tela no celular, mas o leitor de tela continua lendo */}
+                  <span className="max-sm:sr-only">{NICHOS[n].nome}</span>
                   <Contagem>{lista.filter((s) => s.nicho === n).length}</Contagem>
                 </Filtro>
               ))}
@@ -135,18 +137,22 @@ export function Simulacoes() {
 
 type PropsFiltro = {
   nicho?: Nicho
+  /** "Todas" não tem desenho: fica com a palavra e no tamanho dela */
+  todas?: boolean
   ativo: boolean
   aoEscolher: () => void
   children: ReactNode
 }
 
-const Filtro = ({ nicho, ativo, aoEscolher, children }: PropsFiltro) => (
+const Filtro = ({ nicho, todas = false, ativo, aoEscolher, children }: PropsFiltro) => (
   <button
     type="button"
     data-nicho={nicho}
     aria-pressed={ativo}
     onClick={aoEscolher}
-    className={`flex min-h-11 shrink-0 items-center whitespace-nowrap gap-2 rounded-full px-4 font-bold ${
+    className={`relative flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 font-bold whitespace-nowrap sm:shrink-0 sm:px-4 ${
+      todas ? 'shrink-0' : 'max-sm:flex-1'
+    } ${
       ativo
         ? 'bg-marca text-white'
         : 'bg-white text-marca shadow-[inset_0_0_0_1px_var(--color-linha),0_3px_0_var(--color-borda)] hover:bg-marca-clara'
@@ -156,8 +162,11 @@ const Filtro = ({ nicho, ativo, aoEscolher, children }: PropsFiltro) => (
   </button>
 )
 
+/** No celular vira um selinho no canto da pílula, como o número de avisos de um app. */
 const Contagem = ({ children }: { children: ReactNode }) => (
-  <span className="rounded-full bg-black/10 px-2 text-sm">{children}</span>
+  <span className="rounded-full bg-black/10 px-2 text-sm max-sm:absolute max-sm:-top-2 max-sm:-right-1.5 max-sm:min-w-5 max-sm:bg-lucro max-sm:px-1.5 max-sm:text-center max-sm:text-xs max-sm:leading-5 max-sm:text-tinta max-sm:shadow-[0_0_0_2px_var(--color-fundo)]">
+    {children}
+  </span>
 )
 
 type PropsCartao = { simulacao: Simulacao; aoApagar: () => void }
@@ -172,7 +181,9 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
         <div className="flex items-center gap-2 bg-marca py-1.5 pr-1.5 pl-4 text-sm font-bold text-white">
           <Icone nome={s.nicho} className="size-5" />
           {NICHOS[s.nicho].nome}
-          <span className="ml-auto font-medium opacity-90">{quando.format(s.atualizadaEm)}</span>
+          <span className="ml-auto font-medium whitespace-nowrap opacity-90">
+            {quando.format(s.atualizadaEm)}
+          </span>
           <button
             type="button"
             aria-label={`Apagar ${nomeDe(s)}`}
