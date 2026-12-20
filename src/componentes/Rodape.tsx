@@ -1,55 +1,39 @@
-// O fim da página e as laterais em tela larga: a página termina numa peça da marca,
+// O fim da página e as laterais em tela larga: a página termina numa faixa da marca,
 // como começa, e não num vazio.
 import { ICONES_AULA, type IconeAula } from '../aulas/icones'
 import { enderecos } from '../lib/rota'
 import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
 
-const link = 'inline-flex min-h-11 items-center rounded-lg font-semibold hover:underline'
-
-/** Fecha a página com a mesma peça do topo: cor da marca e borda escura. */
+/** Fecha a página numa faixa baixa da cor da marca: assina o app e leva às áreas. */
 export function Rodape() {
   return (
-    <footer className="border-t-4 border-marca-escura bg-marca text-white max-sm:pb-28 print:hidden">
-      <div className="mx-auto grid max-w-[100rem] grid-cols-2 gap-6 px-4 sm:px-6 lg:px-8 py-8 sm:grid-cols-[1.3fr_1fr_1fr] sm:gap-10">
-        <div className="max-sm:col-span-2">
-          <p className="flex items-center gap-2 text-xl font-extrabold">
-            <img src="/simbolo-1x.png" alt="" width="42" height="24" className="h-6 w-auto" />
-            <span className="tracking-tight">
-              Max<span className="text-lucro">Price</span>
-            </span>
-          </p>
-          <p className="mt-3 max-w-sm text-marca-clara">
-            Formação de preço para a sala de aula, do custo ao lucro. App da família PortalMax.
-          </p>
-          <p className="mt-3 max-w-sm text-sm text-marca-clara">
-            Suas simulações ficam salvas só neste aparelho.
-          </p>
-        </div>
-        <nav aria-label="Áreas">
-          <h2 className="font-extrabold">Áreas e aulas</h2>
-          <ul className="mt-1 text-marca-clara">
+    <footer className="border-t-4 border-marca-escura bg-marca text-sm text-white max-sm:pb-24 print:hidden">
+      <div className="mx-auto flex max-w-[100rem] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 sm:px-6 lg:px-8">
+        <p className="flex min-h-11 items-center gap-2 text-marca-clara max-sm:w-full max-sm:justify-center">
+          <img src="/simbolo-1x.png" alt="" width="42" height="24" className="h-4 w-auto" />
+          <span className="font-extrabold tracking-tight text-white">
+            Max<span className="text-lucro">Price</span>
+          </span>
+          <span aria-hidden>·</span>
+          <span>do custo ao lucro</span>
+          <span aria-hidden className="max-md:hidden">
+            ·
+          </span>
+          <span className="max-md:hidden">família PortalMax</span>
+        </p>
+        {/* no celular a barra de baixo e a tela inicial já levam às áreas */}
+        <nav aria-label="Áreas" className="max-sm:hidden">
+          <ul className="flex flex-wrap gap-x-5">
             {IDS_NICHOS.map((n) => (
               <li key={n}>
-                <a href={enderecos.area(n)} className={link}>
+                <a
+                  href={enderecos.area(n)}
+                  className="inline-flex min-h-11 items-center font-semibold text-marca-clara hover:text-white hover:underline"
+                >
                   {NICHOS[n].nome}
                 </a>
               </li>
             ))}
-          </ul>
-        </nav>
-        <nav aria-label="Praticar">
-          <h2 className="font-extrabold">Praticar</h2>
-          <ul className="mt-1 text-marca-clara">
-            <li>
-              <a href={enderecos.casos} className={link}>
-                Treinar com casos prontos
-              </a>
-            </li>
-            <li>
-              <a href={enderecos.simulacoes} className={link}>
-                Minhas simulações
-              </a>
-            </li>
           </ul>
         </nav>
       </div>
