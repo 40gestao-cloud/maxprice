@@ -47,7 +47,8 @@ export default defineConfig({
     }),
   ],
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/testes/preparar.ts'],
     coverage: {
       include: ['src/core/**/*.ts'],
       exclude: ['src/core/**/*.test.ts', 'src/core/tipos.ts', 'src/core/index.ts'],
