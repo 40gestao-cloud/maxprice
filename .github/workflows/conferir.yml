@@ -16,7 +16,7 @@ concurrency:
 jobs:
   conferir:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,3 +34,14 @@ jobs:
         run: npm run test:coverage
       - name: Build
         run: npm run build
+      - name: Navegador de verdade
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Guardar o rastro de um teste que falhou
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rastro-do-navegador
+          path: test-results
+          retention-days: 7

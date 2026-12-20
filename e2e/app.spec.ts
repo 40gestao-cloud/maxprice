@@ -1,0 +1,153 @@
+// Os caminhos principais, num navegador de verdade, como o aluno e o professor usam.
+import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+
+/** Erros no console fazem o teste falhar: nada pode quebrar em silêncio. */
+function vigiarErros(page: Page) {
+  const erros: string[] = []
+  page.on('pageerror', (e) => erros.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') erros.push(m.text())
+  })
+  return erros
+}
+
+/** A página não pode rolar para o lado, no celular nem no computador. */
+async function semRolarParaOLado(page: Page) {
+  const larguras = await page.evaluate(() => ({
+    pagina: document.documentElement.scrollWidth,
+    tela: window.innerWidth,
+  }))
+  expect(larguras.pagina).toBeLessThanOrEqual(larguras.tela)
+}
+
+/** Abre um caso pronto no simulador: já cai no resultado. */
+async function simularCafe(page: Page) {
+  await page.goto('/#/nova/comercio_varejo/cafe')
+  await expect(page).toHaveURL(/#\/resultado\//)
+  await expect(page.getByRole('heading', { level: 1, name: 'Café 500 g' })).toBeVisible()
+}
+
+/** O texto que o app mandaria: pega no lugar da área de transferência. */
+async function mensagemCopiada(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { copiado?: string }
+    navigator.clipboard.writeText = async (t: string) => {
+      w.copiado = t
+    }
+  })
+  const janela = page.getByRole('dialog')
+  await janela.getByRole('button', { name: /Copiar/ }).click()
+  await expect(janela.getByText('Copiado')).toBeVisible()
+  return page.evaluate(() => (window as unknown as { copiado: string }).copiado)
+}
+
+test('as telas principais abrem sem erro e sem rolar para o lado', async ({ page }) => {
+  const erros = vigiarErros(page)
+  for (const endereco of ['/#/', '/#/treino', '/#/simulacoes', '/#/area/gastronomia_alimentacao']) {
+    await page.goto(endereco)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await semRolarParaOLado(page)
+  }
+  await simularCafe(page)
+  await expect(page.getByText(/R\$\s26,92/).first()).toBeVisible()
+  await semRolarParaOLado(page)
+  expect(erros).toEqual([])
+})
+
+test('o aluno manda, o professor abre a mesma conta e vê a correção', async ({ page, browser }) => {
+  await simularCafe(page)
+  await page.getByRole('button', { name: 'Mandar para o professor' }).click()
+  await page.getByLabel(/Seu nome/).fill('Ana')
+  const mensagem = await mensagemCopiada(page)
+  expect(mensagem).toContain('Feita por Ana')
+  const link = new URL(mensagem.split('\n').at(-1)!)
+
+  // o professor, em outro aparelho: sem nada salvo
+  const professor: BrowserContext = await browser.newContext()
+  const outra = await professor.newPage()
+  const erros = vigiarErros(outra)
+  await outra.goto(`/${link.hash}`)
+  await expect(outra.getByText('Recebida de Ana')).toBeVisible()
+  await expect(outra.getByText(/R\$\s26,92/).first()).toBeVisible()
+
+  await outra.goto('/#/simulacoes')
+  const caixa = outra.getByRole('region', { name: 'Recebidas da turma' })
+  await expect(caixa.getByText('Ana', { exact: true })).toBeVisible()
+  await expect(caixa.getByText('Confere com o gabarito', { exact: true })).toBeVisible()
+  expect(erros).toEqual([])
+  await professor.close()
+})
+
+test('a janela de apagar fecha pelo Esc e abre de novo', async ({ page }) => {
+  await simularCafe(page)
+  await page.goto('/#/simulacoes')
+  const apagar = page.getByRole('button', { name: 'Apagar Café 500 g' })
+  await apagar.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  // o bug antigo: depois do Esc, não abria mais
+  await apagar.click()
+  const janela = page.getByRole('dialog')
+  await expect(janela).toBeVisible()
+  await janela.getByRole('button', { name: /^Apagar$/ }).click()
+  await expect(page.getByText('Nenhuma simulação salva neste aparelho.')).toBeVisible()
+})
+
+test('comparar dois cenários', async ({ page }) => {
+  await simularCafe(page)
+  await page.getByRole('link', { name: 'Comparar cenários' }).click()
+  await page.getByRole('button', { name: /Criar cópia/ }).click()
+  await expect(page).toHaveURL(/#\/dados\//)
+  const copia = page.url().split('/')[5]!
+  await page.goto(`/#/dados/${copia}/4`)
+  await page.getByLabel('Lucro desejado sobre o preço').fill('20')
+  await page.goto(`/#/resultado/${copia}`)
+  await page.getByRole('link', { name: 'Comparar com a original' }).click()
+  await expect(page.getByText(/No segundo cenário, o preço sobe/)).toBeVisible()
+  await semRolarParaOLado(page)
+})
+
+test('cópia de segurança leva as simulações para outro aparelho', async ({ page, browser }) => {
+  await simularCafe(page)
+  await page.goto('/#/simulacoes')
+  const baixando = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Baixar cópia' }).click()
+  const arquivo = await baixando
+  expect(arquivo.suggestedFilename()).toMatch(/^maxprice-copia-\d{4}-\d{2}-\d{2}\.json$/)
+  const caminho = await arquivo.path()
+
+  const outro = await browser.newContext()
+  const nova = await outro.newPage()
+  await nova.goto('/#/simulacoes')
+  await expect(nova.getByText('Nenhuma simulação salva neste aparelho.')).toBeVisible()
+  await nova.locator('input[type=file]').setInputFiles(caminho)
+  await expect(nova.getByText('1 simulação trazida.')).toBeVisible()
+  await expect(nova.getByText('Café 500 g')).toBeVisible()
+  // a mesma cópia de novo não duplica
+  await nova.locator('input[type=file]').setInputFiles(caminho)
+  await expect(nova.getByText('0 simulações trazidas, 1 já estava aqui.')).toBeVisible()
+  await outro.close()
+})
+
+test('arquivo que não é cópia do app é recusado', async ({ page }) => {
+  await page.goto('/#/simulacoes')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'qualquer.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"nada": true}'),
+  })
+  await expect(page.getByText(/não é uma cópia do MaxPrice/)).toBeVisible()
+})
+
+test('o placar do Treinar vai para o professor', async ({ page }) => {
+  await page.goto('/#/treino')
+  await page.evaluate(() =>
+    localStorage.setItem('maxprice:treino', JSON.stringify({ cafe: { acertos: 4, total: 5 } })),
+  )
+  await page.reload()
+  await page.getByRole('button', { name: 'Mandar o placar' }).click()
+  const mensagem = await mensagemCopiada(page)
+  expect(mensagem).toContain('1 de 12 casos feitos, 4 de 5 respostas certas de primeira')
+  expect(mensagem).toContain('Café 500 g: 4 de 5 certas')
+})
