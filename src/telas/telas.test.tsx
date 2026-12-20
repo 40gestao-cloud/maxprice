@@ -65,7 +65,7 @@ describe('Mandar para o professor', () => {
       configurable: true,
     })
     const s = await guardada(cafe)
-    render(<Resultado sim={s} />)
+    render(<Resultado sim={s} aoMudar={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Mandar para o professor' }))
     const janela = await screen.findByRole('dialog')
     fireEvent.change(within(janela).getByLabelText(/Seu nome/), { target: { value: 'Ana' } })
@@ -136,7 +136,7 @@ describe('Copiar sem a área de transferência nova', () => {
       configurable: true,
     })
     document.execCommand = vi.fn(() => false)
-    render(<Resultado sim={await guardada(cafe)} />)
+    render(<Resultado sim={await guardada(cafe)} aoMudar={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Mandar para o professor' }))
     fireEvent.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: /Copiar/ }),

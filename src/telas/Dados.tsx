@@ -1,4 +1,4 @@
-import { type FormEvent, Fragment, useState } from 'react'
+import { type FormEvent, Fragment, type ReactNode, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { Aviso, Botao, Painel, Titulo } from '../componentes/base'
@@ -31,9 +31,11 @@ type Props = {
   etapa: number
   campos: Campos
   aoMudar: (c: Campos) => void
+  /** logo abaixo do título: o enunciado do desafio */
+  antes?: ReactNode
 }
 
-export function Dados({ id, nicho, etapa, campos, aoMudar }: Props) {
+export function Dados({ id, nicho, etapa, campos, aoMudar, antes }: Props) {
   const etapas = NICHOS[nicho].etapas
   const [erros, setErros] = useState<Erros>({})
   const [problema, setProblema] = useState<string | null>(null)
@@ -76,6 +78,7 @@ export function Dados({ id, nicho, etapa, campos, aoMudar }: Props) {
   return (
     <>
       <Titulo nicho={nicho}>{etapas[etapa]}</Titulo>
+      {antes}
       <nav aria-label="Etapas" className="cartao mt-4 rounded-2xl bg-white px-2 py-3">
         <ol className="isolate grid grid-cols-4">
           {etapas.map((nome, i) => (

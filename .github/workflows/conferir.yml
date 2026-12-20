@@ -34,9 +34,9 @@ jobs:
         run: npm run test:coverage
       - name: Build
         run: npm run build
-      - name: Navegador de verdade
+      - name: Navegador de verdade (Chrome, Android, iPhone e Firefox)
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit firefox
           npm run test:e2e
       - name: Guardar o rastro de um teste que falhou
         if: failure()

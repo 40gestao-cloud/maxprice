@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CASOS, casoPorId } from '../casos/casos'
 import { corrigir } from './correcao'
-import { novaSimulacao } from './simulacoes'
+import { novaSimulacao, type Simulacao } from './simulacoes'
 
 const cafe = casoPorId('cafe')!
 const batata = casoPorId('batata')!
@@ -19,7 +19,7 @@ describe('correção pelo gabarito', () => {
 
   it('acha o caso pelo nome, sem ligar para maiúsculas e espaços', () => {
     const s = novaSimulacao(cafe.nicho, { ...cafe.campos, produto: '  café 500 G ' })
-    expect(corrigir(s)?.caso.id).toBe('cafe')
+    expect(corrigir(s)?.fonte).toEqual({ tipo: 'caso', id: 'cafe' })
   })
 
   it('o mesmo número escrito de outro jeito confere', () => {
@@ -56,5 +56,31 @@ describe('correção pelo gabarito', () => {
     expect(corrigir(novaSimulacao(cafe.nicho, { ...cafe.campos, produto: 'Outro' }))).toBeNull()
     // mesmo nome, outra área
     expect(corrigir(novaSimulacao('gestao_servicos', { ...cafe.campos }))).toBeNull()
+  })
+})
+
+describe('correção pelo gabarito do professor', () => {
+  const comLucro = (lucro: string, extra: Partial<Simulacao> = {}): Simulacao => ({
+    ...novaSimulacao(cafe.nicho, { ...cafe.campos, lucro }),
+    ...extra,
+  })
+  const gabarito = comLucro('20', { desafio: 'd1', gabarito: true })
+
+  it('usa a conta do professor, não a do Treinar', () => {
+    const c = corrigir(comLucro('20', { desafio: 'd1', autor: 'Bia' }), [gabarito])!
+    expect(c.fonte).toEqual({ tipo: 'desafio', id: gabarito.id })
+    expect(c.confere).toBe(true)
+    const errada = corrigir(comLucro('15', { desafio: 'd1', autor: 'Bia' }), [gabarito])!
+    expect(errada.confere).toBe(false)
+    expect(errada.diferencas).toEqual(['Lucro desejado sobre o preço'])
+  })
+
+  it('sem o gabarito aqui, não corrige: nem pelo caso do Treinar de mesmo nome', () => {
+    const resposta = comLucro('15', { desafio: 'd1', autor: 'Bia' })
+    expect(corrigir(resposta, [])).toBeNull()
+    // outra resposta de aluno com o mesmo código não é gabarito
+    expect(corrigir(resposta, [comLucro('20', { desafio: 'd1' })])).toBeNull()
+    // gabarito de outro desafio também não
+    expect(corrigir(resposta, [{ ...gabarito, desafio: 'd2' }])).toBeNull()
   })
 })

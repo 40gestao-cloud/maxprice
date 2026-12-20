@@ -122,6 +122,7 @@ export function Simulacoes() {
           {recebidas.length > 0 && (
             <Recebidas
               recebidas={recebidas}
+              minhas={minhas}
               aoApagar={(r) => setConfirmar(r)}
               aoApagarTodas={() => setConfirmar('recebidas')}
             />
@@ -289,7 +290,7 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
             <>
               <a
                 href={enderecos.dados(s.id)}
-                aria-label={`Editar os dados de ${nomeDe(s)}`}
+                aria-label={`Editar dados de ${nomeDe(s)}`}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave)] hover:bg-marca-clara"
               >
                 <Icone nome="editar" className="size-4" />

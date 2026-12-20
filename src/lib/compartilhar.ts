@@ -8,7 +8,18 @@ import { NICHOS, type Nicho } from '../simulacao/nichos'
 import { porcento, reais } from './numeros'
 
 /** Só o que foi mudado: o link fica curto o bastante para o WhatsApp. */
-type Pacote = { v: 1; n?: string; c: Partial<Record<string, string>>; i?: Item[] }
+type Pacote = {
+  v: 1
+  n?: string
+  c: Partial<Record<string, string>>
+  i?: Item[]
+  /** o desafio do professor que esta simulação responde */
+  d?: string
+}
+
+/** Código de desafio: curto e só com letras, números e hífen, porque vai no endereço. */
+export const ehCodigoDeDesafio = (v: unknown): v is string =>
+  typeof v === 'string' && /^[\w-]{1,40}$/.test(v)
 
 const paraBase64Url = (texto: string) => {
   const bytes = new TextEncoder().encode(texto)
@@ -22,7 +33,7 @@ const deBase64Url = (texto: string) => {
   return new TextDecoder().decode(Uint8Array.from(binario, (c) => c.charCodeAt(0)))
 }
 
-export function empacotar(nicho: Nicho, campos: Campos, autor = ''): string {
+export function empacotar(nicho: Nicho, campos: Campos, autor = '', desafio?: string): string {
   const inicial = camposIniciais(nicho)
   const c: Pacote['c'] = {}
   for (const [id, valor] of Object.entries(campos)) {
@@ -34,6 +45,7 @@ export function empacotar(nicho: Nicho, campos: Campos, autor = ''): string {
   if (nome) pacote.n = nome
   const itens = campos.itens.filter((i) => i.nome.trim() || i.preco.trim())
   if (itens.length > 0) pacote.i = itens
+  if (desafio) pacote.d = desafio
   return paraBase64Url(JSON.stringify(pacote))
 }
 
@@ -70,7 +82,7 @@ export function limparCampos(nicho: Nicho, c: unknown, i: unknown): Campos {
 export function desempacotar(
   nicho: Nicho,
   texto: string,
-): { campos: Campos; autor: string } | null {
+): { campos: Campos; autor: string; desafio?: string } | null {
   let pacote: unknown
   try {
     pacote = JSON.parse(deBase64Url(texto))
@@ -78,15 +90,59 @@ export function desempacotar(
     return null
   }
   if (typeof pacote !== 'object' || pacote === null) return null
-  const { v, n, c, i } = pacote as Partial<Pacote>
+  const { v, n, c, i, d } = pacote as Partial<Pacote>
   if (v !== 1 || typeof c !== 'object' || c === null) return null
   const campos = limparCampos(nicho, c, i)
   const autor = typeof n === 'string' ? n.trim().slice(0, 60) : ''
-  return { campos, autor }
+  return ehCodigoDeDesafio(d) ? { campos, autor, desafio: d } : { campos, autor }
 }
 
-export const linkDaSimulacao = (nicho: Nicho, campos: Campos, autor = '') =>
-  `${window.location.origin}/#/abrir/${nicho}/${empacotar(nicho, campos, autor)}`
+export const linkDaSimulacao = (nicho: Nicho, campos: Campos, autor = '', desafio?: string) =>
+  `${window.location.origin}/#/abrir/${nicho}/${empacotar(nicho, campos, autor, desafio)}`
+
+/**
+ * O desafio que o professor manda para a turma: o código, o nome do produto e o
+ * enunciado. Os dados certos ficam só no aparelho do professor: o aluno não tem
+ * como espiar o gabarito pelo link.
+ */
+export type Desafio = { codigo: string; produto: string; enunciado: string; professor: string }
+
+type PacoteDesafio = { v: 1; d: string; p: string; e?: string; n?: string }
+
+export const empacotarDesafio = (d: Desafio) => {
+  const pacote: PacoteDesafio = { v: 1, d: d.codigo, p: d.produto.trim() }
+  if (d.enunciado.trim()) pacote.e = d.enunciado.trim()
+  if (d.professor.trim()) pacote.n = d.professor.trim()
+  return paraBase64Url(JSON.stringify(pacote))
+}
+
+export const LIMITE_DO_ENUNCIADO = 800
+
+export function lerDesafio(texto: string): Desafio | null {
+  let bruto: unknown
+  try {
+    bruto = JSON.parse(deBase64Url(texto))
+  } catch {
+    return null
+  }
+  if (typeof bruto !== 'object' || bruto === null) return null
+  const { v, d, p, e, n } = bruto as Partial<PacoteDesafio>
+  if (v !== 1 || !ehCodigoDeDesafio(d)) return null
+  if (typeof p !== 'string' || !p.trim() || p.length > LIMITE) return null
+  const limpo = (x: unknown, max: number) => (typeof x === 'string' ? x.trim().slice(0, max) : '')
+  return {
+    codigo: d,
+    produto: p.trim(),
+    enunciado: limpo(e, LIMITE_DO_ENUNCIADO),
+    professor: limpo(n, 60),
+  }
+}
+
+export const linkDoDesafio = (nicho: Nicho, d: Desafio) =>
+  `${window.location.origin}/#/desafio/${nicho}/${empacotarDesafio(d)}`
+
+/** Código novo de desafio, curto para o link. */
+export const novoCodigo = () => crypto.randomUUID().replaceAll('-', '').slice(0, 12)
 
 /** Mesmo link, mesma simulação: abrir duas vezes não cria duas. */
 export function idDoPacote(nicho: Nicho, pacote: string): string {

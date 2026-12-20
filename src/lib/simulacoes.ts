@@ -18,6 +18,15 @@ export type Simulacao = {
   autor?: string
   /** a simulação de onde esta foi copiada, para comparar as duas */
   base?: string
+  /**
+   * Código do desafio. Na do professor, ela é o gabarito; na do aluno, é o
+   * desafio que ela responde.
+   */
+  desafio?: string
+  /** é a conta certa de um desafio do professor */
+  gabarito?: boolean
+  /** o enunciado que foi para a turma: na do professor e na resposta do aluno */
+  enunciado?: string
 }
 
 const guarda = createStore('maxprice', 'simulacoes')
@@ -25,7 +34,11 @@ const guarda = createStore('maxprice', 'simulacoes')
 /** A que acabou de ser aberta: só vai para o aparelho quando a pessoa digita. */
 let recemCriada: Simulacao | null = null
 
-export function novaSimulacao(nicho: Nicho, campos = camposIniciais(nicho)): Simulacao {
+export function novaSimulacao(
+  nicho: Nicho,
+  campos = camposIniciais(nicho),
+  desafio?: string,
+): Simulacao {
   const agora = Date.now()
   recemCriada = {
     id: crypto.randomUUID(),
@@ -34,6 +47,7 @@ export function novaSimulacao(nicho: Nicho, campos = camposIniciais(nicho)): Sim
     campos,
     criadaEm: agora,
     atualizadaEm: agora,
+    ...(desafio ? { desafio } : {}),
   }
   return recemCriada
 }
@@ -100,12 +114,14 @@ export async function receber(
   nicho: Nicho,
   campos: Campos,
   autor: string,
+  desafio?: string,
 ): Promise<Simulacao> {
   const ja = await get<Simulacao>(id, guarda)
   if (ja) return completar(ja)
   const agora = Date.now()
   const s: Simulacao = { id, dono: VISITANTE, nicho, campos, criadaEm: agora, atualizadaEm: agora }
   if (autor) s.autor = autor
+  if (desafio) s.desafio = desafio
   await salvar(s)
   return s
 }

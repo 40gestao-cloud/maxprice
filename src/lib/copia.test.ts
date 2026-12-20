@@ -86,3 +86,17 @@ describe('cópia de segurança', () => {
     expect(lida.treino).toEqual({ batata: { acertos: 2, total: 3 } })
   })
 })
+
+describe('cópia de segurança com desafios', () => {
+  it('guarda o gabarito e o enunciado; recusa marca de gabarito em recebida', () => {
+    const gabarito = uma({ desafio: 'd1', gabarito: true, enunciado: 'Use 20%.' })
+    const recebida = uma({ desafio: 'd1', gabarito: true, autor: 'Bia' })
+    const estranha = uma({ desafio: '<x>' as string, gabarito: true })
+    const lida = lerCopia(gerarCopia([gabarito, recebida, estranha], {}))
+    const [g, r, e] = lida!.simulacoes
+    expect(g).toMatchObject({ desafio: 'd1', gabarito: true, enunciado: 'Use 20%.' })
+    expect(r?.gabarito).toBeUndefined()
+    expect(e?.desafio).toBeUndefined()
+    expect(e?.gabarito).toBeUndefined()
+  })
+})

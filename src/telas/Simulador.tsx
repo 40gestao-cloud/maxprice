@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { Aviso, classesBotao, Vazio } from '../componentes/base'
+import { Enunciado } from '../componentes/Desafio'
 import { casoPorId } from '../casos/casos'
 import { enderecos, trocarPor } from '../lib/rota'
 import { desempacotar, idDoPacote } from '../lib/compartilhar'
@@ -35,7 +36,7 @@ export function Receber({ nicho, pacote }: { nicho: Nicho; pacote: string }) {
   useEffect(() => {
     if (jaAbriu.current || !lido) return
     jaAbriu.current = true
-    receber(idDoPacote(nicho, pacote), nicho, lido.campos, lido.autor).then(
+    receber(idDoPacote(nicho, pacote), nicho, lido.campos, lido.autor, lido.desafio).then(
       (s) => trocarPor(enderecos.resultado(s.id)),
       () => setFalhou(true),
     )
@@ -88,8 +89,8 @@ export function Simulador({ id, etapa }: Props) {
   }
   if (!sim) return null
 
-  const mudar = (campos: Campos) => {
-    const nova = { ...sim, campos, atualizadaEm: Date.now() }
+  const trocar = (s: Simulacao) => {
+    const nova = { ...s, atualizadaEm: Date.now() }
     setSim(nova)
     // em fila: a última digitação é sempre a última gravação
     fila.current = fila.current
@@ -99,6 +100,7 @@ export function Simulador({ id, etapa }: Props) {
         () => setSemSalvar(true),
       )
   }
+  const mudar = (campos: Campos) => trocar({ ...sim, campos })
 
   return (
     <div data-nicho={sim.nicho}>
@@ -110,7 +112,7 @@ export function Simulador({ id, etapa }: Props) {
         </div>
       )}
       {etapa === null ? (
-        <Resultado sim={sim} />
+        <Resultado sim={sim} aoMudar={trocar} />
       ) : (
         <Dados
           key={etapa}
@@ -119,6 +121,7 @@ export function Simulador({ id, etapa }: Props) {
           etapa={etapa}
           campos={sim.campos}
           aoMudar={mudar}
+          antes={<Enunciado sim={sim} />}
         />
       )}
     </div>

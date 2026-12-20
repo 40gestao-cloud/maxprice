@@ -12,16 +12,18 @@ import { nomeDe } from './LinhaSimulacao'
 
 type Props = {
   recebidas: Simulacao[]
+  /** as do professor: onde estão os gabaritos dos desafios */
+  minhas: Simulacao[]
   aoApagar: (s: Simulacao) => void
   aoApagarTodas: () => void
 }
 
-export function Recebidas({ recebidas, aoApagar, aoApagarTodas }: Props) {
+export function Recebidas({ recebidas, minhas, aoApagar, aoApagarTodas }: Props) {
   // por aluno, como numa lista de chamada
   const ordem = [...recebidas].sort((a, b) =>
     (a.autor ?? '').localeCompare(b.autor ?? '', 'pt-BR', { sensitivity: 'base' }),
   )
-  const corrigidas = ordem.map(corrigir)
+  const corrigidas = ordem.map((s) => corrigir(s, minhas))
   const comGabarito = corrigidas.filter(Boolean).length
   const conferem = corrigidas.filter((c) => c?.confere).length
   return (

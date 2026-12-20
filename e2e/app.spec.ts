@@ -151,3 +151,81 @@ test('o placar do Treinar vai para o professor', async ({ page }) => {
   expect(mensagem).toContain('1 de 12 casos feitos, 4 de 5 respostas certas de primeira')
   expect(mensagem).toContain('Café 500 g: 4 de 5 certas')
 })
+
+test('desafio do professor: a turma responde e a correção usa o gabarito dele', async ({
+  page,
+  browser,
+}) => {
+  const erros = vigiarErros(page)
+  // o professor monta a conta dele: o mesmo café, mas com 20% de lucro
+  await simularCafe(page)
+  const gabarito = page.url().split('/').at(-1)!
+  await page.goto(`/#/dados/${gabarito}/4`)
+  await page.getByLabel('Lucro desejado sobre o preço').fill('20')
+  await page.goto(`/#/resultado/${gabarito}`)
+  await page.getByRole('button', { name: 'Mandar como desafio' }).click()
+  await page.getByLabel(/Seu nome/).fill('Prof. Rui')
+  await page.getByLabel(/Enunciado/).fill('Café a R$ 12, frete de R$ 80 e 20% de lucro.')
+  const mensagem = await mensagemCopiada(page)
+  expect(mensagem).toContain('*Desafio de preço*')
+  expect(mensagem).toContain('De Prof. Rui')
+  // o link não leva os dados do professor
+  expect(mensagem).not.toContain('45.000')
+  const link = new URL(mensagem.split('\n').at(-1)!)
+  expect(link.hash).toMatch(/^#\/desafio\/comercio_varejo\//)
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(/é o gabarito de um desafio/)).toBeVisible()
+
+  // o aluno, em outro aparelho
+  const aluno = await browser.newContext()
+  const tela = await aluno.newPage()
+  const errosAluno = vigiarErros(tela)
+  await tela.goto(`/${link.hash}`)
+  await expect(tela.getByRole('heading', { level: 1, name: 'Café 500 g' })).toBeVisible()
+  await expect(tela.getByText('Desafio de Prof. Rui', { exact: false })).toBeVisible()
+  await expect(tela.getByText('Café a R$ 12, frete de R$ 80 e 20% de lucro.')).toBeVisible()
+  await semRolarParaOLado(tela)
+  await tela.getByRole('button', { name: 'Começar a resposta' }).click()
+  await expect(tela).toHaveURL(/#\/dados\//)
+  // o enunciado segue à vista enquanto ele preenche
+  await expect(tela.getByText('Café a R$ 12, frete de R$ 80 e 20% de lucro.')).toBeVisible()
+  const resposta = tela.url().split('/')[5]!
+  const preencher = async (etapa: number, dados: [string, string][]) => {
+    await tela.goto(`/#/dados/${resposta}/${etapa}`)
+    for (const [rotulo, valor] of dados) {
+      await tela.getByRole('textbox', { name: new RegExp(`^${rotulo}`) }).fill(valor)
+    }
+  }
+  await preencher(1, [
+    ['Quantidade comprada', '40'],
+    ['Preço de compra de cada um', '12,00'],
+    ['Frete do pedido inteiro', '80,00'],
+  ])
+  await preencher(2, [
+    ['Custos fixos do mês', '45.000,00'],
+    ['Faturamento do mês', '180.000,00'],
+  ])
+  await preencher(3, [
+    ['Imposto sobre a venda', '6'],
+    ['Taxa do cartão', '2'],
+  ])
+  await preencher(4, [['Lucro desejado sobre o preço', '20']])
+  await tela.goto(`/#/resultado/${resposta}`)
+  await tela.getByRole('button', { name: 'Mandar para o professor' }).click()
+  await tela.getByLabel(/Seu nome/).fill('Bia')
+  const respostaDaBia = new URL((await mensagemCopiada(tela)).split('\n').at(-1)!)
+  // voltar ao link do desafio não cria outra resposta
+  await tela.goto(`/${link.hash}`)
+  await expect(tela.getByRole('link', { name: /Continuar a minha resposta/ })).toBeVisible()
+  expect(errosAluno).toEqual([])
+  await aluno.close()
+
+  // de volta ao professor: corrigida pela conta dele, não pela do Treinar
+  await page.goto(`/${respostaDaBia.hash}`)
+  await expect(page.getByText('Recebida de Bia')).toBeVisible()
+  await page.goto('/#/simulacoes')
+  const caixa = page.getByRole('region', { name: 'Recebidas da turma' })
+  await expect(caixa.getByText('Bia', { exact: true })).toBeVisible()
+  await expect(caixa.getByText('Confere com o gabarito', { exact: true })).toBeVisible()
+  expect(erros).toEqual([])
+})

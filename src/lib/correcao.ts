@@ -1,6 +1,7 @@
-// Correção de uma simulação recebida pelo gabarito: quando o aluno fez um dos
-// casos do Treinar no simulador, o app sabe os dados certos e aponta o que mudou.
-import { type Caso, CASOS } from '../casos/casos'
+// Correção de uma simulação recebida pelo gabarito: o do desafio que o professor
+// mandou, ou o de um dos casos do Treinar refeito no simulador. O app sabe os
+// dados certos e aponta o que mudou.
+import { CASOS } from '../casos/casos'
 import type { Decimal } from '../core'
 import { type Campos, type DefCampo, type Item, todosOsCampos } from '../simulacao/campos'
 import { precoDosCampos } from '../simulacao/interpretar'
@@ -8,7 +9,8 @@ import { lerBR } from './numeros'
 import type { Simulacao } from './simulacoes'
 
 export type Correcao = {
-  caso: Caso
+  /** de onde vem o gabarito: um desafio do professor ou um caso do Treinar */
+  fonte: { tipo: 'desafio' | 'caso'; id: string }
   gabarito: Decimal
   /** null quando faltam dados na simulação do aluno */
   preco: Decimal | null
@@ -68,19 +70,32 @@ function diferencasEntre(nicho: Simulacao['nicho'], aluno: Campos, certo: Campos
   return rotulos
 }
 
-export function corrigir(s: Simulacao): Correcao | null {
-  const caso = casoDe(s)
-  if (!caso) return null
-  const certo = precoDosCampos(caso.nicho, caso.campos)
+/** A simulação do professor que é o gabarito do desafio: dele, não recebida. */
+export const gabaritoDe = (s: Simulacao, minhas: Simulacao[]) =>
+  s.desafio
+    ? minhas.find(
+        (g) =>
+          g.gabarito && g.desafio === s.desafio && !g.autor && g.nicho === s.nicho && g.id !== s.id,
+      )
+    : undefined
+
+/** `minhas`: as simulações do professor neste aparelho, onde estão os gabaritos. */
+export function corrigir(s: Simulacao, minhas: Simulacao[] = []): Correcao | null {
+  const gabarito_ = gabaritoDe(s, minhas)
+  // resposta de desafio sem o gabarito neste aparelho: não há com o que corrigir
+  const caso = gabarito_ || s.desafio ? undefined : casoDe(s)
+  const fonte = gabarito_ ?? caso
+  if (!fonte) return null
+  const certo = precoDosCampos(fonte.nicho, fonte.campos)
   if (!certo.ok) return null
   const gabarito = certo.valor.memoria.precoAoCliente
   const r = precoDosCampos(s.nicho, s.campos)
   const preco = r.ok ? r.valor.memoria.precoAoCliente : null
   return {
-    caso,
+    fonte: gabarito_ ? { tipo: 'desafio', id: gabarito_.id } : { tipo: 'caso', id: caso!.id },
     gabarito,
     preco,
     confere: preco !== null && preco.equals(gabarito),
-    diferencas: diferencasEntre(s.nicho, s.campos, caso.campos),
+    diferencas: diferencasEntre(s.nicho, s.campos, fonte.campos),
   }
 }

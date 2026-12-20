@@ -4,6 +4,7 @@ import { Aviso, Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '..
 import { BarraPreco, Legenda } from '../componentes/BarraPreco'
 import { Simbolo } from '../componentes/Campo'
 import { Compartilhar } from '../componentes/Compartilhar'
+import { Enunciado, MandarDesafio, podeVirarDesafio } from '../componentes/Desafio'
 import { Etiqueta } from '../componentes/Etiqueta'
 import { Icone } from '../componentes/Icone'
 import { partesDe } from '../componentes/partesDoPreco'
@@ -63,7 +64,9 @@ function Impressao({ autor }: { autor?: string }) {
   )
 }
 
-export function Resultado({ sim }: { sim: Simulacao }) {
+type Props = { sim: Simulacao; aoMudar: (s: Simulacao) => void }
+
+export function Resultado({ sim, aoMudar }: Props) {
   const { id, nicho, campos } = sim
   const entrada = entradaDosCampos(nicho, campos)
   const r = entrada.ok ? formarPreco(entrada.valor) : entrada
@@ -91,6 +94,7 @@ export function Resultado({ sim }: { sim: Simulacao }) {
           Recebida de {sim.autor}
         </p>
       )}
+      <Enunciado sim={sim} />
       <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
         <div className="grid gap-4">
           <Etiqueta>
@@ -125,7 +129,13 @@ export function Resultado({ sim }: { sim: Simulacao }) {
         </div>
       </div>
       <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap print:hidden">
-        <Compartilhar nicho={nicho} campos={campos} memoria={m} />
+        <Compartilhar
+          nicho={nicho}
+          campos={campos}
+          memoria={m}
+          desafio={sim.gabarito ? undefined : sim.desafio}
+        />
+        {podeVirarDesafio(sim) && <MandarDesafio sim={sim} aoMudar={aoMudar} />}
         <a
           href={enderecos.comparar(sim.base ?? id, sim.base ? id : undefined)}
           className={classesBotao('secundario')}

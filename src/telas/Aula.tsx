@@ -107,12 +107,15 @@ export function Aula({ aula, numero }: { aula: TAula; numero: number }) {
         </header>
       )}
 
-      <p aria-live="polite" className="sr-only">
-        Slide {n + 1} de {total}: {slide.titulo}
-      </p>
-      <Palco key={n}>
-        <Desenho slide={slide} aula={aula} />
-      </Palco>
+      {/* o slide é o conteúdo principal: o leitor de tela pula direto para ele */}
+      <main className="flex min-h-0 flex-1 flex-col">
+        <p aria-live="polite" className="sr-only">
+          Slide {n + 1} de {total}: {slide.titulo}
+        </p>
+        <Palco key={n}>
+          <Desenho slide={slide} aula={aula} />
+        </Palco>
+      </main>
 
       <nav aria-label="Slides" className="flex items-center gap-2 px-2 py-1.5 sm:px-4">
         <button type="button" disabled={n === 0} onClick={() => ir(n - 1)} className={botao}>

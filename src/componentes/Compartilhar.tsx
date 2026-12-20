@@ -1,6 +1,6 @@
 // Leva ao professor o trabalho do aluno: a simulação (resumo e um link que abre
 // a mesma conta) ou o placar do Treinar. Sem login: o nome vai só se o aluno quiser.
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 
 import type { Memoria } from '../core'
 import { linkDaSimulacao, resumoDaSimulacao } from '../lib/compartilhar'
@@ -27,20 +27,29 @@ export type Montar = (nome: string) => {
   mensagem: string
 }
 
-type PropsMandar = {
+/** O que muda de uma janela de mandar para outra. */
+type Conteudo = {
   montar: Montar
   /** frase abaixo do título: o que vai junto */
   explicacao: string
+  /** título da janela; o padrão é mandar para o professor */
+  titulo?: string
+  /** campo a mais, entre o nome e a prévia (o enunciado do desafio) */
+  extra?: ReactNode
+  /** roda quando a mensagem é copiada ou enviada */
+  aoMandar?: () => void
+}
+
+type PropsMandar = Conteudo & {
   /** contorno sobre o fundo da área (placar), secundário no fundo claro (resultado) */
   estilo?: 'secundario' | 'contorno'
   rotulo?: string
 }
 
 export function MandarAoProfessor({
-  montar,
-  explicacao,
   estilo = 'secundario',
   rotulo = 'Mandar para o professor',
+  ...conteudo
 }: PropsMandar) {
   const [aberta, setAberta] = useState(false)
   return (
@@ -49,24 +58,28 @@ export function MandarAoProfessor({
         <Icone nome="compartilhar" className="size-5" />
         {rotulo}
       </Botao>
-      {aberta && (
-        <JanelaMandar montar={montar} explicacao={explicacao} aoFechar={() => setAberta(false)} />
-      )}
+      {aberta && <JanelaMandar {...conteudo} aoFechar={() => setAberta(false)} />}
     </>
   )
 }
 
-type Props = { nicho: Nicho; campos: Campos; memoria: Memoria }
+type Props = {
+  nicho: Nicho
+  campos: Campos
+  memoria: Memoria
+  /** o desafio do professor que esta simulação responde */
+  desafio?: string
+}
 
 /** A simulação: o resumo para ler e o link que abre a mesma conta. */
-export const Compartilhar = ({ nicho, campos, memoria }: Props) => (
+export const Compartilhar = ({ nicho, campos, memoria, desafio }: Props) => (
   <MandarAoProfessor
     explicacao="Vai o resumo e um link que abre a mesma conta."
     montar={(nome) => {
       const resumo = resumoDaSimulacao(nicho, campos, memoria, nome)
       return {
         previa: `${resumo.replaceAll('*', '')}\n\n+ link para abrir a conta`,
-        mensagem: mensagemDe(resumo, linkDaSimulacao(nicho, campos, nome)),
+        mensagem: mensagemDe(resumo, linkDaSimulacao(nicho, campos, nome, desafio)),
       }
     }}
   />
@@ -76,9 +89,16 @@ export const Compartilhar = ({ nicho, campos, memoria }: Props) => (
 export const mensagemDe = (resumo: string, link: string) =>
   `${resumo}\n\nVer a conta no MaxPrice:\n${link}`
 
-type PropsJanela = { montar: Montar; explicacao: string; aoFechar: () => void }
+type PropsJanela = Conteudo & { aoFechar: () => void }
 
-function JanelaMandar({ montar, explicacao, aoFechar }: PropsJanela) {
+function JanelaMandar({
+  montar,
+  explicacao,
+  titulo = 'Mandar para o professor',
+  extra,
+  aoMandar,
+  aoFechar,
+}: PropsJanela) {
   const janela = useJanela(aoFechar)
   const [nome, setNome] = useState(nomeGuardado)
   const [copiado, setCopiado] = useState(false)
@@ -110,10 +130,11 @@ function JanelaMandar({ montar, explicacao, aoFechar }: PropsJanela) {
     const deu = await copiarTexto(mensagem)
     setCopiado(deu)
     setNaoCopiou(!deu)
+    if (deu) aoMandar?.()
   }
   const enviar = () => {
     // o link vai dentro do texto: vários aplicativos descartam o campo url
-    navigator.share({ text: mensagem }).catch(() => {
+    navigator.share({ text: mensagem }).then(aoMandar, () => {
       // a pessoa fechou a lista de aplicativos: nada a fazer
     })
   }
@@ -138,7 +159,7 @@ function JanelaMandar({ montar, explicacao, aoFechar }: PropsJanela) {
             <Icone nome="compartilhar" className="size-8" />
           </span>
           <h2 id="titulo-compartilhar" className="mt-4 text-2xl leading-tight font-extrabold">
-            Mandar para o professor
+            {titulo}
           </h2>
           <p className="mt-1 text-marca-clara">{explicacao}</p>
         </div>
@@ -156,6 +177,7 @@ function JanelaMandar({ montar, explicacao, aoFechar }: PropsJanela) {
               className="caixa min-h-11 w-full rounded-xl border-2 border-borda px-3 text-lg outline-none"
             />
           </div>
+          {extra}
           <div>
             <p className="mb-1 font-bold">Vai assim</p>
             <p className="rounded-xl bg-fundo p-3 text-sm leading-relaxed whitespace-pre-line text-secundario">

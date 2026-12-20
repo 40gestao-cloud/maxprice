@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import { casoPorId } from '../casos/casos'
 import { precoDosCampos } from '../simulacao/interpretar'
-import { desempacotar, empacotar, idDoPacote, resumoDaSimulacao } from './compartilhar'
+import {
+  desempacotar,
+  ehCodigoDeDesafio,
+  empacotar,
+  empacotarDesafio,
+  idDoPacote,
+  lerDesafio,
+  novoCodigo,
+  resumoDaSimulacao,
+} from './compartilhar'
 
 const cafe = casoPorId('cafe')!
 const batata = casoPorId('batata')!
@@ -87,5 +96,43 @@ describe('resumo para o professor', () => {
     const r = precoDosCampos(cafe.nicho, cafe.campos)
     if (!r.ok) throw new Error('o caso do café deveria ter preço')
     expect(resumoDaSimulacao(cafe.nicho, cafe.campos, r.valor.memoria)).not.toContain('Feita por')
+  })
+})
+
+describe('link do desafio', () => {
+  const desafio = {
+    codigo: 'abc123def456',
+    produto: ' Café 500 g ',
+    enunciado: 'Use 20% de lucro.',
+    professor: 'Prof. Rui',
+  }
+
+  it('volta com o enunciado e sem os dados do professor', () => {
+    const pacote = empacotarDesafio(desafio)
+    expect(lerDesafio(pacote)).toEqual({ ...desafio, produto: 'Café 500 g' })
+    expect(JSON.stringify(lerDesafio(pacote))).not.toContain('preco_unitario')
+  })
+
+  it('recusa link cortado, código estranho ou sem produto', () => {
+    const pacote = empacotarDesafio(desafio)
+    expect(lerDesafio(pacote.slice(0, 10))).toBeNull()
+    expect(lerDesafio('!!!')).toBeNull()
+    expect(lerDesafio(empacotarDesafio({ ...desafio, codigo: '../x' }))).toBeNull()
+    expect(lerDesafio(empacotarDesafio({ ...desafio, produto: '  ' }))).toBeNull()
+  })
+
+  it('a resposta leva o código do desafio; código estranho é descartado', () => {
+    const resposta = empacotar(cafe.nicho, cafe.campos, 'Bia', 'abc123def456')
+    expect(desempacotar(cafe.nicho, resposta)?.desafio).toBe('abc123def456')
+    const sem = empacotar(cafe.nicho, cafe.campos, 'Bia')
+    expect(desempacotar(cafe.nicho, sem)?.desafio).toBeUndefined()
+    const estranho = empacotar(cafe.nicho, cafe.campos, 'Bia', '<script>')
+    expect(desempacotar(cafe.nicho, estranho)?.desafio).toBeUndefined()
+  })
+
+  it('código novo serve para o link', () => {
+    const codigo = novoCodigo()
+    expect(ehCodigoDeDesafio(codigo)).toBe(true)
+    expect(novoCodigo()).not.toBe(codigo)
   })
 })
