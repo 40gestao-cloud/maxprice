@@ -113,6 +113,7 @@ export function formarPreco(entrada: EntradaPreco): Resultado<PrecoFormado> {
     valor: {
       memoria: montarMemoria(base, preco, imposto),
       avisos,
+      custoTotal,
       markupDivisor,
       markupMultiplicador,
     },

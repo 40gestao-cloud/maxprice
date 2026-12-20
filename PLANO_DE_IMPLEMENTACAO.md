@@ -201,6 +201,8 @@ O G8 repete um teste do MaxChef, então os dois apps precisam dar o mesmo result
 | Minhas atividades | Aluno | 4 |
 | Telão | Docente | 4 |
 
+**Logo e cores:** etiqueta com o M, azul-petróleo `#005b70`, branco e amarelo `#ffc71f`. O amarelo marca sempre o lucro. Arquivos em `design/logo`.
+
 **Visual:** cores cheias, sem desfoque, telas limpas, conferidas no computador e no celular. Contraste legível, uso por teclado e nenhuma informação dada só pela cor.
 
 ---
@@ -290,9 +292,9 @@ Os testes ficam ao lado de cada arquivo do motor (`preco.test.ts`).
 **Pronto quando:** G1 a G3 e G8 a G16 passam.
 
 ### Fase 2: Simulador de comércio
-- [ ] Telas da fase 2 no computador e no celular
-- [ ] PWA instalável, testado com a internet desligada
-- [ ] Simulações salvas no aparelho e limpeza ao sair
+- [x] Telas da fase 2 no computador e no celular
+- [x] PWA instalável, testado com a internet desligada
+- [x] Simulações salvas no aparelho e limpeza ao sair
 - [ ] Publicação na Vercel
 
 **Pronto quando:** um aluno forma um preço do zero, offline, e explica cada parcela pela memória de cálculo.
@@ -326,7 +328,6 @@ As fases 1 a 3 não usam o Supabase. O ideal é testar com uma turma ao fim da f
 
 | Pendência | Quem | Necessária na |
 |---|---|---|
-| Logo e cor principal do MaxPrice | Gestão | Fase 2 |
 | Validar os casos e o vocabulário com um docente de cada nicho | Docentes | Fase 3 |
 | Valores fiscais de 2027 em fonte oficial | Gestão, com contador | Fase 3 |
 | Nota: por etapa certa ou só pelo preço final | Docentes | Fase 4 |

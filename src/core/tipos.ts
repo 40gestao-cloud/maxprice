@@ -94,6 +94,8 @@ export type Memoria = {
 export type Analise = { memoria: Memoria; avisos: Problema[] }
 
 export type PrecoFormado = Analise & {
+  /** custo direto + taxas fixas, sem arredondar: é o que a fórmula divide */
+  custoTotal: Decimal
   markupDivisor: Decimal
   markupMultiplicador: Decimal
 }

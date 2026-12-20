@@ -1,1 +1,37 @@
 @import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Montserrat Variable', sans-serif;
+  --color-marca: #005b70;
+  --color-marca-escura: #00414f;
+  --color-marca-clara: #dcecf0;
+  --color-lucro: #ffc71f;
+  --color-tinta: #14262b;
+  --color-secundario: #48606a;
+  --color-linha: #b9c9ce;
+  --color-fundo: #eef3f4;
+  --color-erro: #b3261e;
+  --color-erro-escuro: #8c1d17;
+  --color-erro-claro: #fdeceb;
+  --color-aviso-claro: #fff3cd;
+}
+
+@layer base {
+  html {
+    background: var(--color-fundo);
+    color: var(--color-tinta);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marca-escura);
+    outline-offset: 2px;
+  }
+  header :focus-visible {
+    outline-color: var(--color-lucro);
+  }
+  h1:focus {
+    outline: none;
+  }
+}

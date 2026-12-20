@@ -1,8 +1,11 @@
+import '@fontsource-variable/montserrat'
+import './index.css'
+import './lib/instalar'
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { App } from './App'
-import './index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
