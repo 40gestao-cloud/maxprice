@@ -147,13 +147,24 @@ export function Aula({ aula, numero }: { aula: TAula; numero: number }) {
   )
 }
 
-/** Desenha em 1280 × 720 e amplia ou reduz até caber, como um projetor. */
+/**
+ * Desenha com 720 de altura e amplia ou reduz até caber, como um projetor. A largura
+ * é no mínimo 1280 e cresce até a borda da tela: numa tela mais larga que 16:9 o
+ * slide se estica para os lados, em vez de deixar faixas vazias.
+ */
 function Palco({ children, nome }: { children: ReactNode; nome: string }) {
   const fora = useRef<HTMLDivElement>(null)
-  const [escala, setEscala] = useState(1)
+  const [medida, setMedida] = useState({ escala: 1, largura: LARGURA })
   useLayoutEffect(() => {
     const el = fora.current!
-    const medir = () => setEscala(Math.min(el.clientWidth / LARGURA, el.clientHeight / ALTURA))
+    const medir = () => {
+      const escala = Math.min(el.clientWidth / LARGURA, el.clientHeight / ALTURA)
+      // tela sem tamanho ainda (aba escondida): fica no desenho padrão
+      if (!(escala > 0)) return setMedida({ escala: 1, largura: LARGURA })
+      // até 21:9; além disso, sobra borda (tela de cinema não estica o slide sem fim)
+      const largura = Math.min(Math.max(LARGURA, el.clientWidth / escala), (ALTURA * 21) / 9)
+      setMedida({ escala, largura })
+    }
     medir()
     const observador = new ResizeObserver(medir)
     observador.observe(el)
@@ -169,8 +180,8 @@ function Palco({ children, nome }: { children: ReactNode; nome: string }) {
       className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto outline-offset-[-4px] focus-visible:outline-4 focus-visible:outline-white sm:overflow-hidden"
     >
       <div
-        className="flex min-h-full flex-col bg-fundo text-tinta sm:absolute sm:top-1/2 sm:left-1/2 sm:h-[720px] sm:min-h-0 sm:w-[1280px] sm:-translate-1/2 sm:scale-(--escala) sm:overflow-hidden"
-        style={{ '--escala': escala } as CSSProperties}
+        className="flex min-h-full flex-col bg-fundo text-tinta sm:absolute sm:top-1/2 sm:left-1/2 sm:h-[720px] sm:min-h-0 sm:w-(--largura) sm:-translate-1/2 sm:scale-(--escala) sm:overflow-hidden"
+        style={{ '--escala': medida.escala, '--largura': `${medida.largura}px` } as CSSProperties}
       >
         {children}
       </div>
