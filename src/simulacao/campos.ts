@@ -488,6 +488,11 @@ const venda = (n: Nicho): DefCampo[] => {
       etapa: 2,
       tipo: 'percentual',
       rotulo: `Comissão do ${canal}`,
+      // valores de dez/2026 em guias de parceiros; mudam por plano e por contrato
+      ajuda:
+        n === 'gastronomia_alimentacao'
+          ? 'Some a taxa de pagamento pelo app. Em 2026, por exemplo, 12% com entrega própria ou 23% com o entregador do app, mais 3,2%.'
+          : undefined,
       obrigatorio: true,
       visivel: (c) => c.canal === 'marketplace',
     },
