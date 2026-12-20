@@ -152,6 +152,32 @@ test('o placar do Treinar vai para o professor', async ({ page }) => {
   expect(mensagem).toContain('Café 500 g: 4 de 5 certas')
 })
 
+test('treino com números sorteados: outro número, a mesma conta ao recarregar', async ({
+  page,
+}) => {
+  const erros = vigiarErros(page)
+  await page.goto('/#/treino/cafe')
+  const ficha = page
+    .getByRole('heading', { name: 'Pedido de compra' })
+    .locator('xpath=ancestor::section[1]')
+  const original = (await ficha.textContent())!
+  await page.getByRole('link', { name: 'Sortear outros números' }).click()
+  await expect(page).toHaveURL(/#\/treino\/cafe\/\d{4}$/)
+  await expect(page.getByText(/Números sorteados, nº \d{4}\./)).toBeVisible()
+  const sorteada = (await ficha.textContent())!
+  expect(sorteada).not.toBe(original)
+
+  // recarregar no meio não troca os números
+  await page.reload()
+  await expect(ficha).toHaveText(sorteada)
+
+  // voltar do navegador leva aos números do caso
+  await page.goBack()
+  await expect(page).toHaveURL(/#\/treino\/cafe$/)
+  await expect(ficha).toHaveText(original)
+  expect(erros).toEqual([])
+})
+
 test('desafio do professor: a turma responde e a correção usa o gabarito dele', async ({
   page,
   browser,

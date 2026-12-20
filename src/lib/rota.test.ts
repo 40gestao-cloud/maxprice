@@ -8,6 +8,21 @@ describe('rotas', () => {
     expect(lerRota(enderecos.simulacoes)).toEqual({ tela: 'simulacoes' })
     expect(lerRota(enderecos.casos)).toEqual({ tela: 'casos' })
     expect(lerRota(enderecos.treino('cafe'))).toEqual({ tela: 'treino', id: 'cafe' })
+    expect(lerRota(enderecos.treino('cafe', 4821))).toStrictEqual({
+      tela: 'treino',
+      id: 'cafe',
+      semente: 4821,
+    })
+    // número estragado no endereço: o caso com os números da lista
+    expect(lerRota('#/treino/cafe/abc')).toStrictEqual({ tela: 'treino', id: 'cafe' })
+    expect(lerRota('#/treino/cafe/0')).toStrictEqual({ tela: 'treino', id: 'cafe' })
+    expect(lerRota(enderecos.nova('comercio_varejo', 'cafe', 4821))).toStrictEqual({
+      tela: 'nova',
+      nicho: 'comercio_varejo',
+      caso: 'cafe',
+      semente: 4821,
+    })
+    expect(enderecos.nova('comercio_varejo', undefined, 4821)).toBe('#/nova/comercio_varejo')
     expect(lerRota(enderecos.area('beleza_estetica'))).toEqual({
       tela: 'area',
       nicho: 'beleza_estetica',

@@ -31,8 +31,13 @@ export function App() {
           <Area key={rota.nicho} nicho={rota.nicho} />
         )}
         {rota.tela === 'casos' && <Casos />}
-        {rota.tela === 'treino' && <Treino key={rota.id} id={rota.id} />}
-        {rota.tela === 'nova' && <Nova nicho={rota.nicho} caso={rota.caso} />}
+        {/* outra semente é outra conta: a tela começa do zero */}
+        {rota.tela === 'treino' && (
+          <Treino key={`${rota.id}/${rota.semente ?? ''}`} id={rota.id} semente={rota.semente} />
+        )}
+        {rota.tela === 'nova' && (
+          <Nova nicho={rota.nicho} caso={rota.caso} semente={rota.semente} />
+        )}
         {rota.tela === 'abrir' && (
           <Receber key={rota.pacote} nicho={rota.nicho} pacote={rota.pacote} />
         )}

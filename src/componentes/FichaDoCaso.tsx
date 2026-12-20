@@ -32,7 +32,8 @@ export function FichaDoCaso({ caso }: { caso: Caso }) {
           <Icone nome={nicho} className="size-9" />
           <h2 className="text-xl leading-tight font-extrabold">{NICHOS[nicho].documento}</h2>
           <p className="ml-auto rounded-full bg-marca-escura px-3 py-1 text-sm font-bold whitespace-nowrap">
-            Caso {CASOS.indexOf(caso) + 1}
+            {/* pelo id: o caso sorteado é uma cópia, com outros números */}
+            Caso {CASOS.findIndex((c) => c.id === caso.id) + 1}
           </p>
         </header>
         <div className="grid gap-6 px-4 pt-5 sm:px-6">

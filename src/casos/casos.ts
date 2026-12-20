@@ -15,6 +15,8 @@ export type Caso = {
   tema: string
   enunciado: string
   campos: Campos
+  /** de onde vieram os números, quando foram sorteados (ver variar.ts) */
+  semente?: number
 }
 
 type Dados = Partial<Omit<Campos, 'itens'>> & { itens?: Partial<Item>[] }

@@ -13,6 +13,7 @@ import { Inicio } from './Inicio'
 import { Resultado } from './Resultado'
 import { Simulacoes } from './Simulacoes'
 import { Receber } from './Simulador'
+import { Treino } from './Treino'
 
 const cafe = casoPorId('cafe')!
 const corte = casoPorId('corte')!
@@ -96,6 +97,35 @@ describe('Ponto de equilíbrio', () => {
     render(<Resultado sim={await guardada(cafe, { imposto_por_fora: '10' })} aoMudar={() => {}} />)
     const painel = screen.getByRole('heading', { name: 'Ponto de equilíbrio' }).parentElement!
     expect(painel.textContent).toContain('em vendas, sem contar o imposto por fora.')
+  })
+})
+
+describe('Treino com números sorteados', () => {
+  it('mostra o número do sorteio, os dados sorteados e confere a conta deles', () => {
+    render(<Treino id="cafe" semente={4821} />)
+    expect(screen.getByText('Números sorteados, nº 4821.')).toBeTruthy()
+    // sorteio 4821: café a 10,50 e frete de 72,00 para 40 unidades → 10,50 + 1,80
+    expect(document.body.textContent).toMatch(/R\$\s10,50/)
+    expect(document.body.textContent).toMatch(/R\$\s72,00/)
+    expect(screen.getByRole('link', { name: 'Números do caso' }).getAttribute('href')).toBe(
+      '#/treino/cafe',
+    )
+    const outro = screen.getByRole('link', { name: 'Sortear de novo' }).getAttribute('href')!
+    expect(outro).toMatch(/^#\/treino\/cafe\/\d{4}$/)
+    expect(outro).not.toBe('#/treino/cafe/4821')
+
+    fireEvent.change(screen.getByLabelText(/Quanto custa/), { target: { value: '12,30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Conferir' }))
+    // passou para os percentuais
+    expect(screen.getByLabelText(/Quanto somam os percentuais/)).toBeTruthy()
+  })
+
+  it('sem sorteio, oferece sortear e mantém os números da lista', () => {
+    render(<Treino id="cafe" />)
+    expect(screen.getByText('Números do caso.')).toBeTruthy()
+    expect(document.body.textContent).toMatch(/R\$\s12,00/)
+    expect(screen.getByRole('link', { name: 'Sortear outros números' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Números do caso' })).toBeNull()
   })
 })
 

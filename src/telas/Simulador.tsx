@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Aviso, classesBotao, Vazio } from '../componentes/base'
 import { Enunciado } from '../componentes/Desafio'
-import { casoPorId } from '../casos/casos'
+import { casoDoTreino } from '../casos/variar'
 import { enderecos, trocarPor } from '../lib/rota'
 import { desempacotar, idDoPacote } from '../lib/compartilhar'
 import { abrir, novaSimulacao, receber, salvar, type Simulacao } from '../lib/simulacoes'
@@ -13,17 +13,18 @@ import { Dados } from './Dados'
 import { Resultado } from './Resultado'
 
 /** Cria a simulação e troca de endereço: o botão voltar não cria outra. */
-export function Nova({ nicho, caso }: { nicho: Nicho; caso?: string }) {
+export function Nova({ nicho, caso, semente }: { nicho: Nicho; caso?: string; semente?: number }) {
   const jaCriou = useRef(false)
   useEffect(() => {
     if (jaCriou.current) return
     jaCriou.current = true
-    const pronto = caso === undefined ? undefined : casoPorId(caso)
+    // do treino com números sorteados: abre com os mesmos números
+    const pronto = caso === undefined ? undefined : casoDoTreino(caso, semente)
     if (pronto?.nicho !== nicho) return trocarPor(enderecos.dados(novaSimulacao(nicho).id))
     const s = novaSimulacao(nicho, pronto.campos)
     const abrirResultado = () => trocarPor(enderecos.resultado(s.id))
     salvar(s).then(abrirResultado, abrirResultado)
-  }, [nicho, caso])
+  }, [nicho, caso, semente])
   return null
 }
 

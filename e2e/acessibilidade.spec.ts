@@ -22,6 +22,7 @@ const SIMPLES = [
   ['área', '/#/area/beleza_estetica'],
   ['treinar', '/#/treino'],
   ['caso do treinar', '/#/treino/cafe'],
+  ['caso do treinar com números sorteados', '/#/treino/cafe/4821'],
   ['minhas simulações vazia', '/#/simulacoes'],
   ['dados', '/#/nova/gastronomia_alimentacao'],
 ] as const

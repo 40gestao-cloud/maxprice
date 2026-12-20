@@ -15,7 +15,8 @@ import {
 import { Etiqueta } from '../componentes/Etiqueta'
 import { FichaDoCaso } from '../componentes/FichaDoCaso'
 import { Icone } from '../componentes/Icone'
-import { type Caso, casoPorId, CASOS, casosDoNicho } from '../casos/casos'
+import { type Caso, CASOS, casosDoNicho } from '../casos/casos'
+import { casoDoTreino, novaSemente } from '../casos/variar'
 import { type Avaliacao, avaliar, type IdPasso, passosDoCaso } from '../casos/diagnostico'
 import { lerBR } from '../lib/numeros'
 import { MandarAoProfessor } from '../componentes/Compartilhar'
@@ -165,8 +166,8 @@ function CartaoDoCaso({ caso: c, placar }: { caso: Caso; placar: Placar | undefi
   )
 }
 
-export function Treino({ id }: { id: string }) {
-  const caso = casoPorId(id)
+export function Treino({ id, semente }: { id: string; semente?: number }) {
+  const caso = useMemo(() => casoDoTreino(id, semente), [id, semente])
   if (caso) {
     return (
       <div data-nicho={caso.nicho}>
@@ -235,6 +236,7 @@ function Exercicio({ caso }: { caso: Caso }) {
     <>
       <Titulo nicho={caso.nicho}>{caso.titulo}</Titulo>
       <p className="mt-3 max-w-3xl">{caso.enunciado}</p>
+      <Sorteio caso={caso} />
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         <FichaDoCaso caso={caso} />
         <div className="grid gap-4">
@@ -345,6 +347,47 @@ function Exercicio({ caso }: { caso: Caso }) {
   )
 }
 
+/**
+ * O mesmo caso com outros números: cada aluno faz a própria conta e não dá
+ * para copiar o resultado do colega. O número fica no endereço, então a
+ * página recarregada e o telão mostram a mesma conta.
+ */
+function Sorteio({ caso }: { caso: Caso }) {
+  // sorteada uma vez por tela: o link não muda enquanto a pessoa lê
+  const [proxima] = useState(() => novaSemente(caso.semente))
+  return (
+    <section
+      aria-label="Números do caso"
+      className="mt-4 flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-marca-clara p-3 sm:p-4"
+    >
+      <p className="min-w-0 flex-1 basis-60">
+        {caso.semente ? (
+          <>
+            <strong>Números sorteados, nº {caso.semente}.</strong> Quem abrir o mesmo número faz a
+            mesma conta.
+          </>
+        ) : (
+          <>
+            <strong>Números do caso.</strong> Sorteie outros para cada colega fazer uma conta
+            diferente.
+          </>
+        )}
+      </p>
+      <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:*:flex-1">
+        {caso.semente !== undefined && (
+          <a href={enderecos.treino(caso.id)} className={classesBotao('secundario')}>
+            Números do caso
+          </a>
+        )}
+        <a href={enderecos.treino(caso.id, proxima)} className={classesBotao()}>
+          <Icone nome="sortear" className="size-5" />
+          {caso.semente ? 'Sortear de novo' : 'Sortear outros números'}
+        </a>
+      </div>
+    </section>
+  )
+}
+
 type PropsFechamento = { caso: Caso; fins: Fim[]; rever: string[]; aoRecomecar: () => void }
 
 function Fechamento({ caso, fins, rever, aoRecomecar }: PropsFechamento) {
@@ -356,7 +399,8 @@ function Fechamento({ caso, fins, rever, aoRecomecar }: PropsFechamento) {
     () => guardarPlacar(caso.id, { acertos: dePrimeira, total: fins.length }),
     [caso.id, dePrimeira, fins.length],
   )
-  const proximo = CASOS[(CASOS.indexOf(caso) + 1) % CASOS.length]!
+  // pelo id: o caso sorteado é uma cópia, com outros números
+  const proximo = CASOS[(CASOS.findIndex((c) => c.id === caso.id) + 1) % CASOS.length]!
   return (
     <>
       <Etiqueta>
@@ -399,7 +443,10 @@ function Fechamento({ caso, fins, rever, aoRecomecar }: PropsFechamento) {
             Próximo caso
             <Icone nome="seta" className="size-5" />
           </a>
-          <a href={enderecos.nova(caso.nicho, caso.id)} className={classesBotao('secundario')}>
+          <a
+            href={enderecos.nova(caso.nicho, caso.id, caso.semente)}
+            className={classesBotao('secundario')}
+          >
             Abrir no simulador
           </a>
           <Botao estilo="secundario" onClick={aoRecomecar}>
