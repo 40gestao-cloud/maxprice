@@ -1,6 +1,7 @@
 // Topo do app e, no celular, a barra de baixo. Os dois usam os mesmos destinos.
 import { enderecos, type Rota } from '../lib/rota'
 import { Icone, type NomeIcone } from './Icone'
+import { QrDoApp } from './QrDoApp'
 
 type Destino = {
   nome: NomeIcone
@@ -37,7 +38,7 @@ const DESTINOS: Destino[] = [
 export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
   return (
     <header className="bg-marca text-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-3 sm:justify-between">
+      <div className="relative mx-auto flex max-w-6xl items-center justify-center gap-2 px-4 py-3 sm:justify-start">
         <a
           href={enderecos.inicio}
           className="flex items-center gap-2 rounded-lg text-2xl font-extrabold"
@@ -54,7 +55,8 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
             Max<span className="text-lucro">Price</span>
           </span>
         </a>
-        <nav aria-label="Principal" className="hidden gap-2 sm:flex">
+        {/* o Início fica junto da logo; os outros destinos, à direita */}
+        <nav aria-label="Principal" className="hidden flex-1 gap-2 sm:ml-3 sm:flex">
           {DESTINOS.map((d) => {
             const atual = d.telas.includes(tela)
             return (
@@ -64,7 +66,7 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
                 aria-current={atual ? 'page' : undefined}
                 className={`flex min-h-11 items-center gap-2 rounded-full px-4 font-bold ${
                   atual ? 'bg-white text-marca' : 'hover:bg-marca-escura'
-                }`}
+                } ${d.nome === 'treinar' ? 'ml-auto' : ''}`}
               >
                 <Icone nome={d.nome} className="size-5" />
                 {d.rotulo}
@@ -72,6 +74,10 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
             )
           })}
         </nav>
+        {/* no celular a logo fica no meio, e o QR code no canto */}
+        <div className="absolute right-3 sm:static">
+          <QrDoApp />
+        </div>
       </div>
     </header>
   )
