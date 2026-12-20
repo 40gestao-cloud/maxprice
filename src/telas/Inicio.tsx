@@ -1,7 +1,7 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { CASOS, casosDoNicho } from '../casos/casos'
-import { Botao, Painel, SubTitulo, Titulo } from '../componentes/base'
+import { Atalho, Botao, Painel, SubTitulo, Titulo } from '../componentes/base'
 import { Icone } from '../componentes/Icone'
 import { LinhaSimulacao } from '../componentes/LinhaSimulacao'
 import { useInstalar } from '../lib/instalar'
@@ -56,9 +56,9 @@ export function Inicio() {
           <Painel>
             <div className="flex items-center justify-between gap-3">
               <SubTitulo>Continuar</SubTitulo>
-              <VerMais href={enderecos.simulacoes} fundo="branco">
+              <Atalho href={enderecos.simulacoes} fundo="branco">
                 Ver todas
-              </VerMais>
+              </Atalho>
             </div>
             <ul className="mt-2 grid divide-y divide-linha">
               {recentes.map((s) => (
@@ -70,9 +70,9 @@ export function Inicio() {
         <section className="rounded-2xl bg-marca-clara p-4 shadow-[0_3px_0_var(--color-marca-suave)] sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <SubTitulo>Treinar com casos prontos</SubTitulo>
-            <VerMais href={enderecos.casos} fundo="claro">
+            <Atalho href={enderecos.casos} fundo="claro">
               Ver os {CASOS.length}
-            </VerMais>
+            </Atalho>
           </div>
           <p className="mt-1">Você faz a conta e o app mostra onde errou.</p>
           <ul
@@ -84,7 +84,7 @@ export function Inicio() {
                 <li key={n} data-nicho={n}>
                   <a
                     href={enderecos.treino(caso.id)}
-                    className="recibo-base block h-full rounded-t-xl transition-transform hover:-translate-y-1 motion-reduce:transition-none"
+                    className="recibo-base group block h-full rounded-t-xl transition-transform hover:-translate-y-1 motion-reduce:transition-none"
                   >
                     <span className="recibo flex h-full flex-col overflow-hidden rounded-t-xl bg-white">
                       <span className="flex items-center gap-2 bg-marca px-3 py-2 text-sm font-bold text-white">
@@ -93,7 +93,13 @@ export function Inicio() {
                       </span>
                       <span className="flex flex-1 items-center justify-between gap-3 px-3 pt-3 pb-6 text-lg leading-snug font-extrabold">
                         {caso.titulo}
-                        <Icone nome="seta" className="size-5 text-marca" />
+                        {/* a seta numa bolinha com base: mostra que o cartão é para tocar */}
+                        <span className="shrink-0 rounded-full bg-marca-clara p-2 text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave),0_3px_0_var(--color-marca-media)]">
+                          <Icone
+                            nome="seta"
+                            className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                          />
+                        </span>
                       </span>
                     </span>
                   </a>
@@ -106,35 +112,6 @@ export function Inicio() {
 
       <Instalar />
     </>
-  )
-}
-
-/**
- * Atalho no canto de um painel: um chip com seta, menor que os botões de ação.
- * Tem o contraste do painel onde está: azul-claro no branco, branco no azul-claro.
- */
-function VerMais({
-  href,
-  fundo,
-  children,
-}: {
-  href: string
-  fundo: 'branco' | 'claro'
-  children: ReactNode
-}) {
-  return (
-    <a
-      href={href}
-      className={`group inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full py-1.5 pr-3 pl-4 text-sm font-extrabold whitespace-nowrap text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave),0_3px_0_var(--color-marca-media)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 motion-reduce:transition-none ${
-        fundo === 'branco' ? 'bg-marca-clara' : 'bg-white'
-      }`}
-    >
-      {children}
-      <Icone
-        nome="seta"
-        className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-      />
-    </a>
   )
 }
 

@@ -27,6 +27,51 @@ export function Botao({
   return <button type="button" className={`${classesBotao(estilo)} ${className}`} {...resto} />
 }
 
+/**
+ * Atalho: chip com seta, menor que os botões de ação, para "ver mais", "fazer",
+ * "completar". Nunca texto solto: tem contorno e base, como os outros botões.
+ * Contrasta com o que está atrás: azul-claro sobre o branco, branco sobre o azul-claro.
+ * Sem href vira só o desenho, para ir dentro de um cartão que já é o link
+ * (o cartão inteiro leva o "group" para a seta andar).
+ */
+export function Atalho({
+  href,
+  fundo = 'branco',
+  children,
+}: {
+  href?: string
+  fundo?: 'branco' | 'claro'
+  children: ReactNode
+}) {
+  const classes = `group/atalho inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full py-1.5 pr-3 pl-4 text-sm font-extrabold whitespace-nowrap text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave),0_3px_0_var(--color-marca-media)] transition-transform motion-reduce:transition-none ${
+    fundo === 'branco' ? 'bg-marca-clara' : 'bg-white'
+  } ${href ? 'hover:-translate-y-0.5 active:translate-y-0.5' : ''}`
+  const seta = (
+    <Icone
+      nome="seta"
+      className="size-4 transition-transform group-hover:translate-x-0.5 group-hover/atalho:translate-x-0.5 motion-reduce:transition-none"
+    />
+  )
+  return href ? (
+    <a href={href} className={classes}>
+      {children}
+      {seta}
+    </a>
+  ) : (
+    <span className={classes}>
+      {children}
+      {seta}
+    </span>
+  )
+}
+
+/** Situação, não ação: contorno tracejado e sem base, para não parecer botão. */
+export const Situacao = ({ children }: { children: ReactNode }) => (
+  <span className="inline-flex items-center rounded-full border-2 border-dashed border-borda px-3 py-1 text-sm font-bold text-secundario">
+    {children}
+  </span>
+)
+
 export function Painel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <section className={`cartao rounded-2xl bg-white p-4 sm:p-6 ${className}`}>{children}</section>

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 
-import { Aviso, Botao, classesBotao, Confirmar, Titulo, Vazio } from '../componentes/base'
+import { Atalho, Aviso, Botao, classesBotao, Confirmar, Titulo, Vazio } from '../componentes/base'
 import { BarraPreco } from '../componentes/BarraPreco'
 import { EtiquetaMini } from '../componentes/Etiqueta'
 import { Icone } from '../componentes/Icone'
@@ -215,9 +215,8 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
               </span>
             </span>
           ) : (
-            <span className="mt-auto flex items-center gap-1 font-bold text-marca">
-              Completar os dados
-              <Icone nome="seta" className="size-5" />
+            <span className="mt-auto">
+              <Atalho>Completar os dados</Atalho>
             </span>
           )}
         </a>

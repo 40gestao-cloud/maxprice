@@ -1,7 +1,17 @@
 // Treino guiado: o aluno faz a conta e o app explica o erro.
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 
-import { Aviso, Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
+import {
+  Atalho,
+  Aviso,
+  Botao,
+  classesBotao,
+  Painel,
+  Situacao,
+  SubTitulo,
+  Titulo,
+  Vazio,
+} from '../componentes/base'
 import { Etiqueta } from '../componentes/Etiqueta'
 import { FichaDoCaso } from '../componentes/FichaDoCaso'
 import { Icone } from '../componentes/Icone'
@@ -130,15 +140,9 @@ function CartaoDoCaso({ caso: c, placar }: { caso: Caso; placar: Placar | undefi
                 {placar.acertos} de {placar.total} de primeira
               </span>
             ) : (
-              <span className="text-secundario">Não feito</span>
+              <Situacao>Não feito</Situacao>
             )}
-            <span className="flex items-center gap-1 text-marca">
-              {placar ? 'Refazer' : 'Fazer'}
-              <Icone
-                nome="seta"
-                className="size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
-              />
-            </span>
+            <Atalho>{placar ? 'Refazer' : 'Fazer'}</Atalho>
           </span>
         </span>
       </span>
