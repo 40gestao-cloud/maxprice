@@ -183,9 +183,13 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
             <Icone nome="lixeira" className="size-5" />
           </button>
         </div>
+        {/* o corpo também abre, para quem toca no meio do cartão; no teclado,
+            quem leva são os botões do rodapé, sem parar duas vezes no mesmo lugar */}
         <a
           href={m ? enderecos.resultado(s.id) : enderecos.dados(s.id)}
-          className="group flex flex-1 flex-col gap-4 px-4 pt-4 -outline-offset-4"
+          tabIndex={-1}
+          aria-hidden
+          className="group flex flex-1 flex-col gap-4 px-4 pt-4"
         >
           <span className="flex items-start justify-between gap-3">
             <span className="min-w-0 text-lg leading-snug font-extrabold break-words group-hover:underline">
@@ -215,11 +219,31 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
               </span>
             </span>
           ) : (
-            <span className="mt-auto">
-              <Atalho>Completar os dados</Atalho>
+            <span className="mt-auto text-sm text-secundario">
+              Faltam dados para chegar ao preço.
             </span>
           )}
         </a>
+        {/* o que dá para fazer com ela: mudar os números ou abrir o preço */}
+        <div className="mx-4 mt-4 flex items-center justify-between gap-2 border-t-2 border-dashed border-borda pt-3">
+          {m ? (
+            <>
+              <a
+                href={enderecos.dados(s.id)}
+                aria-label={`Editar os dados de ${nomeDe(s)}`}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave)] hover:bg-marca-clara"
+              >
+                <Icone nome="editar" className="size-4" />
+                Editar dados
+              </a>
+              <Atalho href={enderecos.resultado(s.id)}>Ver o preço</Atalho>
+            </>
+          ) : (
+            <span className="ml-auto">
+              <Atalho href={enderecos.dados(s.id)}>Completar os dados</Atalho>
+            </span>
+          )}
+        </div>
       </div>
     </article>
   )
