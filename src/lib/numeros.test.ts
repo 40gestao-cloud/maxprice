@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import { Decimal } from '../core'
-import { enxuto, lerBR, porcento, reais } from './numeros'
+import {
+  completarReais,
+  digitarReais,
+  enxuto,
+  lerBR,
+  marcasAntes,
+  paraDigitarReais,
+  porcento,
+  posicaoDaMarca,
+  reais,
+} from './numeros'
 
 describe('leitura', () => {
   it.each([
@@ -18,6 +28,57 @@ describe('leitura', () => {
   it.each(['', 'abc', '1,2,3', '12.34,5', '1e5', ',5', '--1'])('recusa %j', (t) =>
     expect(lerBR(t)).toBeNull(),
   )
+})
+
+describe('valor em reais enquanto digita', () => {
+  it.each([
+    ['', ''],
+    ['4', '4'],
+    ['4500', '4.500'],
+    ['45000', '45.000'],
+    ['1234567', '1.234.567'],
+    // os pontos já postos saem e voltam no lugar certo
+    ['45.0001', '450.001'],
+    ['4.5000', '45.000'],
+    ['45000,', '45.000,'],
+    ['45000,5', '45.000,5'],
+    ['45000,555', '45.000,55'],
+    [',5', '0,5'],
+    ['0012', '12'],
+    ['0,05', '0,05'],
+    ['1,2,3', '1,23'],
+    ['R$ 12a', '12'],
+    ['-5', '5'],
+  ])('%j → %j', (entrada, saida) => expect(digitarReais(entrada)).toBe(saida))
+
+  it('ao sair, completa os centavos', () => {
+    expect(completarReais('45.000')).toBe('45.000,00')
+    expect(completarReais('0,5')).toBe('0,50')
+    expect(completarReais('12,')).toBe('12,00')
+    expect(completarReais('1.234.567,8')).toBe('1.234.567,80')
+    // vazio não vira zero, e o que não é número fica para o erro aparecer
+    expect(completarReais('')).toBe('')
+    expect(completarReais('abc')).toBe('abc')
+    expect(completarReais('-5')).toBe('-5')
+  })
+
+  it('valor colado ou salvo antes é lido como o app lê', () => {
+    expect(paraDigitarReais('45000.50')).toBe('45.000,50')
+    expect(paraDigitarReais('R$ 1.234,56')).toBe('1.234,56')
+    expect(paraDigitarReais('12.5')).toBe('12,5')
+    // ponto com três algarismos é milhar, como em todo o app
+    expect(paraDigitarReais('1.500')).toBe('1.500')
+    expect(paraDigitarReais('45.000,00')).toBe('45.000,00')
+  })
+
+  it('o cursor fica no mesmo algarismo quando um ponto entra', () => {
+    // digitou o quinto zero: "4.5000|" vira "45.000|"
+    expect(posicaoDaMarca('45.000', marcasAntes('4.5000', 6))).toBe(6)
+    // corrigindo no meio: "45.0|00" com um 1 → "450.1|00"
+    expect(posicaoDaMarca('450.100', marcasAntes('45.0100', 5))).toBe(5)
+    expect(posicaoDaMarca('45.000', 0)).toBe(0)
+    expect(posicaoDaMarca('4', 9)).toBe(1)
+  })
 })
 
 describe('exibição', () => {

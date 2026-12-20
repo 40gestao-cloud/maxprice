@@ -90,7 +90,7 @@ export function Itens({ nicho, itens, erros, aoMudar }: Props) {
                 )}
                 {receita ? (
                   <>
-                    <Entrada {...campo('preco')} rotulo={`Preço por ${rotulo}`} antes="R$" />
+                    <Entrada {...campo('preco')} rotulo={`Preço por ${rotulo}`} antes="R$" reais />
                     <Entrada
                       {...campo('bruto')}
                       rotulo={uso === 'g' ? 'Peso bruto' : 'Quantidade'}
@@ -100,7 +100,7 @@ export function Itens({ nicho, itens, erros, aoMudar }: Props) {
                   </>
                 ) : (
                   <>
-                    <Entrada {...campo('preco')} rotulo="Preço" antes="R$" />
+                    <Entrada {...campo('preco')} rotulo="Preço" antes="R$" reais />
                     <Entrada {...campo('embalagem')} rotulo="Vem na embalagem" />
                     <Entrada {...campo('usada')} rotulo="Quanto usa" />
                   </>

@@ -34,6 +34,60 @@ export const enxuto = (valor: Decimal, casas: number): string => {
   return decimalBR(v, v.decimalPlaces())
 }
 
+/**
+ * Enquanto a pessoa digita um valor em reais: só algarismos e uma vírgula,
+ * com o ponto de milhar posto pelo app e no máximo dois centavos.
+ * "45000" → "45.000" · "45000,5" → "45.000,5" · ",5" → "0,5"
+ * Os pontos que chegam aqui são os de milhar já postos, por isso saem:
+ * o ponto que a pessoa digita vira vírgula antes (ver useCampoDeReais).
+ */
+export function digitarReais(texto: string): string {
+  const limpo = texto.replace(/[^\d,]/g, '')
+  const virgula = limpo.indexOf(',')
+  let inteiro = (virgula < 0 ? limpo : limpo.slice(0, virgula)).replace(/^0+(?=\d)/, '')
+  const centavos =
+    virgula < 0
+      ? null
+      : limpo
+          .slice(virgula + 1)
+          .replaceAll(',', '')
+          .slice(0, 2)
+  if (centavos !== null && inteiro === '') inteiro = '0'
+  return `${milhares(inteiro)}${centavos === null ? '' : `,${centavos}`}`
+}
+
+/** Ao sair do campo: "45.000" → "45.000,00". Texto que não é número fica como está, para o erro aparecer. */
+export function completarReais(texto: string): string {
+  // "12," é quem parou de digitar depois da vírgula
+  const lido = lerBR(texto.replace(/,$/, ''))
+  if (texto.trim() === '' || lido === null || lido.startsWith('-')) return texto
+  return decimalBR(new Decimal(lido), 2)
+}
+
+/**
+ * Valor vindo de fora (colado, ou salvo antes desta formatação, como "12.5")
+ * no jeito de digitar: lido como o app lê, e não com os pontos jogados fora.
+ */
+export function paraDigitarReais(texto: string): string {
+  const lido = lerBR(texto)
+  if (lido === null || lido.startsWith('-')) return digitarReais(texto)
+  return digitarReais(lido.replace('.', ','))
+}
+
+/** Quantos algarismos e vírgulas há antes da posição: é isso que o cursor guarda. */
+export const marcasAntes = (texto: string, posicao: number) =>
+  texto.slice(0, posicao).replace(/[^\d,]/g, '').length
+
+/** A posição logo depois da n-ésima marca (algarismo ou vírgula). */
+export function posicaoDaMarca(texto: string, marcas: number): number {
+  if (marcas <= 0) return 0
+  let vistas = 0
+  for (let i = 0; i < texto.length; i++) {
+    if (/[\d,]/.test(texto[i]!) && ++vistas === marcas) return i + 1
+  }
+  return texto.length
+}
+
 /** 0,2308 → "23,08%" */
 export const porcento = (fracao: Decimal, casas = 2): string =>
   `${enxuto(fracao.times(100), casas)}%`

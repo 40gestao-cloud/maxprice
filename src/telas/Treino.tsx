@@ -14,6 +14,7 @@ import {
 } from '../componentes/base'
 import { Etiqueta } from '../componentes/Etiqueta'
 import { FichaDoCaso } from '../componentes/FichaDoCaso'
+import { useCampoDeReais } from '../componentes/useCampoDeReais'
 import { Icone } from '../componentes/Icone'
 import { type Caso, CASOS, casosDoNicho } from '../casos/casos'
 import { casoDoTreino, novaSemente } from '../casos/variar'
@@ -208,6 +209,7 @@ function Exercicio({ caso }: { caso: Caso }) {
   const [retorno, setRetorno] = useState<Avaliacao | null>(null)
   const [rever, setRever] = useState<string[]>([])
   const atual = passos[fins.length]
+  const deReais = useCampoDeReais(texto, setTexto)
 
   const fechar = (fim: Fim) => {
     setFins([...fins, fim])
@@ -316,6 +318,7 @@ function Exercicio({ caso }: { caso: Caso }) {
                     maxLength={20}
                     aria-invalid={retorno ? true : undefined}
                     className="h-18 w-full min-w-0 text-right outline-none"
+                    {...(atual.unidade === 'R$' ? deReais : {})}
                   />
                   {atual.unidade === '%' && <span>%</span>}
                 </div>

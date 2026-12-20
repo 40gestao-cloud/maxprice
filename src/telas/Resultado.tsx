@@ -8,6 +8,7 @@ import { Enunciado, MandarDesafio, podeVirarDesafio } from '../componentes/Desaf
 import { Etiqueta } from '../componentes/Etiqueta'
 import { Icone } from '../componentes/Icone'
 import { partesDe } from '../componentes/partesDoPreco'
+import { useCampoDeReais } from '../componentes/useCampoDeReais'
 import {
   analisarPreco,
   aplicarAcrescimo,
@@ -241,6 +242,7 @@ const DESCONTOS = [5, 10, 15]
 function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado: Memoria }) {
   const cheio = calculado.precoAoCliente
   const [texto, setTexto] = useState('')
+  const deReais = useCampoDeReais(texto, setTexto)
   const teste =
     texto.trim() === ''
       ? null
@@ -258,11 +260,11 @@ function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado:
         <input
           id="teste"
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
           inputMode="decimal"
           autoComplete="off"
           maxLength={20}
           className="min-h-11 w-full min-w-0 px-3 text-lg outline-none"
+          {...deReais}
         />
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">

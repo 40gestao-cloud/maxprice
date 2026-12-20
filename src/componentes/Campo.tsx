@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { DefCampo } from '../simulacao/campos'
+import { useCampoDeReais } from './useCampoDeReais'
 
 type Props = { def: DefCampo; valor: string; erro?: string; aoMudar: (v: string) => void }
 
@@ -52,6 +53,7 @@ export function Campo({ def, valor, erro, aoMudar }: Props) {
         texto={def.tipo === 'texto'}
         opcional={def.tipo === 'texto' || !def.obrigatorio}
         antes={def.tipo === 'reais' ? 'R$' : undefined}
+        reais={def.tipo === 'reais'}
         depois={
           def.tipo === 'percentual' ? '%' : def.tipo === 'quantidade' ? def.unidade : undefined
         }
@@ -72,6 +74,8 @@ type PropsEntrada = {
   opcional?: boolean
   /** texto livre; sem isto, abre o teclado numérico */
   texto?: boolean
+  /** valor em reais: ponto de milhar enquanto digita e centavos ao sair */
+  reais?: boolean
 }
 
 /** O rótulo já está em cima do campo: "Preço: preencha…" vira "Preencha…". */
@@ -82,6 +86,7 @@ const semRotulo = (erro: string) => {
 
 export function Entrada({ id, rotulo, valor, aoMudar, erro, ajuda, ...p }: PropsEntrada) {
   const descricao = [ajuda && `${id}-ajuda`, erro && `${id}-erro`].filter(Boolean).join(' ')
+  const deReais = useCampoDeReais(valor, aoMudar)
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1 block font-bold">
@@ -102,6 +107,7 @@ export function Entrada({ id, rotulo, valor, aoMudar, erro, ajuda, ...p }: Props
           aria-invalid={erro ? true : undefined}
           aria-describedby={descricao || undefined}
           className="min-h-11 w-full min-w-0 px-3 text-lg outline-none"
+          {...(p.reais ? deReais : {})}
         />
         {p.depois && <Simbolo>{p.depois}</Simbolo>}
       </div>

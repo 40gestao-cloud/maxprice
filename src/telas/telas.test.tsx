@@ -12,6 +12,9 @@ import { Comparar } from './Comparar'
 import { Inicio } from './Inicio'
 import { Resultado } from './Resultado'
 import { Simulacoes } from './Simulacoes'
+import { useState } from 'react'
+
+import { Entrada } from '../componentes/Campo'
 import { Receber } from './Simulador'
 import { Treino } from './Treino'
 
@@ -126,6 +129,89 @@ describe('Treino com números sorteados', () => {
     expect(document.body.textContent).toMatch(/R\$\s12,00/)
     expect(screen.getByRole('link', { name: 'Sortear outros números' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Números do caso' })).toBeNull()
+  })
+})
+
+describe('Campo de valor em reais', () => {
+  function ComEstado({ inicial = '' }: { inicial?: string }) {
+    const [valor, setValor] = useState(inicial)
+    return (
+      <Entrada id="custos" rotulo="Custos fixos do mês" valor={valor} aoMudar={setValor} reais />
+    )
+  }
+  const campo = () => screen.getByLabelText('Custos fixos do mês') as HTMLInputElement
+
+  it('põe o ponto de milhar enquanto digita e os centavos ao sair', () => {
+    render(<ComEstado />)
+    fireEvent.change(campo(), { target: { value: '45000' } })
+    expect(campo().value).toBe('45.000')
+    fireEvent.blur(campo())
+    expect(campo().value).toBe('45.000,00')
+    // apagar tudo deixa vazio, sem virar zero
+    fireEvent.change(campo(), { target: { value: '' } })
+    fireEvent.blur(campo())
+    expect(campo().value).toBe('')
+  })
+
+  it('o ponto digitado no teclado do celular vira vírgula', () => {
+    render(<ComEstado inicial="12" />)
+    const ev = new InputEvent('input', { inputType: 'insertText', data: '.', bubbles: true })
+    // como o navegador faz: muda o valor por baixo do React e avisa com o evento
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(campo(), '12.')
+    campo().setSelectionRange(3, 3)
+    fireEvent(campo(), ev)
+    expect(campo().value).toBe('12,')
+  })
+
+  it('o ponto vira vírgula também quando chega junto com o número (".5")', () => {
+    render(<ComEstado inicial="1.234" />)
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+      campo(),
+      '1.234.5',
+    )
+    campo().setSelectionRange(7, 7)
+    fireEvent(
+      campo(),
+      new InputEvent('input', { inputType: 'insertText', data: '.5', bubbles: true }),
+    )
+    expect(campo().value).toBe('1.234,5')
+  })
+
+  it('valor inteiro inserido de uma vez mantém o ponto de milhar', () => {
+    render(<ComEstado />)
+    for (const [inserido, esperado] of [
+      ['45.000', '45.000'],
+      ['12.5', '12,5'],
+      ['45000.50', '45.000,50'],
+    ]) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        campo(),
+        inserido,
+      )
+      campo().setSelectionRange(inserido!.length, inserido!.length)
+      fireEvent(
+        campo(),
+        new InputEvent('input', { inputType: 'insertText', data: inserido, bubbles: true }),
+      )
+      expect(campo().value).toBe(esperado)
+    }
+  })
+
+  it('colar "R$ 1.234,56" ou "45000.50" dá o mesmo valor', () => {
+    render(<ComEstado />)
+    fireEvent.paste(campo(), { clipboardData: { getData: () => 'R$ 1.234,56' } })
+    expect(campo().value).toBe('1.234,56')
+    fireEvent.change(campo(), { target: { value: '' } })
+    fireEvent.paste(campo(), { clipboardData: { getData: () => '45000.50' } })
+    expect(campo().value).toBe('45.000,50')
+  })
+
+  it('valor salvo antes com ponto decimal não muda de sentido ao editar', () => {
+    render(<ComEstado inicial="12.5" />)
+    fireEvent.focus(campo())
+    expect(campo().value).toBe('12,5')
+    fireEvent.blur(campo())
+    expect(campo().value).toBe('12,50')
   })
 })
 
