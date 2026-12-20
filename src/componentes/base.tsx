@@ -1,4 +1,12 @@
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef } from 'react'
+import {
+  type ButtonHTMLAttributes,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type SyntheticEvent,
+  useEffect,
+  useRef,
+} from 'react'
 
 import { type Nicho, NICHOS } from '../simulacao/nichos'
 import { Icone, type NomeIcone } from './Icone'
@@ -136,6 +144,39 @@ export const Vazio = ({ icone, titulo, texto, children }: PropsVazio) => (
   </Painel>
 )
 
+/**
+ * O que toda janela (dialog) do app precisa para abrir e fechar direito:
+ * - abre como modal ao montar;
+ * - Esc e o fundo escuro fecham pelo React, como os botões;
+ * - se o próprio navegador fechar a janela (o 2º Esc seguido no Chrome, o gesto
+ *   de voltar no Android), o React também fica sabendo, senão ela não abriria
+ *   mais e a página podia ficar sem rolar;
+ * - arrastar de dentro para fora não fecha: só um toque que começa e termina no fundo.
+ */
+export function useJanela(aoFechar: () => void) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const comecouNoFundo = useRef(false)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+  return {
+    ref,
+    onCancel: (e: SyntheticEvent<HTMLDialogElement>) => {
+      e.preventDefault()
+      aoFechar()
+    },
+    onClose: aoFechar,
+    onPointerDown: (e: PointerEvent<HTMLDialogElement>) => {
+      comecouNoFundo.current = e.target === e.currentTarget
+    },
+    onClick: (e: MouseEvent<HTMLDialogElement>) => {
+      if (comecouNoFundo.current && e.target === e.currentTarget) aoFechar()
+      comecouNoFundo.current = false
+    },
+  }
+}
+
 type PropsConfirmar = {
   titulo: string
   children: ReactNode
@@ -159,21 +200,10 @@ export function Confirmar({
   aoFechar,
   icone = 'lixeira',
 }: PropsConfirmar) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    if (d && !d.open) d.showModal()
-  }, [])
+  const janela = useJanela(aoFechar)
   return (
     <dialog
-      ref={ref}
-      onCancel={(e) => {
-        // Esc: quem fecha é o React, igual aos botões
-        e.preventDefault()
-        aoFechar()
-      }}
-      // clique no fundo escuro fecha, como Cancelar
-      onClick={(e) => e.target === e.currentTarget && aoFechar()}
+      {...janela}
       aria-labelledby="titulo-confirmar"
       aria-describedby="texto-confirmar"
       className="surgir m-auto w-[min(26rem,calc(100vw-2rem))] overflow-visible bg-transparent p-0 text-tinta backdrop:bg-tinta/70"

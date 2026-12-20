@@ -1,8 +1,9 @@
 // Botão de QR code no topo: abre o código grande, para a turma ler da tela ou do
 // projetor e instalar o MaxPrice no celular. O desenho é um arquivo pronto
 // (public/qr-maxprice.svg, feito por design/qr/gerar-qr.mjs).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
+import { useJanela } from './base'
 import { Icone } from './Icone'
 
 export const ENDERECO_DO_APP = 'maxpriceoficial.vercel.app'
@@ -29,11 +30,9 @@ export function QrDoApp() {
 }
 
 function JanelaQr({ aoFechar }: { aoFechar: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const janela = useJanela(aoFechar)
   const [copiado, setCopiado] = useState(false)
   useEffect(() => {
-    const d = ref.current
-    if (d && !d.open) d.showModal()
     // a página de trás não rola com o código aberto
     const antes = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -53,14 +52,7 @@ function JanelaQr({ aoFechar }: { aoFechar: () => void }) {
 
   return (
     <dialog
-      ref={ref}
-      onCancel={(e) => {
-        // Esc: quem fecha é o React, igual ao botão
-        e.preventDefault()
-        aoFechar()
-      }}
-      // clique no fundo escuro fecha
-      onClick={(e) => e.target === e.currentTarget && aoFechar()}
+      {...janela}
       aria-labelledby="qr-titulo"
       className="surgir m-auto max-h-[calc(100dvh-1.5rem)] w-fit max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-3xl bg-transparent p-0 text-tinta backdrop:bg-tinta/80"
     >
