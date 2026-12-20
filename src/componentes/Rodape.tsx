@@ -15,14 +15,15 @@ export function Rodape() {
             Max<span className="text-lucro">Price</span>
           </span>
           <span aria-hidden>·</span>
-          <span>do custo ao lucro</span>
-          <span aria-hidden className="max-md:hidden">
+          <span className="max-md:hidden">Formação de Preço, do Custo ao Lucro</span>
+          <span className="md:hidden">Do Custo ao Lucro</span>
+          <span aria-hidden className="max-lg:hidden">
             ·
           </span>
-          <span className="max-md:hidden">família PortalMax</span>
+          <span className="max-lg:hidden">Ecossistema PortalMax</span>
         </p>
-        {/* no celular a barra de baixo e a tela inicial já levam às áreas */}
-        <nav aria-label="Áreas" className="max-sm:hidden">
+        {/* em tela menor os atalhos saem para a faixa caber numa linha: a tela inicial já leva às áreas */}
+        <nav aria-label="Áreas" className="max-xl:hidden">
           <ul className="flex flex-wrap gap-x-5">
             {IDS_NICHOS.map((n) => (
               <li key={n}>
@@ -36,6 +37,14 @@ export function Rodape() {
             ))}
           </ul>
         </nav>
+        {/* a assinatura do PortalMax, a mesma do login, na versão para fundo escuro */}
+        <img
+          src="/assinatura.webp"
+          alt="Desenvolvido por Igor Souza"
+          width="295"
+          height="80"
+          className="h-9 w-auto opacity-90 max-sm:mx-auto max-sm:mb-1"
+        />
       </div>
     </footer>
   )

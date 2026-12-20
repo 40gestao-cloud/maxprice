@@ -54,36 +54,52 @@ export function Inicio() {
 
       <div className={`mt-6 grid gap-4 ${recentes.length > 0 ? 'lg:grid-cols-2' : ''}`}>
         {recentes.length > 0 && (
-          <Painel className="flex flex-col">
-            <div className="flex items-center justify-between gap-3">
-              <SubTitulo>Continuar</SubTitulo>
-              <Atalho href={enderecos.simulacoes} fundo="branco">
+          // a pasta das simulações: painel na cor da marca, as últimas numa folha branca
+          // e, embaixo, um preço novo em cada área
+          <section className="visor flex min-w-0 flex-col gap-4 rounded-2xl bg-marca p-4 text-white sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="rounded-xl bg-white p-2 text-marca shadow-[0_3px_0_var(--color-marca-escura)] max-[359px]:hidden">
+                <Icone nome="simulacoes" className="size-6" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-extrabold">Continuar</h2>
+                <p className="text-sm text-marca-clara max-sm:hidden">
+                  Seus últimos preços, neste aparelho.
+                </p>
+              </div>
+              <Atalho href={enderecos.simulacoes} fundo="claro">
                 Ver todas
               </Atalho>
             </div>
-            <ul className="mt-2 grid divide-y divide-linha">
+            <ul className="grid gap-3">
               {recentes.map((s) => (
                 <LinhaSimulacao key={s.id} simulacao={s} />
               ))}
             </ul>
             {/* o fim do cartão leva a um preço novo: com poucas simulações, ele não fica vazio */}
-            <nav aria-label="Novo preço" className="mt-auto border-t border-linha pt-4">
+            <nav aria-label="Novo preço" className="mt-auto">
               <p className="font-bold">Começar um preço novo</p>
-              <ul className="mt-2 grid grid-cols-2 gap-2">
+              <ul className="mt-2 grid grid-cols-2 gap-2 sm:gap-3">
                 {IDS_NICHOS.map((n) => (
                   <li key={n} data-nicho={n}>
                     <a
                       href={enderecos.nova(n)}
-                      className="flex min-h-11 items-center gap-2 rounded-xl bg-marca-clara px-3 font-bold text-marca hover:bg-marca hover:text-white"
+                      className="group flex min-h-12 items-center gap-2 rounded-xl bg-white py-1.5 pr-2 pl-1.5 font-extrabold max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:py-2 max-sm:text-center max-sm:text-sm text-marca shadow-[0_3px_0_var(--color-marca-escura)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 motion-reduce:transition-none"
                     >
-                      <Icone nome={n} className="size-5 shrink-0" />
-                      {NICHOS[n].nome}
+                      <span className="rounded-lg bg-marca p-1.5 text-white">
+                        <Icone nome={n} className="size-5" />
+                      </span>
+                      <span className="min-w-0 flex-1 break-words">{NICHOS[n].nome}</span>
+                      <Icone
+                        nome="mais"
+                        className="size-4 shrink-0 opacity-60 group-hover:opacity-100 max-sm:hidden"
+                      />
                     </a>
                   </li>
                 ))}
               </ul>
             </nav>
-          </Painel>
+          </section>
         )}
         <section className="rounded-2xl bg-marca-clara p-4 shadow-[0_3px_0_var(--color-marca-suave)] sm:p-6">
           <div className="flex items-center justify-between gap-3">

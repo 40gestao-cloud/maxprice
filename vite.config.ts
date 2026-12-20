@@ -35,7 +35,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webp,woff2}'],
         globIgnores: ['**/montserrat-{cyrillic,cyrillic-ext,vietnamese}-*.woff2'],
         navigateFallback: '/index.html',
         // os PPTX das aulas vêm sempre da internet
