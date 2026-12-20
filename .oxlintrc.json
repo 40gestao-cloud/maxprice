@@ -1,0 +1,25 @@
+{
+  "plugins": ["typescript", "react", "unicorn", "oxc"],
+  "ignorePatterns": ["dist", "coverage"],
+  "overrides": [
+    {
+      "files": ["src/core/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              "react",
+              "react-dom",
+              "react/*",
+              "@supabase/*",
+              "**/telas/**",
+              "**/componentes/**",
+              "**/lib/**"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
