@@ -53,15 +53,40 @@ export const AULA_GASTRONOMIA: Aula = {
       titulo: 'Três receitas, três jeitos de vender',
       texto: 'Vamos acompanhar cada uma até o preço.',
       cartoes: [
-        { icone: 'hamburguer', titulo: 'Hambúrguer', texto: 'Feito na hora, um de cada vez.' },
-        { icone: 'doce', titulo: 'Brigadeiro', texto: 'Uma panela rende 30 unidades.' },
-        { icone: 'panela', titulo: 'Lasanha', texto: 'Uma travessa vira 8 porções.' },
+        {
+          icone: 'hamburguer',
+          titulo: 'Hambúrguer',
+          cena: 'hamburguer',
+          texto: 'Feito na hora, um de cada vez.',
+        },
+        {
+          icone: 'doce',
+          titulo: 'Brigadeiro',
+          cena: 'brigadeiro',
+          texto: 'Uma panela rende 30 unidades.',
+        },
+        {
+          icone: 'panela',
+          titulo: 'Lasanha',
+          cena: 'lasanha',
+          texto: 'Uma travessa vira 8 porções.',
+        },
       ],
       notas:
         'Pergunte qual das três a turma acha mais difícil de calcular. No hambúrguer, tudo é por unidade. No brigadeiro e na lasanha, primeiro se calcula a receita inteira e depois se divide pelo rendimento.',
     },
 
     // ---------- custo da porção ----------
+    {
+      tipo: 'abertura',
+      parte: 'Custo da porção',
+      icone: 'panela',
+      titulo: 'Custo da porção',
+      texto: 'A ficha técnica: o que vai no prato e quanto rende',
+      icones: ['fruta', 'lixo', 'talheres'],
+      notas:
+        'Primeira parte. Pergunte o que entra no custo de um hambúrguer além da carne e do pão. Anote: molho, embalagem, o que se perde ao limpar. A ficha técnica organiza tudo isso.',
+    },
     {
       tipo: 'conceito',
       parte: 'Custo da porção',
@@ -246,6 +271,16 @@ export const AULA_GASTRONOMIA: Aula = {
 
     // ---------- impostos e taxas ----------
     {
+      tipo: 'abertura',
+      parte: 'Impostos e taxas',
+      icone: 'cartao',
+      titulo: 'Impostos e taxas',
+      texto: 'O que a cozinha paga a cada venda, no balcão ou no aplicativo',
+      icones: ['recibo', 'porcentagem', 'moto'],
+      notas:
+        'Segunda parte. Pergunte quem já pediu comida pelo aplicativo e se o preço era o mesmo do balcão. Estes gastos só existem quando a venda acontece e crescem junto com o preço.',
+    },
+    {
       tipo: 'conceito',
       parte: 'Impostos e taxas',
       icone: 'cartao',
@@ -291,6 +326,16 @@ export const AULA_GASTRONOMIA: Aula = {
     },
 
     // ---------- custo fixo ----------
+    {
+      tipo: 'abertura',
+      parte: 'Custo fixo',
+      icone: 'casa',
+      titulo: 'Custo fixo',
+      texto: 'As contas que chegam todo mês, com o fogão aceso ou não',
+      icones: ['energia', 'internet', 'calendario'],
+      notas:
+        'Terceira parte. Peça que a turma liste as contas de uma cozinha que chegam mesmo num mês sem pedidos: aluguel, gás, energia do freezer, salários, contador.',
+    },
     {
       tipo: 'conceito',
       parte: 'Custo fixo',
@@ -364,18 +409,28 @@ export const AULA_GASTRONOMIA: Aula = {
       texto: 'Toque em cada um para ver a resposta.',
       opcoes: ['Custo', 'Impostos e taxas', 'Custo fixo'],
       itens: [
-        { nome: 'Carne do hambúrguer', resposta: 0 },
-        { nome: 'Aluguel da cozinha', resposta: 2 },
-        { nome: 'Comissão do aplicativo', resposta: 1 },
-        { nome: 'Caixinha para viagem', resposta: 0 },
-        { nome: 'Taxa do cartão', resposta: 1 },
-        { nome: 'Energia do freezer', resposta: 2 },
+        { nome: 'Carne do hambúrguer', resposta: 0, icone: 'hamburguer' },
+        { nome: 'Aluguel da cozinha', resposta: 2, icone: 'casa' },
+        { nome: 'Comissão do aplicativo', resposta: 1, icone: 'moto' },
+        { nome: 'Caixinha para viagem', resposta: 0, icone: 'caixa' },
+        { nome: 'Taxa do cartão', resposta: 1, icone: 'cartao' },
+        { nome: 'Energia do freezer', resposta: 2, icone: 'energia' },
       ],
       notas:
         'Peça que a turma responda antes de revelar. Custo: carne e caixinha. Impostos e taxas: comissão do aplicativo e taxa do cartão. Custo fixo: aluguel e energia do freezer, que fica ligado mesmo sem vendas.',
     },
 
     // ---------- lucro ----------
+    {
+      tipo: 'abertura',
+      parte: 'Lucro',
+      icone: 'moedas',
+      titulo: 'Lucro',
+      texto: 'O que sobra de verdade, e para que ele serve',
+      icones: ['cofre', 'crescer', 'alvo'],
+      notas:
+        'Retome a pergunta do começo: qual dos três dá mais lucro em cada venda, e qual dá mais lucro no mês? Deixe a turma votar antes de mostrar os números.',
+    },
     {
       tipo: 'conceito',
       parte: 'Lucro',
@@ -442,6 +497,16 @@ export const AULA_GASTRONOMIA: Aula = {
     },
 
     // ---------- a conta ----------
+    {
+      tipo: 'abertura',
+      parte: 'A conta do preço',
+      icone: 'calculadora',
+      titulo: 'A conta do preço',
+      texto: 'Juntando tudo: o custo dividido pelo markup divisor',
+      icones: ['porcentagem', 'etiqueta', 'certo'],
+      notas:
+        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão.',
+    },
     {
       tipo: 'passos',
       parte: 'A conta do preço',
@@ -594,6 +659,16 @@ export const AULA_GASTRONOMIA: Aula = {
     },
 
     // ---------- decisões ----------
+    {
+      tipo: 'abertura',
+      parte: 'Decisões',
+      icone: 'balanca',
+      titulo: 'Decisões',
+      texto: 'Desconto, tamanho da porção e entrega',
+      icones: ['porcentagem', 'moto', 'alvo'],
+      notas:
+        'Última parte. Com o preço calculado, a cozinha precisa decidir: dar desconto, mudar a porção, vender no aplicativo? Cada slide mostra a conta antes da decisão.',
+    },
     {
       tipo: 'tabela',
       parte: 'Decisões',

@@ -544,10 +544,23 @@ function desenhar(aula) {
     }
     if (slide.tipo === 'abertura') {
       const { numero, total } = numeroDaParte(aula, slide.parte)
-      ret(80, 216, 250, 54, BRANCO, 27)
-      T(`Parte ${numero} de ${total}`, 80, 216, 250, 54, { t: 26, a: 'center', cor: C.marca })
-      T(slide.titulo, 80, 290, 680, 112, { t: 96, cor: BRANCO })
-      T(slide.texto, 80, 414, 640, 110, { t: 34, cor: C.clara, v: 'top', leve: true, l: 1.1 })
+      // título longo quebra em duas linhas, como na tela
+      const longo = slide.titulo.length > 11
+      const yp = longo ? 168 : 216
+      ret(80, yp, 250, 54, BRANCO, 27)
+      T(`Parte ${numero} de ${total}`, 80, yp, 250, 54, { t: 26, a: 'center', cor: C.marca })
+      T(slide.titulo, 80, yp + 74, 640, longo ? 196 : 112, {
+        t: longo ? 84 : 96,
+        cor: BRANCO,
+        l: 0.95,
+      })
+      T(slide.texto, 80, yp + (longo ? 290 : 198), 640, 110, {
+        t: 34,
+        cor: C.clara,
+        v: 'top',
+        leve: true,
+        l: 1.1,
+      })
       // o mesmo desenho da tela: o ícone principal no círculo, rodeado por outros três
       const x0 = 760
       const y0 = 140

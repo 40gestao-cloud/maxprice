@@ -54,15 +54,40 @@ export const AULA_BELEZA: Aula = {
       titulo: 'Três atendimentos, três tempos',
       texto: 'Vamos acompanhar cada um até o preço.',
       cartoes: [
-        { icone: 'gota', titulo: 'Hidratação', texto: '1 hora de cadeira e produto caro.' },
-        { icone: 'barbearia', titulo: 'Barba', texto: '30 minutos e pouco produto.' },
-        { icone: 'flor', titulo: 'Limpeza de pele', texto: '1 hora e meia e muitos produtos.' },
+        {
+          icone: 'gota',
+          titulo: 'Hidratação',
+          cena: 'hidratacao',
+          texto: '1 hora de cadeira e produto caro.',
+        },
+        {
+          icone: 'barbearia',
+          titulo: 'Barba',
+          cena: 'barba',
+          texto: '30 minutos e pouco produto.',
+        },
+        {
+          icone: 'flor',
+          titulo: 'Limpeza de pele',
+          cena: 'limpeza_de_pele',
+          texto: '1 hora e meia e muitos produtos.',
+        },
       ],
       notas:
         'Pergunte qual dos três a turma acha que dá mais lucro. Guarde a resposta: na parte de Lucro, a comparação será feita por hora de cadeira, e não por atendimento.',
     },
 
     // ---------- custo ----------
+    {
+      tipo: 'abertura',
+      parte: 'Custo por cliente',
+      icone: 'gota',
+      titulo: 'Custo por cliente',
+      texto: 'O produto que vai no cliente e o tempo de quem atende',
+      icones: ['frasco', 'relogio', 'tesoura'],
+      notas:
+        'Primeira parte. Pergunte o que entra no custo de uma hidratação além da máscara de cabelo. Anote: toalha, luva, a parte do pote usada e o tempo de quem atende.',
+    },
     {
       tipo: 'conceito',
       parte: 'Custo por cliente',
@@ -206,6 +231,16 @@ export const AULA_BELEZA: Aula = {
 
     // ---------- custo fixo por hora ----------
     {
+      tipo: 'abertura',
+      parte: 'Custo fixo por hora',
+      icone: 'cadeira',
+      titulo: 'Custo fixo por hora',
+      texto: 'Quanto custa manter a cadeira por uma hora',
+      icones: ['casa', 'relogio', 'calendario'],
+      notas:
+        'Segunda parte. Na beleza o atendimento é medido em tempo. Pergunte: quanto custa deixar o salão aberto por uma hora, mesmo sem cliente na cadeira?',
+    },
+    {
       tipo: 'conceito',
       parte: 'Custo fixo por hora',
       icone: 'casa',
@@ -328,18 +363,28 @@ export const AULA_BELEZA: Aula = {
       texto: 'Toque em cada um para ver a resposta.',
       opcoes: ['Custo', 'Impostos e taxas', 'Custo fixo'],
       itens: [
-        { nome: 'Máscara de cabelo', resposta: 0 },
-        { nome: 'Aluguel do salão', resposta: 2 },
-        { nome: 'Comissão de quem atende', resposta: 1 },
-        { nome: 'Lâmina da barba', resposta: 0 },
-        { nome: 'Taxa do cartão', resposta: 1 },
-        { nome: 'Recepcionista', resposta: 2 },
+        { nome: 'Máscara de cabelo', resposta: 0, icone: 'frasco' },
+        { nome: 'Aluguel do salão', resposta: 2, icone: 'casa' },
+        { nome: 'Comissão de quem atende', resposta: 1, icone: 'porcentagem' },
+        { nome: 'Lâmina da barba', resposta: 0, icone: 'barbearia' },
+        { nome: 'Taxa do cartão', resposta: 1, icone: 'cartao' },
+        { nome: 'Recepcionista', resposta: 2, icone: 'pessoas' },
       ],
       notas:
         'Peça que a turma responda antes de revelar. Custo: máscara e lâmina. Impostos e taxas: comissão e taxa do cartão, que são percentuais do preço. Custo fixo: aluguel e recepcionista. A comissão é assunto da próxima parte.',
     },
 
     // ---------- impostos e taxas ----------
+    {
+      tipo: 'abertura',
+      parte: 'Impostos e taxas',
+      icone: 'cartao',
+      titulo: 'Impostos e taxas',
+      texto: 'Imposto, cartão e a comissão de quem atende',
+      icones: ['recibo', 'porcentagem', 'pessoas'],
+      notas:
+        'Terceira parte. Estes gastos só existem quando o atendimento é vendido e crescem junto com o preço. A comissão da equipe entra aqui, em percentual.',
+    },
     {
       tipo: 'conceito',
       parte: 'Impostos e taxas',
@@ -400,6 +445,16 @@ export const AULA_BELEZA: Aula = {
     },
 
     // ---------- lucro ----------
+    {
+      tipo: 'abertura',
+      parte: 'Lucro',
+      icone: 'moedas',
+      titulo: 'Lucro',
+      texto: 'O que sobra de verdade, e para que ele serve',
+      icones: ['cofre', 'crescer', 'alvo'],
+      notas:
+        'Retome a pergunta do começo: qual dos três dá mais lucro em cada venda, e qual dá mais lucro no mês? Deixe a turma votar antes de mostrar os números.',
+    },
     {
       tipo: 'conceito',
       parte: 'Lucro',
@@ -466,6 +521,16 @@ export const AULA_BELEZA: Aula = {
     },
 
     // ---------- a conta ----------
+    {
+      tipo: 'abertura',
+      parte: 'A conta do preço',
+      icone: 'calculadora',
+      titulo: 'A conta do preço',
+      texto: 'Juntando tudo: o custo dividido pelo markup divisor',
+      icones: ['porcentagem', 'etiqueta', 'certo'],
+      notas:
+        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão.',
+    },
     {
       tipo: 'passos',
       parte: 'A conta do preço',
@@ -614,6 +679,16 @@ export const AULA_BELEZA: Aula = {
     },
 
     // ---------- decisões ----------
+    {
+      tipo: 'abertura',
+      parte: 'Decisões',
+      icone: 'balanca',
+      titulo: 'Decisões',
+      texto: 'Desconto, pacote e cliente que atrasa',
+      icones: ['porcentagem', 'calendario', 'relogio'],
+      notas:
+        'Última parte. Com o preço calculado, o salão precisa decidir: dar desconto, vender pacote, o que fazer com o atraso? Cada slide mostra a conta antes da decisão.',
+    },
     {
       tipo: 'tabela',
       parte: 'Decisões',

@@ -57,20 +57,37 @@ export const AULA_SERVICOS: Aula = {
         {
           icone: 'ferramenta',
           titulo: 'Instalação',
+          cena: 'instalacao',
           texto: 'Ar-condicionado na casa do cliente, em 4 horas.',
         },
         {
           icone: 'aula',
           titulo: 'Aula particular',
+          cena: 'aula_particular',
           texto: '1 hora pela internet, mais o preparo.',
         },
-        { icone: 'pincel', titulo: 'Logotipo', texto: 'Um projeto de 10 horas, com ajustes.' },
+        {
+          icone: 'pincel',
+          titulo: 'Logotipo',
+          cena: 'logotipo',
+          texto: 'Um projeto de 10 horas, com ajustes.',
+        },
       ],
       notas:
         'Os três vendem tempo e conhecimento, e não um produto na prateleira. Pergunte o que a turma acha mais difícil de explicar ao cliente: por que a aula de 1 hora não custa só 1 hora? Por que o logotipo leva 10 horas?',
     },
 
     // ---------- custo do serviço ----------
+    {
+      tipo: 'abertura',
+      parte: 'Custo do serviço',
+      icone: 'relogio',
+      titulo: 'Custo do serviço',
+      texto: 'O tempo, o material e o caminho até o cliente',
+      icones: ['ferramenta', 'carro', 'maleta'],
+      notas:
+        'Primeira parte. Pergunte o que entra no custo de uma instalação além do material. Anote: as horas de trabalho, o combustível, o estacionamento. Em serviço, tempo é custo.',
+    },
     {
       tipo: 'conceito',
       parte: 'Custo do serviço',
@@ -239,6 +256,16 @@ export const AULA_SERVICOS: Aula = {
 
     // ---------- custo fixo por hora ----------
     {
+      tipo: 'abertura',
+      parte: 'Custo fixo por hora',
+      icone: 'casa',
+      titulo: 'Custo fixo por hora',
+      texto: 'Quanto custa manter o negócio de pé por uma hora',
+      icones: ['internet', 'energia', 'calendario'],
+      notas:
+        'Segunda parte. Pergunte: quais contas chegam todo mês mesmo sem nenhum serviço vendido? Internet, programas, celular, contador. Elas viram um valor por hora trabalhada.',
+    },
+    {
       tipo: 'conceito',
       parte: 'Custo fixo por hora',
       icone: 'casa',
@@ -311,18 +338,28 @@ export const AULA_SERVICOS: Aula = {
       texto: 'Toque em cada um para ver a resposta.',
       opcoes: ['Custo', 'Impostos e taxas', 'Custo fixo'],
       itens: [
-        { nome: 'Canos da instalação', resposta: 0 },
-        { nome: 'Internet do escritório', resposta: 2 },
-        { nome: 'Imposto da nota fiscal', resposta: 1 },
-        { nome: 'Combustível da visita', resposta: 0 },
-        { nome: 'Taxa do cartão', resposta: 1 },
-        { nome: 'Programa por assinatura', resposta: 2 },
+        { nome: 'Canos da instalação', resposta: 0, icone: 'ferramenta' },
+        { nome: 'Internet do escritório', resposta: 2, icone: 'internet' },
+        { nome: 'Imposto da nota fiscal', resposta: 1, icone: 'recibo' },
+        { nome: 'Combustível da visita', resposta: 0, icone: 'carro' },
+        { nome: 'Taxa do cartão', resposta: 1, icone: 'cartao' },
+        { nome: 'Programa por assinatura', resposta: 2, icone: 'calendario' },
       ],
       notas:
         'Peça que a turma responda antes de revelar. Custo: canos e combustível da visita. Impostos e taxas: imposto da nota e taxa do cartão. Custo fixo: internet e assinatura. Discuta: um programa comprado só para um projeto vira custo daquele serviço.',
     },
 
     // ---------- impostos e taxas ----------
+    {
+      tipo: 'abertura',
+      parte: 'Impostos e taxas',
+      icone: 'cartao',
+      titulo: 'Impostos e taxas',
+      texto: 'O que cada venda paga, em percentual do preço',
+      icones: ['recibo', 'porcentagem', 'pessoas'],
+      notas:
+        'Terceira parte. Estes gastos só existem quando o serviço é vendido e crescem junto com o preço: imposto da nota, cartão, comissão de quem indicou.',
+    },
     {
       tipo: 'conceito',
       parte: 'Impostos e taxas',
@@ -370,6 +407,16 @@ export const AULA_SERVICOS: Aula = {
     },
 
     // ---------- lucro ----------
+    {
+      tipo: 'abertura',
+      parte: 'Lucro',
+      icone: 'moedas',
+      titulo: 'Lucro',
+      texto: 'O que sobra de verdade, e não é o seu salário',
+      icones: ['cofre', 'crescer', 'alvo'],
+      notas:
+        'Quarta parte. Pergunte: quem trabalha sozinho e cobra pelas horas já tem lucro? Ainda não: as horas pagam o trabalho. O lucro é o que sobra depois disso.',
+    },
     {
       tipo: 'conceito',
       parte: 'Lucro',
@@ -436,6 +483,16 @@ export const AULA_SERVICOS: Aula = {
     },
 
     // ---------- a conta ----------
+    {
+      tipo: 'abertura',
+      parte: 'A conta do preço',
+      icone: 'calculadora',
+      titulo: 'A conta do preço',
+      texto: 'Juntando tudo: o custo dividido pelo markup divisor',
+      icones: ['porcentagem', 'etiqueta', 'certo'],
+      notas:
+        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão.',
+    },
     {
       tipo: 'passos',
       parte: 'A conta do preço',
@@ -584,6 +641,16 @@ export const AULA_SERVICOS: Aula = {
     },
 
     // ---------- decisões ----------
+    {
+      tipo: 'abertura',
+      parte: 'Decisões',
+      icone: 'balanca',
+      titulo: 'Decisões',
+      texto: 'Orçamento, negociação e "só mais uma alteração"',
+      icones: ['conversa', 'porcentagem', 'alvo'],
+      notas:
+        'Última parte. Com o preço calculado, é hora de decidir: como fazer o orçamento, até onde negociar, o que fazer com o pedido de ajuste? Cada slide mostra a conta antes da decisão.',
+    },
     {
       tipo: 'conceito',
       parte: 'Decisões',
