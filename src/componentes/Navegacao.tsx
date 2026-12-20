@@ -111,9 +111,11 @@ export function BarraInferior({ tela }: { tela: Rota['tela'] }) {
   return (
     <nav
       aria-label="Principal"
-      className="barra-inferior fixed inset-x-0 bottom-0 z-10 border-t border-linha bg-white pb-[env(safe-area-inset-bottom)] sm:hidden"
+      // a mesma peça do topo, virada para baixo: cor da marca, borda escura e a
+      // tela atual numa aba branca com base sólida
+      className="barra-inferior fixed inset-x-0 bottom-0 z-10 border-t-4 border-marca-escura bg-marca pb-[env(safe-area-inset-bottom)] text-white sm:hidden"
     >
-      <ul className="grid grid-cols-3">
+      <ul className="grid grid-cols-3 gap-2 px-3 pt-2 pb-2.5">
         {DESTINOS.map((d) => {
           const atual = d.telas.includes(tela)
           return (
@@ -121,14 +123,19 @@ export function BarraInferior({ tela }: { tela: Rota['tela'] }) {
               <a
                 href={d.href}
                 aria-current={atual ? 'page' : undefined}
-                className={`flex flex-col items-center gap-0.5 py-2 text-sm font-bold ${
-                  atual ? 'text-marca' : 'text-secundario'
+                className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-sm font-bold ${
+                  atual
+                    ? 'bg-white text-marca shadow-[0_3px_0_var(--color-marca-suave)]'
+                    : 'text-marca-clara active:bg-marca-escura'
                 }`}
               >
-                <span className={`rounded-full px-5 py-1 ${atual ? 'bg-marca text-white' : ''}`}>
-                  <Icone nome={d.nome} />
-                </span>
+                <Icone nome={d.nome} />
                 {d.curto}
+                {/* o risco amarelo marca onde a pessoa está, como o lucro na etiqueta */}
+                <span
+                  aria-hidden
+                  className={`h-1 w-6 rounded-full ${atual ? 'bg-lucro' : 'bg-transparent'}`}
+                />
               </a>
             </li>
           )
