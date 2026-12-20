@@ -16,9 +16,9 @@ export function QrDoApp() {
         onClick={() => setAberto(true)}
         aria-label="QR code para abrir no celular"
         aria-haspopup="dialog"
-        title="QR code para abrir no celular"
+        data-dica="QR code para abrir no celular"
         // amarelo com relevo: a única peça do topo que abre algo, não muda de tela
-        className="relevo flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-lucro px-2.5 font-extrabold text-tinta [--relevo:#a88600] lg:px-4"
+        className="dica dica-fim relevo flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-lucro px-2.5 font-extrabold text-tinta [--relevo:#a88600] lg:px-4"
       >
         <Icone nome="qr" className="size-6" />
         <span className="hidden lg:inline">No celular</span>
@@ -62,7 +62,7 @@ function JanelaQr({ aoFechar }: { aoFechar: () => void }) {
       // clique no fundo escuro fecha
       onClick={(e) => e.target === e.currentTarget && aoFechar()}
       aria-labelledby="qr-titulo"
-      className="m-auto max-h-[calc(100dvh-1.5rem)] w-fit max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-3xl bg-transparent p-0 text-tinta backdrop:bg-tinta/80"
+      className="surgir m-auto max-h-[calc(100dvh-1.5rem)] w-fit max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-3xl bg-transparent p-0 text-tinta backdrop:bg-tinta/80"
     >
       {/* o código manda na tela: cresce com a altura da janela, para ser lido de longe no projetor */}
       <div className="grid w-[min(calc(100vw_-_1.5rem),58dvh,34rem)] overflow-hidden rounded-3xl shadow-[0_6px_0_var(--color-marca-escura)] md:w-auto md:grid-cols-[min(78dvh,52vw,40rem)_minmax(0,24rem)]">

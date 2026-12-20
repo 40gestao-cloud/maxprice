@@ -47,9 +47,9 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
         <a
           href={inicio!.href}
           aria-label="Início"
-          title="Início"
+          data-dica="Início"
           aria-current={noInicio ? 'page' : undefined}
-          className={`relevo hidden size-11 items-center justify-center rounded-xl [--relevo:#00222b] sm:flex ${
+          className={`dica relevo hidden size-11 items-center justify-center rounded-xl [--relevo:#00222b] sm:flex ${
             noInicio ? 'bg-white text-marca' : 'bg-marca-escura hover:bg-marca-media'
           }`}
         >

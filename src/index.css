@@ -99,6 +99,92 @@
       transition: none;
     }
   }
+  /* Janelas do app entram subindo um pouco, como uma nota saindo da máquina. */
+  .surgir[open] {
+    animation: surgir 0.18s ease-out;
+  }
+  .surgir[open]::backdrop {
+    animation: escurecer 0.18s ease-out;
+  }
+  @keyframes surgir {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+    }
+  }
+  @keyframes escurecer {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Dica do app no lugar do title do navegador: aparece ao passar o mouse ou com o
+     teclado, num balão escuro com a seta, no traço do app. data-dica é só visual:
+     o nome para leitor de tela continua no aria-label. */
+  .dica {
+    position: relative;
+  }
+  .dica::after,
+  .dica::before {
+    position: absolute;
+    left: 50%;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -4px);
+    transition:
+      opacity 0.12s,
+      transform 0.12s;
+  }
+  .dica::after {
+    content: attr(data-dica);
+    top: calc(100% + 10px);
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.6rem;
+    background: var(--color-tinta);
+    box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+    color: white;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .dica::before {
+    content: '';
+    top: calc(100% + 4px);
+    border: 6px solid transparent;
+    border-top: 0;
+    border-bottom-color: var(--color-tinta);
+  }
+  /* perto da borda direita o balão cresce para a esquerda */
+  .dica-fim::after {
+    left: auto;
+    right: 0;
+    transform: translateY(-4px);
+  }
+  .dica:hover::after,
+  .dica:hover::before,
+  .dica:focus-visible::after,
+  .dica:focus-visible::before {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .dica-fim:hover::after,
+  .dica-fim:focus-visible::after {
+    transform: none;
+  }
+  /* no toque não há "passar o mouse": a dica só atrapalharia */
+  @media (hover: none) {
+    .dica::after,
+    .dica::before {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .surgir[open],
+    .surgir[open]::backdrop {
+      animation: none;
+    }
+  }
   body:has(input:not([type='radio']):focus) .barra-inferior {
     display: none;
   }
@@ -133,6 +219,25 @@
   }
   header :focus-visible {
     outline-color: var(--color-lucro);
+  }
+  /* O texto do app não é para copiar: no celular, segurar o dedo num texto abre a
+     seleção e a pesquisa do Google por cima da atividade. Onde se digita, segue normal. */
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  input,
+  textarea,
+  [contenteditable='true'] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  /* imagens também não abrem o menu de salvar nem são arrastadas */
+  img {
+    -webkit-user-drag: none;
   }
   h1:focus {
     outline: none;

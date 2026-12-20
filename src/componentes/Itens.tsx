@@ -52,9 +52,9 @@ export function Itens({ nicho, itens, erros, aoMudar }: Props) {
                 <button
                   type="button"
                   aria-label={`Tirar ${item.nome.trim() || `${nome} ${i + 1}`}`}
-                  title="Tirar"
+                  data-dica="Tirar"
                   onClick={() => aoMudar(itens.filter((_, k) => k !== i))}
-                  className="rounded-xl p-2.5 text-secundario hover:bg-erro-claro hover:text-erro"
+                  className="dica rounded-xl p-2.5 text-secundario hover:bg-erro-claro hover:text-erro"
                 >
                   <Icone nome="lixeira" />
                 </button>

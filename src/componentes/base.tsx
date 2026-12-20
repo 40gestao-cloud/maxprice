@@ -94,9 +94,23 @@ type PropsConfirmar = {
   acao: string
   aoConfirmar: () => void
   aoFechar: () => void
+  /** desenho do selo no topo; o padrão é a lixeira, porque quase sempre é para apagar */
+  icone?: NomeIcone
 }
 
-export function Confirmar({ titulo, children, acao, aoConfirmar, aoFechar }: PropsConfirmar) {
+/**
+ * Pergunta antes de algo que não volta atrás. É do próprio app, nunca o confirm()
+ * do navegador: uma nota com o topo em vermelho e picotado, o selo com o desenho
+ * e os dois botões do mesmo tamanho, Cancelar primeiro.
+ */
+export function Confirmar({
+  titulo,
+  children,
+  acao,
+  aoConfirmar,
+  aoFechar,
+  icone = 'lixeira',
+}: PropsConfirmar) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -110,26 +124,41 @@ export function Confirmar({ titulo, children, acao, aoConfirmar, aoFechar }: Pro
         e.preventDefault()
         aoFechar()
       }}
+      // clique no fundo escuro fecha, como Cancelar
+      onClick={(e) => e.target === e.currentTarget && aoFechar()}
       aria-labelledby="titulo-confirmar"
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-white p-6 text-tinta backdrop:bg-black/60"
+      aria-describedby="texto-confirmar"
+      className="surgir m-auto w-[min(26rem,calc(100vw-2rem))] overflow-visible bg-transparent p-0 text-tinta backdrop:bg-tinta/70"
     >
-      <h2 id="titulo-confirmar" className="text-xl font-extrabold">
-        {titulo}
-      </h2>
-      <p className="mt-2">{children}</p>
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <Botao estilo="secundario" onClick={aoFechar}>
-          Cancelar
-        </Botao>
-        <Botao
-          estilo="perigo"
-          onClick={() => {
-            aoConfirmar()
-            aoFechar()
-          }}
-        >
-          {acao}
-        </Botao>
+      <div className="overflow-hidden rounded-3xl bg-white shadow-[0_6px_0_var(--color-erro-escuro)]">
+        <div className="recibo bg-erro px-6 pt-6 pb-9 text-white">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-white text-erro shadow-[0_4px_0_var(--color-erro-escuro)]">
+            <Icone nome={icone} className="size-8" />
+          </span>
+          <h2 id="titulo-confirmar" className="mt-4 text-2xl leading-tight font-extrabold">
+            {titulo}
+          </h2>
+        </div>
+        <div className="px-6 pt-4 pb-6">
+          <p id="texto-confirmar" className="text-lg">
+            {children}
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <Botao estilo="secundario" onClick={aoFechar}>
+              Cancelar
+            </Botao>
+            <Botao
+              estilo="perigo"
+              onClick={() => {
+                aoConfirmar()
+                aoFechar()
+              }}
+            >
+              <Icone nome={icone} className="size-5" />
+              {acao}
+            </Botao>
+          </div>
+        </div>
       </div>
     </dialog>
   )

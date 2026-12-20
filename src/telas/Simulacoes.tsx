@@ -176,9 +176,9 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
           <button
             type="button"
             aria-label={`Apagar ${nomeDe(s)}`}
-            title="Apagar"
+            data-dica="Apagar"
             onClick={aoApagar}
-            className="rounded-lg p-2 hover:bg-marca-escura"
+            className="dica dica-fim rounded-lg p-2 hover:bg-marca-escura"
           >
             <Icone nome="lixeira" className="size-5" />
           </button>
