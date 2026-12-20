@@ -42,7 +42,14 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
           href={enderecos.inicio}
           className="flex items-center gap-2 rounded-lg text-2xl font-extrabold"
         >
-          <img src="/simbolo.png" alt="" width="62" height="36" className="h-9 w-auto" />
+          <img
+            src="/simbolo-1x.png"
+            srcSet="/simbolo-1x.png 1x, /simbolo-1.25x.png 1.25x, /simbolo-1.5x.png 1.5x, /simbolo-2x.png 2x, /simbolo-3x.png 3x"
+            alt=""
+            width="63"
+            height="36"
+            className="h-9 w-auto"
+          />
           <span className="tracking-tight">
             Max<span className="text-lucro">Price</span>
           </span>

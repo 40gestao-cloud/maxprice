@@ -18,6 +18,10 @@ for (let i = 0; i < width * height; i++) {
     semFundo[i * 4 + c] = Math.min(255, Math.max(0, Math.round(puro)))
   }
   semFundo[i * 4 + 3] = Math.round(alfa * 255)
+  // a logo veio com ruído de compressão no branco: quase branco vira branco
+  if (alfa === 1 && [0, 1, 2].every((c) => semFundo[i * 4 + c] > 225)) {
+    semFundo.fill(255, i * 4, i * 4 + 3)
+  }
   if (alfa > 0.5) {
     const [x, y] = [i % width, Math.floor(i / width)]
     x0 = Math.min(x0, x)
@@ -67,7 +71,16 @@ await Promise.all([
   // o Android corta em círculo: a logo inteira precisa caber em 80% do lado
   quadro(completa, 512, 0.62, 'public/icones/icone-maskable-512.png'),
   quadro(simbolo, 64, 0.88, 'public/favicon.png'),
-  transparente().extract(simbolo).resize({ height: 144 }).png().toFile('public/simbolo.png'),
+  // no tamanho exato do cabeçalho (36 px) em telas 1×, 2× e 3× e no zoom de 125%
+  // e 150% do Windows: o navegador não reduz a imagem, que é o que a borrava
+  ...[1, 1.25, 1.5, 2, 3].map((x) =>
+    transparente()
+      .extract(simbolo)
+      .resize({ height: Math.round(36 * x), kernel: 'lanczos3' })
+      .sharpen({ sigma: 0.5 })
+      .png({ compressionLevel: 9 })
+      .toFile(`public/simbolo-${x}x.png`),
+  ),
   // para o portal
   sharp(LOGO).resize(512, 512).png().toFile('design/logo/icon-maxprice.png'),
   sharp(LOGO).resize(512, 512).webp({ quality: 90 }).toFile('design/logo/icon-maxprice.webp'),
