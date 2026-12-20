@@ -8,6 +8,7 @@
   --color-marca-media: #3d8796;
   --color-marca-suave: #9cc3cb;
   --color-lucro: #ffcc00;
+  --color-lucro-escuro: #c9a100;
   --color-tinta: #14262b;
   --color-secundario: #48606a;
   --color-linha: #b9c9ce;
@@ -21,7 +22,7 @@
 }
 
 /* Cada nicho troca a cor principal dentro das telas dele. O comércio usa a da logo.
-   Todas têm o mesmo peso; o amarelo é sempre o lucro. */
+   Todas têm o mesmo peso; o amarelo da logo é o lucro e, nas aulas, também a frase para lembrar e a definição. */
 /* vinho */
 [data-nicho='gastronomia_alimentacao'] {
   --color-marca: #6b1f35;
@@ -64,6 +65,20 @@
       100% calc(100% - var(--corte)),
       calc(100% - var(--corte)) 100%,
       0 100%
+    );
+  }
+  /* etiqueta pendurada pelo furo de cima: o resultado grande da conta */
+  .placa {
+    --corte: 3.5rem;
+    position: relative;
+    border-radius: 1rem;
+    clip-path: polygon(
+      var(--corte) 0,
+      calc(100% - var(--corte)) 0,
+      100% var(--corte),
+      100% 100%,
+      0 100%,
+      0 var(--corte)
     );
   }
   /* o relevo acompanha o recorte; sem desfoque */

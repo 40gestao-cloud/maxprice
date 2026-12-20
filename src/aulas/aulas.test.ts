@@ -19,6 +19,7 @@ import {
 import { porcento, reais } from '../lib/numeros'
 import { AULA_COMERCIO } from './comercio'
 import { AULAS } from './index'
+import { numeroDaParte } from './roteiro'
 
 const valor = <T>(r: Resultado<T>): T => {
   if (!r.ok) throw new Error(r.erros[0]?.mensagem)
@@ -222,5 +223,15 @@ describe('todas as aulas', () => {
       for (const p of s.partes) expect(aula.slides.some((x) => x.parte === p.titulo)).toBe(true)
     }
     for (const s of aula.slides) expect(s.notas.length).toBeGreaterThan(40)
+  })
+
+  it.each(Object.values(AULAS))('$titulo: cada abertura abre a sua parte', (aula) => {
+    for (const [i, s] of aula.slides.entries()) {
+      if (s.tipo !== 'abertura') continue
+      // é o primeiro slide da parte: o roteiro leva direto a ela
+      expect(aula.slides.findIndex((x) => x.parte === s.parte)).toBe(i)
+      expect(numeroDaParte(aula, s.parte).numero).toBeGreaterThan(0)
+      expect(new Set(s.icones).size).toBe(3)
+    }
   })
 })

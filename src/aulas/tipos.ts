@@ -1,5 +1,6 @@
 // Uma aula é só conteúdo. A tela (telas/Aula.tsx) e o PPTX (design/aulas/gerar-pptx.mjs)
 // desenham a mesma lista, então um nunca diz diferente do outro.
+import type { NomeCena } from './cenas'
 import type { IconeAula } from './icones'
 
 type Parte = 'custo' | 'taxas' | 'custo_fixo' | 'lucro'
@@ -8,7 +9,13 @@ export type Termo = { nome: string; valor: string }
 /** a ÷ b = resultado, em blocos. */
 export type Formula = { a: Termo; sinal: '÷' | '×' | '+'; b: Termo; resultado: Termo }
 export type Linha = { rotulo: string; valor: string }
-export type Cartao = { icone: IconeAula; titulo: string; texto: string }
+export type Cartao = {
+  icone: IconeAula
+  titulo: string
+  texto: string
+  /** a loja desenhada no lugar do ícone */
+  cena?: NomeCena
+}
 export type Lado = {
   titulo: string
   /** certo e errado ganham marca; sem isto, os dois lados valem igual */
@@ -32,13 +39,15 @@ type Base = {
 export type Slide = Base &
   (
     | { tipo: 'capa'; destaque: string }
+    /** abre uma parte do roteiro: o número sai da ordem do roteiro, os ícones rodeiam o principal */
+    | { tipo: 'abertura'; parte: string; icones: [IconeAula, IconeAula, IconeAula] }
     | { tipo: 'partes'; partes: (Linha & { parte: Parte; percentual: number })[] }
     | { tipo: 'conta'; linhas: Linha[]; total: Linha; formula?: Formula }
     | { tipo: 'cartoes'; cartoes: Cartao[]; formula?: Formula }
     | {
         tipo: 'classificar'
         opcoes: [string, string, string]
-        itens: { nome: string; resposta: 0 | 1 | 2 }[]
+        itens: { nome: string; resposta: 0 | 1 | 2; icone?: IconeAula }[]
       }
     /** cada parte leva ao primeiro slide que tem o mesmo nome em `parte` */
     | { tipo: 'roteiro'; partes: Cartao[] }

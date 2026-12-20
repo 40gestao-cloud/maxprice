@@ -73,4 +73,18 @@ test('acessível: resultado, janelas, lista, comparar e aula', async ({ page }) 
 
   await page.goto('/#/aula/comercio_varejo/1')
   await conferir(page, 'aula')
+  // os desenhos novos da aula: lojas, abertura de parte, etiqueta do resultado e classificar
+  for (const [nome, slide] of [
+    ['aula: três lojas', 4],
+    ['aula: abertura de parte', 5],
+    ['aula: etiqueta do resultado', 7],
+    ['aula: classificar', 19],
+  ] as const) {
+    await page.goto(`/#/aula/comercio_varejo/${slide}`)
+    await expect(page.getByText(`${slide} de 38`, { exact: true })).toBeVisible()
+    await conferir(page, nome)
+  }
+  await page.getByRole('button', { name: /^Internet/ }).click()
+  await expect(page.getByRole('button', { name: /^Internet\s*Custo fixo/ })).toBeVisible()
+  await conferir(page, 'aula: classificar com resposta')
 })

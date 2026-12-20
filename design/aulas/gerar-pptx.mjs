@@ -8,9 +8,11 @@ import pptxgen from 'pptxgenjs'
 import svgpath from 'svgpath'
 
 import { AULA_BELEZA } from '../../src/aulas/beleza.ts'
+import { ALTURA_CENA, CENAS, LARGURA_CENA } from '../../src/aulas/cenas.ts'
 import { AULA_COMERCIO } from '../../src/aulas/comercio.ts'
 import { AULA_GASTRONOMIA } from '../../src/aulas/gastronomia.ts'
 import { ICONES_AULA } from '../../src/aulas/icones.ts'
+import { numeroDaParte } from '../../src/aulas/roteiro.ts'
 import { AULA_SERVICOS } from '../../src/aulas/servicos.ts'
 
 const AULAS = [AULA_COMERCIO, AULA_GASTRONOMIA, AULA_BELEZA, AULA_SERVICOS]
@@ -20,6 +22,7 @@ const P = 64
 const pt = (px) => Math.round(px * 1.125)
 const ERRO = 'B3261E'
 const LUCRO = 'FFCC00'
+const LUCRO_BASE = 'C9A100'
 const TINTA = '14262B'
 const LINHA = 'B9C9CE'
 const FUNDO = 'EEF3F4'
@@ -86,14 +89,14 @@ function desenhar(aula) {
       fill: { color: cor },
       ...(raio ? { rectRadius: raio / P } : {}),
     })
-  const bola = (x, y, d, cor, borda) =>
+  const bola = (x, y, d, cor, borda, grossura = 4) =>
     s.addShape('ellipse', {
       x: x / P,
       y: y / P,
       w: d / P,
       h: d / P,
       fill: { color: cor },
-      ...(borda ? { line: { color: borda, width: 4 } } : {}),
+      ...(borda ? { line: { color: borda, width: grossura } } : {}),
     })
   const livre = (x, y, w, h, cor, pontos) =>
     s.addShape('custGeom', {
@@ -109,14 +112,15 @@ function desenhar(aula) {
     ponto(x, y, { curve: { type: 'quadratic', x1: cx / P, y1: cy / P } })
 
   /** Ícone como forma livre: dá para recolorir no PowerPoint. */
-  const icone = (nome, x, y, tam, cor) => {
-    const k = tam / 256
+  const icone = (nome, x, y, tam, cor) =>
+    desenho(svgpath(ICONES_AULA[nome]).scale(tam / 256), x, y, tam, tam, cor, nome)
+  /** Um caminho SVG já na escala da tela vira forma livre na caixa (x, y, w, h). */
+  const desenho = (caminho, x, y, w, h, cor, nome) => {
     const pontos = []
-    svgpath(ICONES_AULA[nome])
+    caminho
       .abs()
       .unarc()
       .unshort()
-      .scale(k)
       .iterate((seg, _i, px, py) => {
         const [c, ...n] = seg
         if (c === 'M') pontos.push(ponto(n[0], n[1], { moveTo: true }))
@@ -130,7 +134,29 @@ function desenhar(aula) {
         else if (c === 'Z') pontos.push({ close: true })
         else throw new Error(`Comando ${c} no ícone ${nome}`)
       })
-    livre(x, y, tam, tam, cor, pontos)
+    livre(x, y, w, h, cor, pontos)
+  }
+  const CORES_CENA = {
+    marca: C.marca,
+    escura: C.escura,
+    media: C.media,
+    suave: C.suave,
+    clara: C.clara,
+    branco: BRANCO,
+  }
+  /** A loja desenhada, com `w` de largura: uma forma por peça, todas editáveis. */
+  const cena = (nome, x, y, w) => {
+    const k = w / LARGURA_CENA
+    const h = ALTURA_CENA * k
+    for (const f of CENAS[nome]) {
+      const caminho =
+        'd' in f
+          ? svgpath(f.d)
+          : svgpath(ICONES_AULA[f.icone])
+              .scale(f.tam / 256)
+              .translate(f.x, f.y)
+      desenho(caminho.scale(k), x, y, w, h, CORES_CENA[f.cor], nome)
+    }
   }
 
   /** Cartão com a base sólida do app. */
@@ -180,7 +206,7 @@ function desenhar(aula) {
     livre(x, y + 5, w, h, LINHA, pontos)
     livre(x, y, w, h, BRANCO, pontos)
   }
-  const linhas = (itens, x, y, w, alto = 55, t = 27) =>
+  const linhas = (itens, x, y, w, alto = 55, t = 27, rotulo = 0.6) =>
     itens.forEach((l, i) => {
       const yy = y + i * alto
       s.addShape('line', {
@@ -190,7 +216,7 @@ function desenhar(aula) {
         h: 0,
         line: { color: LINHA, width: 1.5, dashType: 'sysDot' },
       })
-      T(l.rotulo, x, yy, w * 0.6, alto - 14, { t, leve: true })
+      T(l.rotulo, x, yy, w * rotulo, alto - 14, { t, leve: true })
       T(l.valor, x + w * 0.35, yy, w * 0.65, alto - 14, { t, a: 'right' })
     })
   const total = (l, x, y, w) => {
@@ -199,6 +225,39 @@ function desenhar(aula) {
     ret(x, y, w, 74, ruim ? ERRO : l.rotulo === 'Lucro' ? LUCRO : C.clara, 12)
     T(l.rotulo, x + 24, y, w * 0.55, 74, { t: l.rotulo.length > 18 ? 27 : 30, cor })
     T(l.valor, x + w * 0.4, y, w * 0.6 - 24, 74, { t: 42, a: 'right', cor })
+  }
+  /** O resultado numa etiqueta pendurada pelo furo de cima, como na tela. */
+  const placa = (l, x, y, w, h) => {
+    const [fundo, letra] =
+      l.rotulo === 'Lucro'
+        ? [LUCRO, TINTA]
+        : l.rotulo === 'Prejuízo'
+          ? [ERRO, BRANCO]
+          : [C.marca, BRANCO]
+    const c = 56
+    const r = 16
+    const pontos = [
+      ponto(c, 0, { moveTo: true }),
+      ponto(w - c, 0),
+      ponto(w, c),
+      ponto(w, h - r),
+      curva(w - r, h, w, h),
+      ponto(r, h),
+      curva(0, h - r, 0, h),
+      ponto(0, c),
+      { close: true },
+    ]
+    livre(x, y + 5, w, h, C.escura, pontos)
+    livre(x, y, w, h, fundo, pontos)
+    bola(x + w / 2 - 16, y + 36, 32, FUNDO)
+    T(l.rotulo, x + 20, y + 88, w - 40, 76, {
+      t: 28,
+      a: 'center',
+      v: 'bottom',
+      cor: letra,
+      l: 0.95,
+    })
+    T(l.valor, x + 12, y + 170, w - 24, 60, { t: 48, a: 'center', cor: letra })
   }
   const blocos = (f, y) => {
     const w = 337
@@ -241,6 +300,16 @@ function desenhar(aula) {
       })
     },
     conta(c, y0, y1) {
+      if (!c.formula) {
+        // o resultado vai para a etiqueta grande ao lado, como na tela
+        const h = c.linhas.length * 55 + 56
+        const alto = Math.max(h, 270)
+        const y = y0 + (y1 - y0 - alto) / 2
+        cartao(64, y + (alto - h) / 2, 760, h)
+        linhas(c.linhas, 104, y + (alto - h) / 2 + 30, 680, 55, 27, 0.75)
+        placa(c.total, 856, y + (alto - 264) / 2, 360, 264)
+        return
+      }
       const h = c.linhas.length * 55 + 142
       const tudo = h + (c.formula ? 152 : 0)
       const y = y0 + (y1 - y0 - tudo) / 2
@@ -253,12 +322,18 @@ function desenhar(aula) {
       const w = (1152 - 24 * (c.cartoes.length - 1)) / c.cartoes.length
       const grande = !c.formula
       const longo = c.cartoes.some((k) => k.titulo.length > 14)
-      const h = grande ? 350 : 164
+      const comCena = c.cartoes.some((k) => k.cena)
+      const h = comCena ? 420 : grande ? 350 : 164
       const y = y0 + (y1 - y0 - h - (grande ? 0 : 152)) / 2
       c.cartoes.forEach((k, i) => {
         const x = 64 + i * (w + 24)
         cartao(x, y, w, h)
-        if (grande) {
+        if (k.cena) {
+          ret(x + 24, y + 24, w - 48, 204, C.clara, 16)
+          cena(k.cena, x + w / 2 - 125, y + 40, 250)
+          T(k.titulo, x + 36, y + 244, w - 48, 50, { t: longo ? 34 : 38 })
+          T(k.texto, x + 36, y + 298, w - 60, 110, { t: 28, v: 'top', leve: true })
+        } else if (grande) {
           ret(x + 36, y + 34, 108, 108, C.clara, 16)
           icone(k.icone, x + 50, y + 48, 80, C.marca)
           T(k.titulo, x + 36, y + 162, w - 48, 50, { t: longo ? 34 : 38 })
@@ -273,13 +348,17 @@ function desenhar(aula) {
       if (c.formula) blocos(c.formula, y + h + 28)
     },
     classificar(c, y0, y1) {
-      const y = y0 + (y1 - y0 - 376) / 2
+      const y = y0 + (y1 - y0 - 416) / 2
       c.itens.forEach((item, i) => {
         const x = 64 + (i % 3) * 392
-        const yy = y + Math.floor(i / 3) * 200
-        cartao(x, yy, 368, 176)
-        T(item.nome, x + 28, yy + 24, 316, 80, { t: 30, v: 'top' })
-        icone('pergunta', x + 28, yy + 110, 40, C.marca)
+        const yy = y + Math.floor(i / 3) * 220
+        cartao(x, yy, 368, 196)
+        if (item.icone) {
+          ret(x + 24, yy + 24, 72, 72, C.clara, 16)
+          icone(item.icone, x + 36, yy + 36, 48, C.marca)
+        }
+        icone('pergunta', x + 304, yy + 28, 40, C.marca)
+        T(item.nome, x + 24, yy + 104, 320, 76, { t: 30, v: 'bottom', l: 0.95 })
       })
     },
     passos(c, y0, y1) {
@@ -323,8 +402,10 @@ function desenhar(aula) {
     },
     conceito(c, y0, y1) {
       const y = y0 + (y1 - y0 - 398) / 2
-      ret(64, y, 392, 398, C.clara, 16)
-      T(c.definicao, 96, y, 336, 398, { t: 33, cor: C.marca, l: 1.05 })
+      // a definição em amarelo, como na tela: quebra o azul e branco
+      ret(64, y + 4, 392, 398, LUCRO_BASE, 16)
+      ret(64, y, 392, 398, LUCRO, 16)
+      T(c.definicao, 96, y, 336, 398, { t: 33, l: 1.05 })
       c.exemplos.forEach((e, i) => {
         const yy = y + i * 138
         cartao(480, yy, 736, 118)
@@ -443,7 +524,7 @@ function desenhar(aula) {
 
   folhas.forEach((slide, i) => {
     s = pres.addSlide()
-    const escuro = slide.tipo === 'capa' || slide.tipo === 'fim'
+    const escuro = ['capa', 'fim', 'abertura'].includes(slide.tipo)
     s.background = { color: escuro ? C.marca : FUNDO }
     s.addNotes(slide.notas)
     if (slide.tipo === 'capa') {
@@ -459,6 +540,31 @@ function desenhar(aula) {
       T(slide.titulo, 80, 226, 900, 114, { t: 100, cor: BRANCO })
       T(slide.destaque, 80, 340, 900, 114, { t: 100, cor: C.suave })
       T(slide.texto, 80, 482, 660, 100, { t: 34, cor: BRANCO, v: 'top', leve: true, l: 1.1 })
+      return
+    }
+    if (slide.tipo === 'abertura') {
+      const { numero, total } = numeroDaParte(aula, slide.parte)
+      ret(80, 216, 250, 54, BRANCO, 27)
+      T(`Parte ${numero} de ${total}`, 80, 216, 250, 54, { t: 26, a: 'center', cor: C.marca })
+      T(slide.titulo, 80, 290, 680, 112, { t: 96, cor: BRANCO })
+      T(slide.texto, 80, 414, 640, 110, { t: 34, cor: C.clara, v: 'top', leve: true, l: 1.1 })
+      // o mesmo desenho da tela: o ícone principal no círculo, rodeado por outros três
+      const x0 = 760
+      const y0 = 140
+      bola(x0 + 40, y0 + 40, 360, C.escura)
+      icone(slide.icone, x0 + 124, y0 + 124, 192, BRANCO)
+      const volta = [
+        [x0 + 440 - 48 - 112, y0],
+        [x0 + 440 - 112, y0 + 440 - 96 - 112],
+        [x0 + 80, y0 + 440 - 112],
+      ]
+      slide.icones.forEach((nome, k) => {
+        const [x, y] = volta[k]
+        bola(x, y, 112, BRANCO, C.marca, 6)
+        icone(nome, x + 28, y + 28, 56, C.marca)
+      })
+      bola(x0 + 16, y0 + 8, 128, C.suave, C.marca, 6)
+      T(String(numero), x0 + 16, y0 + 8, 128, 128, { t: 72, a: 'center', cor: C.escura })
       return
     }
     if (slide.tipo === 'fim') {
@@ -489,13 +595,13 @@ function desenhar(aula) {
     if (texto) T(texto, 176, 86, 900, 38, { t: 25, cor: BRANCO, leve: true })
     corpo[slide.tipo](slide, 148, slide.lembre ? 612 : 700)
     if (slide.lembre) {
-      etiqueta(64, 608, 1152, 78, C.marca, C.escura, 22, {
+      etiqueta(64, 608, 1152, 78, LUCRO, C.escura, 22, {
         d: 26,
         margem: 32,
         cor: FUNDO,
         borda: C.escura,
       })
-      T(slide.lembre, 96, 608, 1040, 78, { t: 28, cor: BRANCO })
+      T(slide.lembre, 96, 608, 1040, 78, { t: 28 })
     }
     if (slide.parte)
       T(slide.parte, 800, 695, 400, 22, { t: 15, a: 'right', cor: C.marca, leve: true })

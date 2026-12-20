@@ -58,16 +58,19 @@ export const AULA_COMERCIO: Aula = {
         {
           icone: 'cesta',
           titulo: 'SuperMax',
+          cena: 'supermax',
           texto: 'Arroz 5 kg. Vende muito e ganha pouco em cada pacote.',
         },
         {
           icone: 'camiseta',
           titulo: 'MaxLook',
+          cena: 'maxlook',
           texto: 'Camiseta. Precisa vender antes que a moda passe.',
         },
         {
           icone: 'som',
           titulo: 'TechMax',
+          cena: 'techmax',
           texto: 'Caixa de som. Produto caro, que dá garantia.',
         },
       ],
@@ -76,6 +79,16 @@ export const AULA_COMERCIO: Aula = {
     },
 
     // ---------- custo ----------
+    {
+      tipo: 'abertura',
+      parte: 'Custo',
+      icone: 'caixa',
+      titulo: 'Custo',
+      texto: 'Tudo o que a loja gasta para ter a mercadoria pronta',
+      icones: ['caminhao', 'recibo', 'alerta'],
+      notas:
+        'Começa a primeira parte. Pergunte o que a turma acha que entra no custo de uma camiseta além do preço que a loja pagou ao fornecedor. Anote as respostas: frete, etiqueta, sacola e peças perdidas vão aparecer nos próximos slides.',
+    },
     {
       tipo: 'conceito',
       parte: 'Custo',
@@ -215,6 +228,16 @@ export const AULA_COMERCIO: Aula = {
 
     // ---------- impostos e taxas ----------
     {
+      tipo: 'abertura',
+      parte: 'Impostos e taxas',
+      icone: 'cartao',
+      titulo: 'Impostos e taxas',
+      texto: 'O que a loja paga a cada venda, em percentual do preço',
+      icones: ['recibo', 'porcentagem', 'pessoas'],
+      notas:
+        'Segunda parte. Pergunte quem já viu a loja cobrar mais caro no cartão parcelado e por quê. A ideia central: estes gastos só existem quando a venda acontece e crescem junto com o preço.',
+    },
+    {
       tipo: 'conceito',
       parte: 'Impostos e taxas',
       icone: 'cartao',
@@ -261,6 +284,16 @@ export const AULA_COMERCIO: Aula = {
     },
 
     // ---------- custo fixo ----------
+    {
+      tipo: 'abertura',
+      parte: 'Custo fixo',
+      icone: 'casa',
+      titulo: 'Custo fixo',
+      texto: 'As contas que chegam todo mês, vendendo ou não',
+      icones: ['energia', 'internet', 'calendario'],
+      notas:
+        'Terceira parte. Peça que a turma liste as contas de uma loja que chegam mesmo num mês sem vendas: aluguel, salários, energia, internet, sistema, contador. Guarde a lista para comparar com o próximo slide.',
+    },
     {
       tipo: 'conceito',
       parte: 'Custo fixo',
@@ -334,18 +367,28 @@ export const AULA_COMERCIO: Aula = {
       texto: 'Toque em cada um para ver a resposta.',
       opcoes: ['Custo', 'Impostos e taxas', 'Custo fixo'],
       itens: [
-        { nome: 'Frete do fornecedor', resposta: 0 },
-        { nome: 'Salário do caixa', resposta: 2 },
-        { nome: 'Comissão do vendedor', resposta: 1 },
-        { nome: 'Sacola da loja', resposta: 0 },
-        { nome: 'Taxa do cartão', resposta: 1 },
-        { nome: 'Internet', resposta: 2 },
+        { nome: 'Frete do fornecedor', resposta: 0, icone: 'caminhao' },
+        { nome: 'Salário do caixa', resposta: 2, icone: 'pessoas' },
+        { nome: 'Comissão do vendedor', resposta: 1, icone: 'porcentagem' },
+        { nome: 'Sacola da loja', resposta: 0, icone: 'cesta' },
+        { nome: 'Taxa do cartão', resposta: 1, icone: 'cartao' },
+        { nome: 'Internet', resposta: 2, icone: 'internet' },
       ],
       notas:
         'Peça que a turma responda antes de revelar: custo, imposto e taxa ou custo fixo? Custo: frete do fornecedor e sacola. Impostos e taxas: comissão e taxa do cartão. Custo fixo: salário do caixa e internet. Vale discutir salário × comissão: os dois vão para o vendedor, mas o salário é pago mesmo sem vendas.',
     },
 
     // ---------- lucro ----------
+    {
+      tipo: 'abertura',
+      parte: 'Lucro',
+      icone: 'moedas',
+      titulo: 'Lucro',
+      texto: 'O que sobra de verdade, e para que ele serve',
+      icones: ['cofre', 'crescer', 'alvo'],
+      notas:
+        'Quarta parte. Retome a pergunta do começo: em qual das três lojas se ganha mais por unidade, e em qual se ganha mais no mês? Deixe a turma votar antes de mostrar os números.',
+    },
     {
       tipo: 'conceito',
       parte: 'Lucro',
@@ -412,6 +455,16 @@ export const AULA_COMERCIO: Aula = {
     },
 
     // ---------- a conta ----------
+    {
+      tipo: 'abertura',
+      parte: 'A conta do preço',
+      icone: 'calculadora',
+      titulo: 'A conta do preço',
+      texto: 'Juntando tudo: o custo dividido pelo markup divisor',
+      icones: ['porcentagem', 'etiqueta', 'certo'],
+      notas:
+        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão.',
+    },
     {
       tipo: 'passos',
       parte: 'A conta do preço',
@@ -556,6 +609,16 @@ export const AULA_COMERCIO: Aula = {
     },
 
     // ---------- decisões ----------
+    {
+      tipo: 'abertura',
+      parte: 'Decisões',
+      icone: 'balanca',
+      titulo: 'Decisões',
+      texto: 'Desconto, promoção, concorrente e marketplace',
+      icones: ['porcentagem', 'carrinho', 'alvo'],
+      notas:
+        'Última parte. Com o preço calculado, a loja precisa decidir: dar desconto, fazer promoção, copiar o vizinho, vender no marketplace? Cada slide mostra a conta antes da decisão.',
+    },
     {
       tipo: 'tabela',
       parte: 'Decisões',
