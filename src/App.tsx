@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 import { AULAS } from './aulas'
@@ -39,25 +40,46 @@ export function App() {
   )
 }
 
+// Recarrega uma vez só: o plugin e o aviso de troca de versão pedem ao mesmo
+// tempo, e duas ordens seguidas reiniciam o carregamento.
+let recarregando = false
+const recarregarUmaVez = () => {
+  if (recarregando) return
+  recarregando = true
+  window.location.reload()
+}
+
 /** Versão nova só entra quando a pessoa aceita: nunca recarrega no meio da atividade. */
 function VersaoNova() {
   const {
     needRefresh: [nova],
     updateServiceWorker,
-  } = useRegisterSW()
+  } = useRegisterSW({ onNeedReload: recarregarUmaVez })
+  const [atualizando, setAtualizando] = useState(false)
   if (!nova) return null
   const atualizar = () => {
+    // resposta na hora: no celular, entre o toque e a página nova passam alguns segundos
+    setAtualizando(true)
     // o plugin só recarrega se a versão já esperava ao abrir a página; aqui vale sempre
-    const recarregar = () => window.location.reload()
-    navigator.serviceWorker.addEventListener('controllerchange', recarregar, { once: true })
-    setTimeout(recarregar, 3000)
+    navigator.serviceWorker.addEventListener('controllerchange', recarregarUmaVez, { once: true })
+    setTimeout(recarregarUmaVez, 3000)
     void updateServiceWorker(true)
   }
   return (
     <div role="status" className="bg-lucro">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2">
-        <p className="font-bold">Há uma versão nova do MaxPrice.</p>
-        <Botao onClick={atualizar}>Atualizar</Botao>
+        <p className="font-bold">
+          {atualizando ? 'Abrindo a versão nova…' : 'Há uma versão nova do MaxPrice.'}
+        </p>
+        <Botao onClick={atualizar} disabled={atualizando} aria-busy={atualizando}>
+          {atualizando && (
+            <span
+              aria-hidden
+              className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
+            />
+          )}
+          {atualizando ? 'Atualizando' : 'Atualizar'}
+        </Botao>
       </div>
     </div>
   )
