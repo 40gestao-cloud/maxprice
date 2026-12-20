@@ -29,7 +29,9 @@ function mesmoValor(def: DefCampo, a: string, b: string) {
   const x = lerBR(a) ?? a.trim()
   const y = lerBR(b) ?? b.trim()
   if (x === '' || y === '') return x === y
-  return Number(x) === Number(y)
+  const [nx, ny] = [Number(x), Number(y)]
+  // texto que não é número: compara como foi escrito
+  return Number.isNaN(nx) || Number.isNaN(ny) ? x === y : nx === ny
 }
 
 const chaveDoItem = (i: Item) =>

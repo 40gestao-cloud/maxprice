@@ -27,6 +27,12 @@ describe('correção pelo gabarito', () => {
     expect(corrigir(s)).toMatchObject({ confere: true, diferencas: [] })
   })
 
+  it('valor que não é número, escrito igual dos dois lados, confere', () => {
+    const errado = { ...cafe.campos, frete_pedido: 'oitenta' }
+    const c = corrigir(novaSimulacao(cafe.nicho, errado))!
+    expect(c.diferencas).toEqual(['Frete do pedido inteiro'])
+  })
+
   it('aponta os dados que não batem', () => {
     const s = novaSimulacao(cafe.nicho, { ...cafe.campos, frete_pedido: '', lucro: '20' })
     const c = corrigir(s)!

@@ -16,7 +16,8 @@ export function Inicio() {
   useEffect(() => {
     // sem acesso aos dados salvos, a tela só não mostra o "Continuar"
     listar().then(
-      (todas) => setRecentes(todas.slice(0, RECENTES)),
+      // as que chegaram dos alunos ficam na caixa do professor, não no Continuar
+      (todas) => setRecentes(todas.filter((s) => !s.autor).slice(0, RECENTES)),
       () => undefined,
     )
   }, [])

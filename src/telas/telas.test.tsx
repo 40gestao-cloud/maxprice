@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { casoPorId } from '../casos/casos'
 import { empacotar } from '../lib/compartilhar'
 import { listar, novaSimulacao, salvar, type Simulacao } from '../lib/simulacoes'
+import { copiarTexto } from '../lib/copiarTexto'
 import { Comparar } from './Comparar'
+import { Inicio } from './Inicio'
 import { Resultado } from './Resultado'
 import { Simulacoes } from './Simulacoes'
 import { Receber } from './Simulador'
@@ -112,5 +114,47 @@ describe('Comparar cenários', () => {
     render(<Comparar a={a.id} b={b.id} />)
     expect(await screen.findByText(/No segundo cenário, o preço sobe/)).toBeTruthy()
     expect(screen.getByRole('row', { name: /Margem de lucro 15% 20%/ })).toBeTruthy()
+  })
+})
+
+describe('Copiar sem a área de transferência nova', () => {
+  it('usa o jeito antigo e diz se deu certo', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    const antigo = vi.fn(() => true)
+    document.execCommand = antigo
+    expect(await copiarTexto('oi')).toBe(true)
+    expect(antigo).toHaveBeenCalledWith('copy')
+    document.execCommand = vi.fn(() => false)
+    expect(await copiarTexto('oi')).toBe(false)
+    // não deixa a caixa invisível para trás
+    expect(document.querySelector('textarea')).toBeNull()
+  })
+
+  it('na janela, avisa quando não deu para copiar', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('negado')) },
+      configurable: true,
+    })
+    document.execCommand = vi.fn(() => false)
+    render(<Resultado sim={await guardada(cafe)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar para o professor' }))
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /Copiar/ }),
+    )
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.queryByText('Copiado')).toBeNull()
+  })
+})
+
+describe('Início do professor', () => {
+  it('o Continuar mostra só as dele, não as que os alunos mandaram', async () => {
+    await guardada(cafe)
+    await salvar({ ...novaSimulacao(corte.nicho, corte.campos), autor: 'Ana' })
+    render(<Inicio />)
+    const titulo = await screen.findByRole('heading', { name: 'Continuar' })
+    const continuar = titulo.closest('section')!
+    expect(within(continuar).getByText('Café 500 g')).toBeTruthy()
+    // "Corte masculino" também é um caso do Treinar, mais abaixo: aqui não pode estar
+    expect(within(continuar).queryByText('Corte masculino')).toBeNull()
   })
 })

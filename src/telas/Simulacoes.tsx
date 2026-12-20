@@ -159,7 +159,7 @@ export function Simulacoes() {
               ? 'Limpar este aparelho?'
               : confirmar === 'recebidas'
                 ? 'Apagar as recebidas?'
-                : `Apagar “${nomeDe(confirmar)}”?`
+                : `Apagar “${nomeDe(confirmar)}”${confirmar.autor ? ` de ${confirmar.autor}` : ''}?`
           }
           acao={confirmar === 'tudo' ? 'Apagar tudo' : 'Apagar'}
           aoConfirmar={() => void remover(confirmar)}

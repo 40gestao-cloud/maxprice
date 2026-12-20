@@ -57,9 +57,16 @@ function pedirParaGuardar() {
   pediuParaGuardar = true
   const armazenamento = navigator.storage
   if (!armazenamento?.persist) return
+  // o Firefox abre uma pergunta do próprio navegador: lá só pede se já foi permitido
+  const pergunta = /Firefox\//.test(navigator.userAgent)
+  const permitido = async () => {
+    if (!pergunta) return true
+    const p = await navigator.permissions?.query({ name: 'persistent-storage' })
+    return p?.state === 'granted'
+  }
   void armazenamento
     .persisted()
-    .then((ja) => ja || armazenamento.persist())
+    .then(async (ja) => ja || ((await permitido()) && armazenamento.persist()))
     .catch(() => false)
 }
 

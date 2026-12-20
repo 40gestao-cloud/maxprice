@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import type { Memoria } from '../core'
 import { linkDaSimulacao, resumoDaSimulacao } from '../lib/compartilhar'
+import { copiarTexto } from '../lib/copiarTexto'
 import type { Campos } from '../simulacao/campos'
 import type { Nicho } from '../simulacao/nichos'
 import { Botao, useJanela } from './base'
@@ -81,6 +82,7 @@ function JanelaMandar({ montar, explicacao, aoFechar }: PropsJanela) {
   const janela = useJanela(aoFechar)
   const [nome, setNome] = useState(nomeGuardado)
   const [copiado, setCopiado] = useState(false)
+  const [naoCopiou, setNaoCopiou] = useState(false)
   const { previa, mensagem } = montar(nome)
   const podeEnviar = typeof navigator.share === 'function'
 
@@ -104,11 +106,10 @@ function JanelaMandar({ montar, explicacao, aoFechar }: PropsJanela) {
       // sem espaço ou bloqueado: o nome vale só para esta mensagem
     }
   }
-  const copiar = () => {
-    navigator.clipboard?.writeText(mensagem).then(
-      () => setCopiado(true),
-      () => setCopiado(false),
-    )
+  const copiar = async () => {
+    const deu = await copiarTexto(mensagem)
+    setCopiado(deu)
+    setNaoCopiou(!deu)
   }
   const enviar = () => {
     // o link vai dentro do texto: vários aplicativos descartam o campo url
@@ -162,7 +163,7 @@ function JanelaMandar({ montar, explicacao, aoFechar }: PropsJanela) {
             </p>
           </div>
           <div className={`grid gap-3 ${podeEnviar ? 'grid-cols-2' : ''}`}>
-            <Botao estilo={podeEnviar ? 'secundario' : 'principal'} onClick={copiar}>
+            <Botao estilo={podeEnviar ? 'secundario' : 'principal'} onClick={() => void copiar()}>
               <Icone nome={copiado ? 'certo' : 'copiar'} className="size-5" />
               {copiado ? 'Copiado' : 'Copiar'}
             </Botao>
@@ -176,6 +177,15 @@ function JanelaMandar({ montar, explicacao, aoFechar }: PropsJanela) {
           <p aria-live="polite" className="sr-only">
             {copiado ? 'Mensagem copiada. Cole no WhatsApp ou no e-mail.' : ''}
           </p>
+          {naoCopiou && (
+            <p
+              role="alert"
+              className="rounded-xl bg-erro-claro px-3 py-2 text-sm font-bold text-erro-escuro"
+            >
+              Este navegador não deixou copiar.{' '}
+              {podeEnviar ? 'Use o botão Enviar.' : 'Abra o MaxPrice no Chrome ou no Safari.'}
+            </p>
+          )}
         </div>
       </div>
     </dialog>

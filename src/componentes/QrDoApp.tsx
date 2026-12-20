@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 
 import { useJanela } from './base'
+import { copiarTexto } from '../lib/copiarTexto'
 import { Icone } from './Icone'
 
 export const ENDERECO_DO_APP = 'maxpriceoficial.vercel.app'
@@ -47,14 +48,8 @@ function JanelaQr({ aoFechar }: { aoFechar: () => void }) {
     return () => clearTimeout(t)
   }, [copiado])
 
-  const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(`https://${ENDERECO_DO_APP}`)
-      setCopiado(true)
-    } catch {
-      // sem permissão para a área de transferência: o endereço segue à vista
-    }
-  }
+  // sem permissão para copiar, o endereço segue à vista na janela
+  const copiar = async () => setCopiado(await copiarTexto(`https://${ENDERECO_DO_APP}`))
 
   return (
     <dialog
