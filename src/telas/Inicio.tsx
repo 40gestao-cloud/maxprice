@@ -54,7 +54,7 @@ export function Inicio() {
 
       <div className={`mt-6 grid gap-4 ${recentes.length > 0 ? 'lg:grid-cols-2' : ''}`}>
         {recentes.length > 0 && (
-          <Painel>
+          <Painel className="flex flex-col">
             <div className="flex items-center justify-between gap-3">
               <SubTitulo>Continuar</SubTitulo>
               <Atalho href={enderecos.simulacoes} fundo="branco">
@@ -66,6 +66,23 @@ export function Inicio() {
                 <LinhaSimulacao key={s.id} simulacao={s} />
               ))}
             </ul>
+            {/* o fim do cartão leva a um preço novo: com poucas simulações, ele não fica vazio */}
+            <nav aria-label="Novo preço" className="mt-auto border-t border-linha pt-4">
+              <p className="font-bold">Começar um preço novo</p>
+              <ul className="mt-2 grid grid-cols-2 gap-2">
+                {IDS_NICHOS.map((n) => (
+                  <li key={n} data-nicho={n}>
+                    <a
+                      href={enderecos.nova(n)}
+                      className="flex min-h-11 items-center gap-2 rounded-xl bg-marca-clara px-3 font-bold text-marca hover:bg-marca hover:text-white"
+                    >
+                      <Icone nome={n} className="size-5 shrink-0" />
+                      {NICHOS[n].nome}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </Painel>
         )}
         <section className="rounded-2xl bg-marca-clara p-4 shadow-[0_3px_0_var(--color-marca-suave)] sm:p-6">

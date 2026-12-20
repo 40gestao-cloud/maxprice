@@ -96,7 +96,8 @@ export function Casos() {
         </div>
       </section>
 
-      <div className="mt-8 grid gap-8">
+      {/* em tela larga, duas áreas lado a lado: a lista não desce sem fim */}
+      <div className="mt-8 grid gap-8 min-[1400px]:grid-cols-2">
         {IDS_NICHOS.map((n) => {
           const casos = casosDoNicho(n)
           const daArea = casos.filter((c) => progresso[c.id]).length

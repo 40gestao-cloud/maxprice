@@ -45,7 +45,7 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
       {/* um menu só, do Início ao trilho: o leitor de tela acha tudo no mesmo lugar */}
       <nav
         aria-label="Principal"
-        className="relative mx-auto flex max-w-6xl items-center justify-center gap-3 px-4 py-3 sm:justify-start"
+        className="relative mx-auto flex max-w-[100rem] items-center justify-center gap-3 px-4 sm:px-6 lg:px-8 py-3 sm:justify-start"
       >
         {/* Início: uma tecla com relevo, só o desenho da casa, antes da logo.
             No celular ele está na barra de baixo. */}

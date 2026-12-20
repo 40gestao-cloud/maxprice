@@ -4,6 +4,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { AULAS } from './aulas'
 import { Botao } from './componentes/base'
 import { BarraInferior, Cabecalho } from './componentes/Navegacao'
+import { Enfeites, Rodape } from './componentes/Rodape'
 import { lerRota, useHash } from './lib/rota'
 import { Area } from './telas/Area'
 import { Aula } from './telas/Aula'
@@ -20,10 +21,12 @@ export function App() {
   // a aula ocupa a tela toda, sem menu nem aviso de versão nova
   if (rota.tela === 'aula' && aula) return <Aula aula={aula} numero={rota.slide} />
   return (
-    <>
+    // a página ocupa a tela toda: o rodapé fica no fim mesmo quando o conteúdo é curto
+    <div className="flex min-h-dvh flex-col">
+      <Enfeites />
       <Cabecalho tela={rota.tela} />
       <VersaoNova />
-      <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:pb-10 print:p-0">
+      <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 sm:px-6 lg:px-8 pt-6 pb-10 print:p-0">
         {rota.tela === 'inicio' && <Inicio />}
         {rota.tela === 'simulacoes' && <Simulacoes />}
         {/* área sem aula: o endereço leva aos outros caminhos */}
@@ -49,8 +52,9 @@ export function App() {
           <Simulador key={rota.id} id={rota.id} etapa={rota.tela === 'dados' ? rota.etapa : null} />
         )}
       </main>
+      <Rodape />
       <BarraInferior tela={rota.tela} />
-    </>
+    </div>
   )
 }
 
@@ -81,7 +85,7 @@ function VersaoNova() {
   }
   return (
     <div role="status" className="bg-lucro print:hidden">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2">
+      <div className="mx-auto flex max-w-[100rem] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-2">
         <p className="font-bold">
           {atualizando ? 'Abrindo a versão nova…' : 'Há uma versão nova do MaxPrice.'}
         </p>

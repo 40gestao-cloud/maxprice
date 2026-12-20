@@ -215,8 +215,7 @@
   html {
     background: var(--color-fundo);
     color: var(--color-tinta);
-    /* a página não pula quando a barra de rolagem aparece, e os preços se alinham */
-    scrollbar-gutter: stable;
+    /* os preços se alinham */
     font-variant-numeric: tabular-nums;
     /* o cabeçalho fica preso no topo e, no celular, a barra embaixo:
        o que recebe o foco ou é levado à vista não fica escondido atrás deles */
@@ -228,8 +227,13 @@
       scroll-padding-bottom: 1rem;
     }
   }
-  html:has(.aula) {
-    scrollbar-gutter: auto;
+  /* Sem barra de rolagem em todo o app: a página rola com a roda do mouse, o toque
+     e o teclado, e nenhum espaço fica reservado para a barra (nem no canto do cabeçalho). */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
   }
   button:not(:disabled) {
     cursor: pointer;
