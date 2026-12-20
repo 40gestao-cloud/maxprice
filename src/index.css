@@ -218,6 +218,15 @@
     /* a página não pula quando a barra de rolagem aparece, e os preços se alinham */
     scrollbar-gutter: stable;
     font-variant-numeric: tabular-nums;
+    /* o cabeçalho fica preso no topo e, no celular, a barra embaixo:
+       o que recebe o foco ou é levado à vista não fica escondido atrás deles */
+    scroll-padding-top: 6rem;
+    scroll-padding-bottom: 6rem;
+  }
+  @media (width >= 40rem) {
+    html {
+      scroll-padding-bottom: 1rem;
+    }
   }
   html:has(.aula) {
     scrollbar-gutter: auto;

@@ -191,7 +191,7 @@ function AteAqui({ nicho, campos }: { nicho: Nicho; campos: Campos }) {
   // nos serviços o custo fixo entra em reais, pela hora
   const visiveis = partes.filter((p) => p.parte !== 'custo_fixo' || !cobraPorHora(nicho))
   return (
-    <Painel className="lg:sticky lg:top-4">
+    <Painel className="lg:sticky lg:top-24">
       <p className="font-bold">{NICHOS[nicho].custo}</p>
       <p className="text-3xl font-extrabold text-marca">{custo ? reais(custo) : 'R$ 0,00'}</p>
       <h2 className="mt-5 mb-2 font-bold">De cada preço cobrado</h2>

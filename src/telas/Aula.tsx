@@ -500,9 +500,9 @@ const Total = ({ linha }: { linha: Linha }) => (
   </p>
 )
 
-/** O resultado da conta numa etiqueta de preço pendurada: amarela quando é lucro. */
+/** O resultado da conta numa etiqueta de preço pendurada, na cor da área; vermelha se é prejuízo. */
 function Placa({ linha }: { linha: Linha }) {
-  const cor = CORES_TOTAL[linha.rotulo] ?? 'bg-marca text-white'
+  const cor = linha.rotulo === 'Prejuízo' ? 'bg-erro text-white' : 'bg-marca text-white'
   return (
     <div className="etiqueta-base">
       <p

@@ -39,8 +39,9 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
   const [inicio, ...outros] = DESTINOS
   const noInicio = inicio!.telas.includes(tela)
   return (
-    // a base escura embaixo é a mesma dos painéis: o topo parece uma peça só
-    <header className="border-b-4 border-marca-escura bg-marca text-white print:hidden">
+    // a base escura embaixo é a mesma dos painéis: o topo parece uma peça só.
+    // Fica preso no topo ao rolar, no computador e no celular.
+    <header className="sticky top-0 z-20 border-b-4 border-marca-escura bg-marca text-white print:hidden">
       {/* um menu só, do Início ao trilho: o leitor de tela acha tudo no mesmo lugar */}
       <nav
         aria-label="Principal"

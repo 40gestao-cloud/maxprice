@@ -26,7 +26,7 @@ export function FichaDoCaso({ caso }: { caso: Caso }) {
     defs.map((d) => <Linha key={d.id} rotulo={d.rotulo} valor={comUnidade(d, campos[d.id])} />)
 
   return (
-    <div className="recibo-base lg:sticky lg:top-4">
+    <div className="recibo-base lg:sticky lg:top-24">
       <section className="recibo overflow-hidden rounded-t-2xl bg-white pb-9">
         <header className="flex items-center gap-3 bg-marca px-4 py-4 text-white sm:px-6">
           <Icone nome={nicho} className="size-9" />

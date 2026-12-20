@@ -226,14 +226,9 @@ function desenhar(aula) {
     T(l.rotulo, x + 24, y, w * 0.55, 74, { t: l.rotulo.length > 18 ? 27 : 30, cor })
     T(l.valor, x + w * 0.4, y, w * 0.6 - 24, 74, { t: 42, a: 'right', cor })
   }
-  /** O resultado numa etiqueta pendurada pelo furo de cima, como na tela. */
+  /** O resultado numa etiqueta pendurada pelo furo de cima, na cor da área, como na tela. */
   const placa = (l, x, y, w, h) => {
-    const [fundo, letra] =
-      l.rotulo === 'Lucro'
-        ? [LUCRO, TINTA]
-        : l.rotulo === 'Prejuízo'
-          ? [ERRO, BRANCO]
-          : [C.marca, BRANCO]
+    const [fundo, letra] = l.rotulo === 'Prejuízo' ? [ERRO, BRANCO] : [C.marca, BRANCO]
     const c = 56
     const r = 16
     const pontos = [
