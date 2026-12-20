@@ -1,6 +1,6 @@
 // Simulações guardadas no aparelho (IndexedDB), separadas por pessoa.
 // Sem login, o dono é "visitante"; o login do portal entra na Fase 4.
-import { clear, createStore, del, entries, get, set } from 'idb-keyval'
+import { clear, createStore, del, delMany, entries, get, getMany, set, setMany } from 'idb-keyval'
 
 import { type Campos, camposIniciais } from '../simulacao/campos'
 import type { Nicho } from '../simulacao/nichos'
@@ -103,7 +103,28 @@ export async function receber(
   return s
 }
 
+/**
+ * Traz as simulações de uma cópia. A que já existe aqui só é trocada pela
+ * da cópia quando a da cópia é mais nova: abrir a mesma cópia duas vezes não muda nada.
+ */
+export async function trazer(lista: Simulacao[]): Promise<{ trazidas: number; jaEstavam: number }> {
+  const aqui = await getMany<Simulacao | undefined>(
+    lista.map((s) => s.id),
+    guarda,
+  )
+  const novas = lista.filter((s, i) => !aqui[i] || aqui[i]!.atualizadaEm < s.atualizadaEm)
+  if (novas.length > 0) {
+    pedirParaGuardar()
+    await setMany(
+      novas.map((s) => [s.id, s]),
+      guarda,
+    )
+  }
+  return { trazidas: novas.length, jaEstavam: lista.length - novas.length }
+}
+
 export const apagar = (id: string) => del(id, guarda)
+export const apagarVarias = (ids: string[]) => delMany(ids, guarda)
 export const apagarTudo = () => clear(guarda)
 
 export async function abrir(id: string): Promise<Simulacao | null> {

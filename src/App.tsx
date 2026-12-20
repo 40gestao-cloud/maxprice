@@ -22,7 +22,7 @@ export function App() {
     <>
       <Cabecalho tela={rota.tela} />
       <VersaoNova />
-      <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:pb-10">
+      <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:pb-10 print:p-0">
         {rota.tela === 'inicio' && <Inicio />}
         {rota.tela === 'simulacoes' && <Simulacoes />}
         {/* área sem aula: o endereço leva aos outros caminhos */}
@@ -71,7 +71,7 @@ function VersaoNova() {
     void updateServiceWorker(true)
   }
   return (
-    <div role="status" className="bg-lucro">
+    <div role="status" className="bg-lucro print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2">
         <p className="font-bold">
           {atualizando ? 'Abrindo a versão nova…' : 'Há uma versão nova do MaxPrice.'}

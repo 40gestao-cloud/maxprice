@@ -18,6 +18,8 @@ import { Icone } from '../componentes/Icone'
 import { type Caso, casoPorId, CASOS, casosDoNicho } from '../casos/casos'
 import { type Avaliacao, avaliar, type IdPasso, passosDoCaso } from '../casos/diagnostico'
 import { lerBR } from '../lib/numeros'
+import { MandarAoProfessor } from '../componentes/Compartilhar'
+import { resumoDoPlacar } from '../lib/placar'
 import { enderecos } from '../lib/rota'
 import { guardarPlacar, lerProgresso, type Placar } from '../lib/treino'
 import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
@@ -64,19 +66,32 @@ export function Casos() {
             ))}
           </ol>
         </div>
-        {proximo ? (
-          <a
-            href={enderecos.treino(proximo.id)}
-            className={`${classesBotao('claro')} text-lg lg:min-w-64`}
-          >
-            {feitos === 0 ? 'Começar' : 'Continuar'}: {proximo.titulo}
-            <Icone nome="seta" className="size-5 shrink-0" />
-          </a>
-        ) : (
-          <p className="rounded-xl bg-lucro px-5 py-3 text-lg font-extrabold text-tinta">
-            Todos os casos feitos!
-          </p>
-        )}
+        <div className="grid gap-3 lg:min-w-64">
+          {proximo ? (
+            <a
+              href={enderecos.treino(proximo.id)}
+              className={`${classesBotao('claro')} text-lg lg:min-w-64`}
+            >
+              {feitos === 0 ? 'Começar' : 'Continuar'}: {proximo.titulo}
+              <Icone nome="seta" className="size-5 shrink-0" />
+            </a>
+          ) : (
+            <p className="rounded-xl bg-lucro px-5 py-3 text-lg font-extrabold text-tinta">
+              Todos os casos feitos!
+            </p>
+          )}
+          {feitos > 0 && (
+            <MandarAoProfessor
+              estilo="contorno"
+              rotulo="Mandar o placar"
+              explicacao="Vai quantos casos você fez e quantas respostas acertou de primeira."
+              montar={(nome) => {
+                const texto = resumoDoPlacar(progresso, nome)
+                return { previa: texto.replaceAll('*', ''), mensagem: texto }
+              }}
+            />
+          )}
+        </div>
       </section>
 
       <div className="mt-8 grid gap-8">

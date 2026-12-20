@@ -535,6 +535,9 @@ const CAMPOS: Record<Nicho, DefCampo[]> = {
   gestao_servicos: montar('gestao_servicos'),
 }
 
+/** Todos os campos da área, de todas as etapas. */
+export const todosOsCampos = (n: Nicho) => CAMPOS[n]
+
 export const camposDaEtapa = (n: Nicho, etapa: number, c: Campos) =>
   CAMPOS[n].filter((d) => d.etapa === etapa && (d.visivel?.(c) ?? true))
 

@@ -1,14 +1,32 @@
 // Casos do Treinar já feitos neste aparelho. Sem dado pessoal: só o placar.
+import { casoPorId } from '../casos/casos'
+
 const CHAVE = 'maxprice:treino'
 
 /** Melhor placar de cada caso: respostas certas de primeira, de quantas. */
 export type Placar = { acertos: number; total: number }
 export type Progresso = Record<string, Placar>
 
+const placar = (v: unknown) =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100 ? v : undefined
+
+/** Só casos que existem e placares que fazem sentido: dado estragado é deixado de lado. */
+export function limparProgresso(bruto: unknown): Progresso {
+  const progresso: Progresso = {}
+  if (typeof bruto !== 'object' || bruto === null) return progresso
+  for (const [id, p] of Object.entries(bruto)) {
+    if (!casoPorId(id) || typeof p !== 'object' || p === null) continue
+    const acertos = placar((p as Placar).acertos)
+    const total = placar((p as Placar).total)
+    if (acertos === undefined || !total || acertos > total) continue
+    progresso[id] = { acertos, total }
+  }
+  return progresso
+}
+
 export function lerProgresso(): Progresso {
   try {
-    const salvo: unknown = JSON.parse(localStorage.getItem(CHAVE) ?? '{}')
-    return salvo && typeof salvo === 'object' ? (salvo as Progresso) : {}
+    return limparProgresso(JSON.parse(localStorage.getItem(CHAVE) ?? '{}'))
   } catch {
     // navegador sem armazenamento ou dado estragado: começa do zero
     return {}

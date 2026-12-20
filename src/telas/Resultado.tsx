@@ -28,6 +28,40 @@ import { avisosDosDados } from '../simulacao/avisos'
 import { custosFixosDoMes, entradaDosCampos, faltaParaOEquilibrio } from '../simulacao/interpretar'
 
 const ANO = new Date().getFullYear()
+const HOJE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' })
+
+/** Só na folha impressa: de quem é o trabalho, com espaço para escrever à mão. */
+function Impressao({ autor }: { autor?: string }) {
+  // lidos uma vez ao abrir: a folha sai com o dia e o nome de quando foi aberta
+  const [hoje] = useState(() => HOJE.format(new Date()))
+  const [nome] = useState(() => {
+    if (autor) return autor
+    try {
+      return localStorage.getItem('maxprice:nome') ?? ''
+    } catch {
+      // sem armazenamento: fica a linha para escrever
+      return ''
+    }
+  })
+  return (
+    <div className="mb-6 hidden border-b-2 border-tinta pb-3 print:block">
+      <p className="text-lg font-extrabold">
+        Max<span className="text-marca">Price</span> · Formação de preço
+      </p>
+      <div className="mt-3 grid grid-cols-[1fr_auto] gap-6">
+        <p>
+          Aluno(a):{' '}
+          {nome ? (
+            <strong>{nome}</strong>
+          ) : (
+            <span className="inline-block w-64 border-b border-tinta" />
+          )}
+        </p>
+        <p>{hoje}</p>
+      </div>
+    </div>
+  )
+}
 
 export function Resultado({ sim }: { sim: Simulacao }) {
   const { id, nicho, campos } = sim
@@ -50,6 +84,7 @@ export function Resultado({ sim }: { sim: Simulacao }) {
   const m = p.memoria
   return (
     <>
+      <Impressao autor={sim.autor} />
       <Titulo nicho={nicho}>{campos.produto.trim() || 'Preço de venda'}</Titulo>
       {sim.autor && (
         <p className="mt-3 inline-flex rounded-full bg-marca-clara px-3 py-1 text-sm font-bold text-marca">
@@ -89,7 +124,7 @@ export function Resultado({ sim }: { sim: Simulacao }) {
           <ErroComum entrada={entrada.valor} formado={p} />
         </div>
       </div>
-      <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+      <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap print:hidden">
         <Compartilhar nicho={nicho} campos={campos} memoria={m} />
         <a
           href={enderecos.comparar(sim.base ?? id, sim.base ? id : undefined)}
@@ -102,6 +137,10 @@ export function Resultado({ sim }: { sim: Simulacao }) {
           <Icone nome="editar" className="size-5" />
           Mudar os dados
         </a>
+        <Botao estilo="secundario" onClick={() => window.print()}>
+          <Icone nome="imprimir" className="size-5" />
+          Imprimir
+        </Botao>
         <a href={enderecos.nova(nicho)} className={classesBotao()}>
           Nova simulação
         </a>
@@ -198,7 +237,8 @@ function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado:
       : analisarPreco(comCustoFixoEmReais(entrada, calculado), lerBR(texto) ?? '')
   const minimo = precoMinimo(entrada, calculado)
   return (
-    <Painel>
+    // na folha não dá para digitar: fica só na tela
+    <Painel className="print:hidden">
       <SubTitulo>Testar outro preço</SubTitulo>
       <label htmlFor="teste" className="mt-3 mb-1 block font-bold">
         Se eu vender por

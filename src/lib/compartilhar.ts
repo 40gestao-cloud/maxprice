@@ -39,7 +39,34 @@ export function empacotar(nicho: Nicho, campos: Campos, autor = ''): string {
 
 const LIMITE = 200
 
-/** Lê um pacote vindo de fora: aceita só campos conhecidos, em texto e curtos. */
+/**
+ * Dados vindos de fora (link ou arquivo): aceita só campos conhecidos, em texto
+ * e curtos. O que não serve fica com o valor inicial.
+ */
+export function limparCampos(nicho: Nicho, c: unknown, i: unknown): Campos {
+  const campos = camposIniciais(nicho)
+  if (typeof c === 'object' && c !== null) {
+    for (const [id, valor] of Object.entries(c)) {
+      if (id === 'itens' || !Object.hasOwn(campos, id)) continue
+      if (typeof valor !== 'string' || valor.length > LIMITE) continue
+      ;(campos as Record<string, unknown>)[id] = valor
+    }
+  }
+  if (Array.isArray(i)) {
+    campos.itens = i.slice(0, 60).map((item) => {
+      const limpo = { ...ITEM_VAZIO }
+      if (typeof item !== 'object' || item === null) return limpo
+      for (const chave of Object.keys(ITEM_VAZIO) as (keyof Item)[]) {
+        const valor = (item as Record<string, unknown>)[chave]
+        if (typeof valor === 'string' && valor.length <= LIMITE) limpo[chave] = valor
+      }
+      return limpo
+    })
+  }
+  return campos
+}
+
+/** Lê um pacote vindo de um link. */
 export function desempacotar(
   nicho: Nicho,
   texto: string,
@@ -53,23 +80,7 @@ export function desempacotar(
   if (typeof pacote !== 'object' || pacote === null) return null
   const { v, n, c, i } = pacote as Partial<Pacote>
   if (v !== 1 || typeof c !== 'object' || c === null) return null
-  const campos = camposIniciais(nicho)
-  for (const [id, valor] of Object.entries(c)) {
-    if (id === 'itens' || !Object.hasOwn(campos, id)) continue
-    if (typeof valor !== 'string' || valor.length > LIMITE) continue
-    ;(campos as Record<string, unknown>)[id] = valor
-  }
-  if (Array.isArray(i)) {
-    campos.itens = i.slice(0, 60).map((item) => {
-      const limpo = { ...ITEM_VAZIO }
-      if (typeof item !== 'object' || item === null) return limpo
-      for (const chave of Object.keys(ITEM_VAZIO) as (keyof Item)[]) {
-        const valor = (item as Record<string, unknown>)[chave]
-        if (typeof valor === 'string' && valor.length <= LIMITE) limpo[chave] = valor
-      }
-      return limpo
-    })
-  }
+  const campos = limparCampos(nicho, c, i)
   const autor = typeof n === 'string' ? n.trim().slice(0, 60) : ''
   return { campos, autor }
 }

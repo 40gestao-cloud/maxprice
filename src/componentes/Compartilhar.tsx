@@ -1,5 +1,5 @@
-// Leva a simulação ao professor: resumo em texto mais um link que abre a mesma
-// conta em outro aparelho. Sem login: o nome do aluno vai junto, só se ele quiser.
+// Leva ao professor o trabalho do aluno: a simulação (resumo e um link que abre
+// a mesma conta) ou o placar do Treinar. Sem login: o nome vai só se o aluno quiser.
 import { useEffect, useState } from 'react'
 
 import type { Memoria } from '../core'
@@ -19,36 +19,69 @@ const nomeGuardado = () => {
   }
 }
 
-type Props = { nicho: Nicho; campos: Campos; memoria: Memoria }
+/** O que vai na mensagem, montado com o nome que o aluno digitar. */
+export type Montar = (nome: string) => {
+  /** o texto que a pessoa vê na janela antes de mandar */
+  previa: string
+  mensagem: string
+}
 
-export function Compartilhar(props: Props) {
+type PropsMandar = {
+  montar: Montar
+  /** frase abaixo do título: o que vai junto */
+  explicacao: string
+  /** contorno sobre o fundo da área (placar), secundário no fundo claro (resultado) */
+  estilo?: 'secundario' | 'contorno'
+  rotulo?: string
+}
+
+export function MandarAoProfessor({
+  montar,
+  explicacao,
+  estilo = 'secundario',
+  rotulo = 'Mandar para o professor',
+}: PropsMandar) {
   const [aberta, setAberta] = useState(false)
   return (
     <>
-      <Botao estilo="secundario" onClick={() => setAberta(true)}>
+      <Botao estilo={estilo} onClick={() => setAberta(true)}>
         <Icone nome="compartilhar" className="size-5" />
-        Mandar para o professor
+        {rotulo}
       </Botao>
-      {aberta && <JanelaCompartilhar {...props} aoFechar={() => setAberta(false)} />}
+      {aberta && (
+        <JanelaMandar montar={montar} explicacao={explicacao} aoFechar={() => setAberta(false)} />
+      )}
     </>
   )
 }
+
+type Props = { nicho: Nicho; campos: Campos; memoria: Memoria }
+
+/** A simulação: o resumo para ler e o link que abre a mesma conta. */
+export const Compartilhar = ({ nicho, campos, memoria }: Props) => (
+  <MandarAoProfessor
+    explicacao="Vai o resumo e um link que abre a mesma conta."
+    montar={(nome) => {
+      const resumo = resumoDaSimulacao(nicho, campos, memoria, nome)
+      return {
+        previa: `${resumo.replaceAll('*', '')}\n\n+ link para abrir a conta`,
+        mensagem: mensagemDe(resumo, linkDaSimulacao(nicho, campos, nome)),
+      }
+    }}
+  />
+)
 
 /** O texto completo que vai pela mensagem: o resumo e, no fim, o link. */
 export const mensagemDe = (resumo: string, link: string) =>
   `${resumo}\n\nVer a conta no MaxPrice:\n${link}`
 
-function JanelaCompartilhar({
-  nicho,
-  campos,
-  memoria,
-  aoFechar,
-}: Props & { aoFechar: () => void }) {
+type PropsJanela = { montar: Montar; explicacao: string; aoFechar: () => void }
+
+function JanelaMandar({ montar, explicacao, aoFechar }: PropsJanela) {
   const janela = useJanela(aoFechar)
   const [nome, setNome] = useState(nomeGuardado)
   const [copiado, setCopiado] = useState(false)
-  const resumo = resumoDaSimulacao(nicho, campos, memoria, nome)
-  const mensagem = mensagemDe(resumo, linkDaSimulacao(nicho, campos, nome))
+  const { previa, mensagem } = montar(nome)
   const podeEnviar = typeof navigator.share === 'function'
 
   useEffect(() => {
@@ -106,7 +139,7 @@ function JanelaCompartilhar({
           <h2 id="titulo-compartilhar" className="mt-4 text-2xl leading-tight font-extrabold">
             Mandar para o professor
           </h2>
-          <p className="mt-1 text-marca-clara">Vai o resumo e um link que abre a mesma conta.</p>
+          <p className="mt-1 text-marca-clara">{explicacao}</p>
         </div>
         <div className="grid gap-4 px-6 pt-4 pb-6">
           <div>
@@ -125,8 +158,7 @@ function JanelaCompartilhar({
           <div>
             <p className="mb-1 font-bold">Vai assim</p>
             <p className="rounded-xl bg-fundo p-3 text-sm leading-relaxed whitespace-pre-line text-secundario">
-              {resumo.replaceAll('*', '')}
-              {'\n\n'}+ link para abrir a conta
+              {previa}
             </p>
           </div>
           <div className={`grid gap-3 ${podeEnviar ? 'grid-cols-2' : ''}`}>

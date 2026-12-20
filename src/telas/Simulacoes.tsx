@@ -3,12 +3,14 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { Atalho, Aviso, Botao, classesBotao, Confirmar, Titulo, Vazio } from '../componentes/base'
 import { BarraPreco } from '../componentes/BarraPreco'
 import { EtiquetaMini } from '../componentes/Etiqueta'
+import { CopiaDeSeguranca } from '../componentes/CopiaDeSeguranca'
 import { Icone } from '../componentes/Icone'
 import { nomeDe } from '../componentes/LinhaSimulacao'
 import { partesDe } from '../componentes/partesDoPreco'
+import { Recebidas } from '../componentes/Recebidas'
 import { porcento, reais } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
-import { apagar, apagarTudo, listar, type Simulacao } from '../lib/simulacoes'
+import { apagar, apagarTudo, apagarVarias, listar, type Simulacao } from '../lib/simulacoes'
 import { apagarProgresso } from '../lib/treino'
 import { precoDosCampos } from '../simulacao/interpretar'
 import { IDS_NICHOS, type Nicho, NICHOS } from '../simulacao/nichos'
@@ -23,27 +25,38 @@ const quando = new Intl.DateTimeFormat('pt-BR', {
 export function Simulacoes() {
   const [lista, setLista] = useState<Simulacao[] | null>(null)
   const [falhou, setFalhou] = useState(false)
-  const [confirmar, setConfirmar] = useState<Simulacao | 'tudo' | null>(null)
+  const [confirmar, setConfirmar] = useState<Simulacao | 'tudo' | 'recebidas' | null>(null)
   const [filtro, setFiltro] = useState<Nicho | null>(null)
 
   useEffect(() => {
     listar().then(setLista, () => setFalhou(true))
   }, [])
 
-  const remover = async (alvo: Simulacao | 'tudo') => {
+  const recarregar = () => listar().then(setLista, () => setFalhou(true))
+
+  const remover = async (alvo: Simulacao | 'tudo' | 'recebidas') => {
     try {
-      if (alvo === 'tudo') apagarProgresso()
-      await (alvo === 'tudo' ? apagarTudo() : apagar(alvo.id))
+      if (alvo === 'tudo') {
+        apagarProgresso()
+        await apagarTudo()
+      } else if (alvo === 'recebidas') {
+        await apagarVarias(recebidas.map((r) => r.id))
+      } else {
+        await apagar(alvo.id)
+      }
       setLista(await listar())
     } catch {
       setFalhou(true)
     }
   }
 
-  const areas = IDS_NICHOS.filter((n) => lista?.some((s) => s.nicho === n))
+  // as que chegaram por link ficam na caixa do professor, fora dos cartões
+  const recebidas = lista?.filter((s) => s.autor) ?? []
+  const minhas = lista?.filter((s) => !s.autor) ?? []
+  const areas = IDS_NICHOS.filter((n) => minhas.some((s) => s.nicho === n))
   // a área filtrada pode ficar vazia depois de apagar
   const ativo = filtro && areas.includes(filtro) ? filtro : null
-  const visiveis = lista?.filter((s) => !ativo || s.nicho === ativo) ?? []
+  const visiveis = minhas.filter((s) => !ativo || s.nicho === ativo)
 
   return (
     <>
@@ -69,11 +82,13 @@ export function Simulacoes() {
         </div>
       )}
       {lista?.length === 0 && (
-        <Vazio icone="simulacoes" texto="Nenhuma simulação salva neste aparelho.">
-          <a href={enderecos.inicio} className={classesBotao()}>
-            Nova simulação
-          </a>
-        </Vazio>
+        <>
+          <Vazio icone="simulacoes" texto="Nenhuma simulação salva neste aparelho.">
+            <a href={enderecos.inicio} className={classesBotao()}>
+              Nova simulação
+            </a>
+          </Vazio>
+        </>
       )}
       {lista && lista.length > 0 && (
         <>
@@ -85,14 +100,14 @@ export function Simulacoes() {
               className="mt-5 flex gap-2 pt-2 pb-2 sm:flex-wrap sm:pt-1"
             >
               <Filtro ativo={!ativo} todas aoEscolher={() => setFiltro(null)}>
-                Todas <Contagem>{lista.length}</Contagem>
+                Todas <Contagem>{minhas.length}</Contagem>
               </Filtro>
               {areas.map((n) => (
                 <Filtro key={n} nicho={n} ativo={ativo === n} aoEscolher={() => setFiltro(n)}>
                   <Icone nome={n} className="size-5" />
                   {/* o nome some da tela no celular, mas o leitor de tela continua lendo */}
                   <span className="max-sm:sr-only">{NICHOS[n].nome}</span>
-                  <Contagem>{lista.filter((s) => s.nicho === n).length}</Contagem>
+                  <Contagem>{minhas.filter((s) => s.nicho === n).length}</Contagem>
                 </Filtro>
               ))}
             </div>
@@ -104,9 +119,27 @@ export function Simulacoes() {
               </li>
             ))}
           </ul>
-          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-2 border-dashed border-borda p-4">
+          {recebidas.length > 0 && (
+            <Recebidas
+              recebidas={recebidas}
+              aoApagar={(r) => setConfirmar(r)}
+              aoApagarTodas={() => setConfirmar('recebidas')}
+            />
+          )}
+        </>
+      )}
+      {/* num lugar só, com ou sem simulações: o recado de "trazidas" não some
+          quando a primeira chega e a tela troca de vazia para a lista */}
+      {lista && (
+        <div className="mt-8">
+          <CopiaDeSeguranca aoTrazer={() => void recarregar()} />
+        </div>
+      )}
+      {lista && lista.length > 0 && (
+        <>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-2 border-dashed border-borda p-4">
             <p className="min-w-56 flex-1">
-              <strong>Computador da escola?</strong> Apague tudo antes de sair.
+              <strong>Computador da escola?</strong> Baixe a cópia e apague tudo antes de sair.
             </p>
             <Botao
               estilo="perigoSuave"
@@ -121,14 +154,22 @@ export function Simulacoes() {
       )}
       {confirmar && (
         <Confirmar
-          titulo={confirmar === 'tudo' ? 'Limpar este aparelho?' : `Apagar “${nomeDe(confirmar)}”?`}
+          titulo={
+            confirmar === 'tudo'
+              ? 'Limpar este aparelho?'
+              : confirmar === 'recebidas'
+                ? 'Apagar as recebidas?'
+                : `Apagar “${nomeDe(confirmar)}”?`
+          }
           acao={confirmar === 'tudo' ? 'Apagar tudo' : 'Apagar'}
           aoConfirmar={() => void remover(confirmar)}
           aoFechar={() => setConfirmar(null)}
         >
           {confirmar === 'tudo'
             ? 'As simulações e o progresso do Treinar salvos aqui serão apagados. Não dá para desfazer.'
-            : 'Não dá para desfazer.'}
+            : confirmar === 'recebidas'
+              ? `As ${recebidas.length} simulações que chegaram da turma serão apagadas. As suas ficam. Não dá para desfazer.`
+              : 'Não dá para desfazer.'}
         </Confirmar>
       )}
     </>

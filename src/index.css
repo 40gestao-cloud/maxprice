@@ -249,3 +249,31 @@
     outline: none;
   }
 }
+
+/* Folha impressa: A4, sem menus nem sombras, com as cores das barras */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: white;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .cartao,
+  .recibo-base {
+    box-shadow: none;
+    filter: none;
+    border: 1px solid var(--color-linha);
+  }
+  .relevo {
+    box-shadow: none;
+  }
+  section,
+  table,
+  tr {
+    break-inside: avoid;
+  }
+}

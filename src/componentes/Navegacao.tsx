@@ -40,8 +40,12 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
   const noInicio = inicio!.telas.includes(tela)
   return (
     // a base escura embaixo é a mesma dos painéis: o topo parece uma peça só
-    <header className="border-b-4 border-marca-escura bg-marca text-white">
-      <div className="relative mx-auto flex max-w-6xl items-center justify-center gap-3 px-4 py-3 sm:justify-start">
+    <header className="border-b-4 border-marca-escura bg-marca text-white print:hidden">
+      {/* um menu só, do Início ao trilho: o leitor de tela acha tudo no mesmo lugar */}
+      <nav
+        aria-label="Principal"
+        className="relative mx-auto flex max-w-6xl items-center justify-center gap-3 px-4 py-3 sm:justify-start"
+      >
         {/* Início: uma tecla com relevo, só o desenho da casa, antes da logo.
             No celular ele está na barra de baixo. */}
         <a
@@ -72,10 +76,7 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
           </span>
         </a>
         {/* os destinos num trilho, como uma chave de duas posições */}
-        <nav
-          aria-label="Principal"
-          className="ml-auto hidden gap-1 rounded-2xl bg-marca-escura p-1 sm:flex"
-        >
+        <div className="ml-auto hidden gap-1 rounded-2xl bg-marca-escura p-1 sm:flex">
           {outros.map((d) => {
             const atual = d.telas.includes(tela)
             return (
@@ -96,12 +97,12 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
               </a>
             )
           })}
-        </nav>
+        </div>
         {/* no celular a logo fica no meio, e o QR code no canto */}
         <div className="absolute right-3 sm:static">
           <QrDoApp />
         </div>
-      </div>
+      </nav>
     </header>
   )
 }
@@ -110,10 +111,10 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
 export function BarraInferior({ tela }: { tela: Rota['tela'] }) {
   return (
     <nav
-      aria-label="Principal"
+      aria-label="Principal, no celular"
       // a mesma peça do topo, virada para baixo: cor da marca, borda escura e a
       // tela atual numa aba branca com base sólida
-      className="barra-inferior fixed inset-x-0 bottom-0 z-10 border-t-4 border-marca-escura bg-marca pb-[env(safe-area-inset-bottom)] text-white sm:hidden"
+      className="barra-inferior fixed inset-x-0 print:hidden bottom-0 z-10 border-t-4 border-marca-escura bg-marca pb-[env(safe-area-inset-bottom)] text-white sm:hidden"
     >
       <ul className="grid grid-cols-3 gap-2 px-3 pt-2 pb-2.5">
         {DESTINOS.map((d) => {
