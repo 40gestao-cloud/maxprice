@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 
 import { CASOS, casosDoNicho } from '../casos/casos'
 import { Botao, Painel, SubTitulo, Titulo } from '../componentes/base'
@@ -56,12 +56,9 @@ export function Inicio() {
           <Painel>
             <div className="flex items-center justify-between gap-3">
               <SubTitulo>Continuar</SubTitulo>
-              <a
-                href={enderecos.simulacoes}
-                className="-mr-3 rounded-full px-3 py-1.5 font-bold text-marca hover:bg-marca-clara"
-              >
+              <VerMais href={enderecos.simulacoes} fundo="branco">
                 Ver todas
-              </a>
+              </VerMais>
             </div>
             <ul className="mt-2 grid divide-y divide-linha">
               {recentes.map((s) => (
@@ -73,12 +70,9 @@ export function Inicio() {
         <section className="rounded-2xl bg-marca-clara p-4 shadow-[0_3px_0_var(--color-marca-suave)] sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <SubTitulo>Treinar com casos prontos</SubTitulo>
-            <a
-              href={enderecos.casos}
-              className="-mr-3 rounded-full px-3 py-1.5 font-bold whitespace-nowrap text-marca hover:bg-white"
-            >
+            <VerMais href={enderecos.casos} fundo="claro">
               Ver os {CASOS.length}
-            </a>
+            </VerMais>
           </div>
           <p className="mt-1">Você faz a conta e o app mostra onde errou.</p>
           <ul
@@ -112,6 +106,35 @@ export function Inicio() {
 
       <Instalar />
     </>
+  )
+}
+
+/**
+ * Atalho no canto de um painel: um chip com seta, menor que os botões de ação.
+ * Tem o contraste do painel onde está: azul-claro no branco, branco no azul-claro.
+ */
+function VerMais({
+  href,
+  fundo,
+  children,
+}: {
+  href: string
+  fundo: 'branco' | 'claro'
+  children: ReactNode
+}) {
+  return (
+    <a
+      href={href}
+      className={`group inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full py-1.5 pr-3 pl-4 text-sm font-extrabold whitespace-nowrap text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave),0_3px_0_var(--color-marca-media)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 motion-reduce:transition-none ${
+        fundo === 'branco' ? 'bg-marca-clara' : 'bg-white'
+      }`}
+    >
+      {children}
+      <Icone
+        nome="seta"
+        className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+      />
+    </a>
   )
 }
 
