@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
 
 import { Aviso, Botao, classesBotao, Confirmar, Painel, Titulo } from '../componentes/base'
-import { formarPreco } from '../core'
 import { reais } from '../lib/numeros'
-import { enderecos, NOVA } from '../lib/rota'
+import { enderecos } from '../lib/rota'
 import { apagar, apagarTudo, listar, type Simulacao } from '../lib/simulacoes'
-import { entradaDosCampos } from '../simulacao/interpretar'
+import { precoDosCampos } from '../simulacao/interpretar'
+import { NICHOS } from '../simulacao/nichos'
 
 const data = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
 function precoDe(s: Simulacao): string | null {
-  const entrada = entradaDosCampos(s.campos)
-  const r = entrada.ok ? formarPreco(entrada.valor) : entrada
+  const r = precoDosCampos(s.nicho, s.campos)
   return r.ok ? reais(r.valor.memoria.precoAoCliente) : null
 }
 
@@ -44,7 +43,7 @@ export function Simulacoes() {
       {lista?.length === 0 && (
         <Painel className="mt-4">
           <p className="mb-4">Nenhuma simulação salva neste aparelho.</p>
-          <a href={enderecos.dados(NOVA)} className={classesBotao()}>
+          <a href={enderecos.inicio} className={classesBotao()}>
             Nova simulação
           </a>
         </Painel>
@@ -54,7 +53,7 @@ export function Simulacoes() {
           <ul className="mt-4 grid gap-3">
             {lista.map((s) => {
               const preco = precoDe(s)
-              const nome = s.campos.produto.trim() || 'Produto sem nome'
+              const nome = s.campos.produto.trim() || 'Sem nome'
               return (
                 <li
                   key={s.id}
@@ -67,7 +66,9 @@ export function Simulacoes() {
                     >
                       {nome}
                     </a>
-                    <p className="text-sm text-secundario">{data.format(s.atualizadaEm)}</p>
+                    <p className="text-sm text-secundario">
+                      {NICHOS[s.nicho].nome}, {data.format(s.atualizadaEm)}
+                    </p>
                   </div>
                   <div className="ml-auto flex items-center gap-4">
                     <span className="font-extrabold">{preco ?? 'Incompleta'}</span>

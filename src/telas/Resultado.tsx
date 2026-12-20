@@ -16,12 +16,15 @@ import {
   UM,
 } from '../core'
 import { decimalBR, enxuto, lerBR, porcento, reais } from '../lib/numeros'
-import { enderecos, NOVA } from '../lib/rota'
+import { enderecos } from '../lib/rota'
 import type { Campos } from '../simulacao/campos'
-import { entradaDosCampos } from '../simulacao/interpretar'
+import { custosFixosDoMes, entradaDosCampos } from '../simulacao/interpretar'
+import type { Nicho } from '../simulacao/nichos'
 
-export function Resultado({ id, campos }: { id: string; campos: Campos }) {
-  const entrada = entradaDosCampos(campos)
+type Props = { id: string; nicho: Nicho; campos: Campos }
+
+export function Resultado({ id, nicho, campos }: Props) {
+  const entrada = entradaDosCampos(nicho, campos)
   const r = entrada.ok ? formarPreco(entrada.valor) : entrada
   if (!entrada.ok || !r.ok) {
     return (
@@ -54,7 +57,11 @@ export function Resultado({ id, campos }: { id: string; campos: Campos }) {
               {a.mensagem}
             </Aviso>
           ))}
-          <Equilibrio campos={campos} memoria={m} />
+          <Equilibrio
+            custos={custosFixosDoMes(nicho, campos)}
+            informados={lerBR(campos.custos_fixos_mes)}
+            memoria={m}
+          />
         </div>
         <div className="grid gap-4">
           <TestarPreco entrada={entrada.valor} cheio={m.precoAoCliente} />
@@ -66,7 +73,7 @@ export function Resultado({ id, campos }: { id: string; campos: Campos }) {
         <a href={enderecos.dados(id)} className={classesBotao('secundario')}>
           Mudar os dados
         </a>
-        <a href={enderecos.dados(NOVA)} className={classesBotao()}>
+        <a href={enderecos.nova(nicho)} className={classesBotao()}>
           Nova simulação
         </a>
       </div>
@@ -256,9 +263,10 @@ function ErroComum({ entrada, formado: p }: { entrada: EntradaPreco; formado: Pr
   )
 }
 
-function Equilibrio({ campos, memoria }: { campos: Campos; memoria: Memoria }) {
-  const custos = campos.metodo_fixo === 'mes' ? lerBR(campos.custos_fixos_mes) : null
-  if (!custos || Number(custos) === 0) return null
+type PropsEquilibrio = { custos: Decimal | null; informados: string | null; memoria: Memoria }
+
+function Equilibrio({ custos, informados, memoria }: PropsEquilibrio) {
+  if (!custos || custos.isZero()) return null
   const pe = pontoDeEquilibrio(custos, memoria)
   return (
     <Painel>
@@ -269,7 +277,9 @@ function Equilibrio({ campos, memoria }: { campos: Campos; memoria: Memoria }) {
       </p>
       {pe.ok ? (
         <p className="mt-2">
-          Vendendo só este produto, a loja empata com{' '}
+          Com {reais(custos)} de custos fixos no mês
+          {custos.equals(informados ?? 0) ? '' : ', já com os salários'}, o negócio empata vendendo
+          só isto com{' '}
           <strong>
             {decimalBR(pe.valor.unidades, 0)} {pe.valor.unidades.equals(1) ? 'venda' : 'vendas'}
           </strong>{' '}

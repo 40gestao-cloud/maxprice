@@ -1,24 +1,73 @@
-// Gera os ícones do app a partir do símbolo: node design/logo/gerar-icones.mjs
-import { readFileSync } from 'node:fs'
+// Gera todos os ícones a partir da logo oficial: node design/logo/gerar-icones.mjs
 import sharp from 'sharp'
 
-const svg = readFileSync('design/logo/simbolo.svg', 'utf8')
-const desenho = svg.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')
-// `lado` maior = mais respiro em volta (a versão maskable é cortada em círculo)
-const icone = (lado, raio = 0) => {
-  const x = 256 - lado / 2
-  const y = 196 - lado / 2
-  return Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="${x} ${y} ${lado} ${lado}"><rect x="${x}" y="${y}" width="${lado}" height="${lado}" rx="${raio}" fill="#005b70"/>${desenho}</svg>`,
-  )
+const LOGO = 'design/logo/original.webp'
+const FUNDO = [1, 74, 91] // #014a5b, medido na imagem
+
+const { data, info } = await sharp(LOGO).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+const { width, height } = info
+
+// Tira o fundo. Nele o vermelho é quase zero; no branco e no amarelo é alto.
+// Então o vermelho diz quanto cada ponto da borda é desenho e quanto é fundo.
+const semFundo = Buffer.alloc(width * height * 4)
+let [x0, y0, x1, y1] = [width, height, 0, 0]
+for (let i = 0; i < width * height; i++) {
+  const alfa = Math.min(1, Math.max(0, (data[i * 3] - 12) / 200))
+  for (let c = 0; c < 3; c++) {
+    const puro = alfa ? (data[i * 3 + c] - FUNDO[c] * (1 - alfa)) / alfa : 0
+    semFundo[i * 4 + c] = Math.min(255, Math.max(0, Math.round(puro)))
+  }
+  semFundo[i * 4 + 3] = Math.round(alfa * 255)
+  if (alfa > 0.5) {
+    const [x, y] = [i % width, Math.floor(i / width)]
+    x0 = Math.min(x0, x)
+    x1 = Math.max(x1, x)
+    y0 = Math.min(y0, y)
+    y1 = Math.max(y1, y)
+  }
 }
-const salvar = (origem, px, arquivo) =>
-  sharp(origem).resize(px, px).png().toFile(`public/${arquivo}`)
+const transparente = () => sharp(semFundo, { raw: { width, height, channels: 4 } })
+const [r, g, b] = FUNDO
+
+/** Coloca um recorte no centro de um quadrado; `ocupa` é a parte do lado usada. */
+async function quadro(recorte, px, ocupa, arquivo, comFundo = true) {
+  const lado = Math.round(px * ocupa)
+  const desenho = await transparente()
+    .extract(recorte)
+    .resize(lado, lado, { fit: 'inside' })
+    .png()
+    .toBuffer()
+  await sharp({
+    create: {
+      width: px,
+      height: px,
+      channels: 4,
+      background: { r, g, b, alpha: comFundo ? 1 : 0 },
+    },
+  })
+    .composite([{ input: desenho }])
+    .png({ compressionLevel: 9 })
+    .toFile(arquivo)
+}
+
+const completa = { left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 }
+// o símbolo termina na faixa vazia entre o M e o nome (60% da altura da imagem)
+const simbolo = {
+  left: Math.round(width * 0.232),
+  top: Math.round(height * 0.222),
+  width: Math.round(width * 0.63),
+  height: Math.round(height * 0.36),
+}
 
 await Promise.all([
-  salvar(icone(360, 70), 192, 'icones/icone-192.png'),
-  salvar(icone(360, 70), 512, 'icones/icone-512.png'),
-  salvar(icone(450), 512, 'icones/icone-maskable-512.png'),
-  salvar(icone(400), 180, 'icones/apple-touch-icon.png'),
-  salvar(icone(320, 60), 64, 'favicon.png'),
+  quadro(completa, 192, 0.84, 'public/icones/icone-192.png'),
+  quadro(completa, 512, 0.84, 'public/icones/icone-512.png'),
+  quadro(completa, 180, 0.84, 'public/icones/apple-touch-icon.png'),
+  // o Android corta em círculo: a logo inteira precisa caber em 80% do lado
+  quadro(completa, 512, 0.64, 'public/icones/icone-maskable-512.png'),
+  quadro(simbolo, 64, 0.88, 'public/favicon.png'),
+  transparente().extract(simbolo).resize({ height: 144 }).png().toFile('public/simbolo.png'),
+  // para o portal
+  sharp(LOGO).resize(512, 512).png().toFile('design/logo/icon-maxprice.png'),
+  sharp(LOGO).resize(512, 512).webp({ quality: 90 }).toFile('design/logo/icon-maxprice.webp'),
 ])

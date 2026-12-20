@@ -2,14 +2,15 @@
 // Sem login, o dono é "visitante"; o login do portal entra na Fase 4.
 import { clear, createStore, del, entries, get, set } from 'idb-keyval'
 
-import { CAMPOS_INICIAIS, type Campos } from '../simulacao/campos'
+import { type Campos, camposIniciais } from '../simulacao/campos'
+import type { Nicho } from '../simulacao/nichos'
 
 export const VISITANTE = 'visitante'
 
 export type Simulacao = {
   id: string
   dono: string
-  nicho: 'comercio_varejo'
+  nicho: Nicho
   campos: Campos
   criadaEm: number
   atualizadaEm: number
@@ -20,13 +21,13 @@ const guarda = createStore('maxprice', 'simulacoes')
 /** A que acabou de ser aberta: só vai para o aparelho quando a pessoa digita. */
 let recemCriada: Simulacao | null = null
 
-export function novaSimulacao(): Simulacao {
+export function novaSimulacao(nicho: Nicho, campos = camposIniciais(nicho)): Simulacao {
   const agora = Date.now()
   recemCriada = {
     id: crypto.randomUUID(),
     dono: VISITANTE,
-    nicho: 'comercio_varejo',
-    campos: { ...CAMPOS_INICIAIS },
+    nicho,
+    campos,
     criadaEm: agora,
     atualizadaEm: agora,
   }
@@ -36,7 +37,7 @@ export function novaSimulacao(): Simulacao {
 /** Campo criado numa versão nova do app entra com o valor inicial. */
 const completar = (s: Simulacao): Simulacao => ({
   ...s,
-  campos: { ...CAMPOS_INICIAIS, ...s.campos },
+  campos: { ...camposIniciais(s.nicho), ...s.campos },
 })
 
 export const salvar = (s: Simulacao) => set(s.id, s, guarda)

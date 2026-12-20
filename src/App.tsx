@@ -4,7 +4,8 @@ import { Botao, Cabecalho } from './componentes/base'
 import { lerRota, useHash } from './lib/rota'
 import { Inicio } from './telas/Inicio'
 import { Simulacoes } from './telas/Simulacoes'
-import { Simulador } from './telas/Simulador'
+import { Nova, Simulador } from './telas/Simulador'
+import { Casos, Treino } from './telas/Treino'
 
 export function App() {
   const rota = lerRota(useHash())
@@ -15,6 +16,9 @@ export function App() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         {rota.tela === 'inicio' && <Inicio />}
         {rota.tela === 'simulacoes' && <Simulacoes />}
+        {rota.tela === 'casos' && <Casos />}
+        {rota.tela === 'treino' && <Treino key={rota.id} id={rota.id} />}
+        {rota.tela === 'nova' && <Nova nicho={rota.nicho} caso={rota.caso} />}
         {(rota.tela === 'dados' || rota.tela === 'resultado') && (
           <Simulador key={rota.id} id={rota.id} etapa={rota.tela === 'dados' ? rota.etapa : null} />
         )}

@@ -3,7 +3,7 @@
 App educacional da família PortalMax para aprender a formar o preço de produtos e serviços.
 O plano completo está em [PLANO_DE_IMPLEMENTACAO.md](PLANO_DE_IMPLEMENTACAO.md).
 
-**Situação:** Fase 2 (simulador de comércio, instalável e offline). Falta publicar na Vercel.
+**Situação:** Fase 3 (simulador dos quatro nichos e treino guiado, instalável e offline). Falta publicar na Vercel.
 
 | Comando | O que faz |
 | --- | --- |
@@ -16,9 +16,10 @@ O plano completo está em [PLANO_DE_IMPLEMENTACAO.md](PLANO_DE_IMPLEMENTACAO.md)
 
 - `src/core`: motor de cálculo
 - `src/simulacao`: campos do formulário e ligação com o motor
+- `src/casos`: casos prontos e diagnóstico dos erros do treino
 - `src/telas` e `src/componentes`: interface
 - `src/lib`: rotas, simulações salvas, números em português e instalação
-- `design/logo`: símbolo e gerador dos ícones
+- `design/logo`: logo oficial e gerador dos ícones
 
 O motor fica em `src/core`, sem React nem banco. Percentuais são frações (0,15 = 15%).
 Os valores de `src/core/gabarito.test.ts` são calculados fora do motor.

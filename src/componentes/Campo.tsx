@@ -40,41 +40,73 @@ export function Campo({ def, valor, erro, aoMudar }: Props) {
     )
   }
 
-  const opcional = def.tipo === 'texto' || !def.obrigatorio
-  const descricao = [def.ajuda && `${def.id}-ajuda`, erro && `${def.id}-erro`]
-    .filter(Boolean)
-    .join(' ')
   return (
     <div className={def.tipo === 'texto' ? 'sm:col-span-2' : ''}>
-      <label htmlFor={def.id} className="mb-1 block font-bold">
-        {def.rotulo}
-        {opcional && <span className="font-medium text-secundario"> (opcional)</span>}
+      <Entrada
+        id={def.id}
+        rotulo={def.rotulo}
+        valor={valor}
+        erro={erro}
+        aoMudar={aoMudar}
+        ajuda={def.ajuda}
+        texto={def.tipo === 'texto'}
+        opcional={def.tipo === 'texto' || !def.obrigatorio}
+        antes={def.tipo === 'reais' ? 'R$' : undefined}
+        depois={
+          def.tipo === 'percentual' ? '%' : def.tipo === 'quantidade' ? def.unidade : undefined
+        }
+      />
+    </div>
+  )
+}
+
+type PropsEntrada = {
+  id: string
+  rotulo: string
+  valor: string
+  aoMudar: (v: string) => void
+  erro?: string
+  ajuda?: string
+  antes?: string
+  depois?: string
+  opcional?: boolean
+  /** texto livre; sem isto, abre o teclado numérico */
+  texto?: boolean
+}
+
+export function Entrada({ id, rotulo, valor, aoMudar, erro, ajuda, ...p }: PropsEntrada) {
+  const descricao = [ajuda && `${id}-ajuda`, erro && `${id}-erro`].filter(Boolean).join(' ')
+  return (
+    <>
+      <label htmlFor={id} className="mb-1 block font-bold">
+        {rotulo}
+        {p.opcional && <span className="font-medium text-secundario"> (opcional)</span>}
       </label>
       <div className={`flex border-2 bg-white ${erro ? 'border-erro' : 'border-linha'}`}>
-        {def.tipo === 'reais' && <Simbolo>R$</Simbolo>}
+        {p.antes && <Simbolo>{p.antes}</Simbolo>}
         <input
-          id={def.id}
+          id={id}
           value={valor}
           onChange={(e) => aoMudar(e.target.value)}
-          inputMode={def.tipo === 'texto' ? 'text' : 'decimal'}
+          inputMode={p.texto ? 'text' : 'decimal'}
           autoComplete="off"
-          maxLength={def.tipo === 'texto' ? 60 : 20}
+          maxLength={p.texto ? 60 : 20}
           aria-invalid={erro ? true : undefined}
           aria-describedby={descricao || undefined}
           className="min-h-11 w-full min-w-0 px-3 text-lg"
         />
-        {def.tipo === 'percentual' && <Simbolo>%</Simbolo>}
+        {p.depois && <Simbolo>{p.depois}</Simbolo>}
       </div>
-      {def.ajuda && (
-        <p id={`${def.id}-ajuda`} className="mt-1 text-sm text-secundario">
-          {def.ajuda}
+      {ajuda && (
+        <p id={`${id}-ajuda`} className="mt-1 text-sm text-secundario">
+          {ajuda}
         </p>
       )}
       {erro && (
-        <p id={`${def.id}-erro`} className="mt-1 text-sm font-bold text-erro">
+        <p id={`${id}-erro`} className="mt-1 text-sm font-bold text-erro">
           {erro}
         </p>
       )}
-    </div>
+    </>
   )
 }

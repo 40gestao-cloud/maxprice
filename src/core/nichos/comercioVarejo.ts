@@ -1,10 +1,9 @@
 // Comércio: transforma a compra de mercadoria nas parcelas do motor.
 // Nada de fórmula de preço aqui.
 import { type Numero, UM, ZERO } from '../decimal'
-import type { BasePreco, DespesaVariavel, ParcelaCusto, Rateio, Resultado } from '../tipos'
+import type { BasePreco, ParcelaCusto, Rateio, Resultado } from '../tipos'
 import { Leitor } from '../validacao'
-
-export const NICHO_COMERCIO = 'comercio_varejo'
+import { parcelaOpcional, vendaParaBase } from './comum'
 
 /** Campo opcional ausente = não se aplica. Campo vazio ('') é erro, não zero. */
 export type EntradaComercio = {
@@ -68,59 +67,16 @@ export function baseDoComercio(e: EntradaComercio): Resultado<BasePreco> {
       comportamento: 'variavel',
     })
   }
-  if (e.embalagem !== undefined) {
-    custos.push({
-      id: 'embalagem',
-      rotulo: 'Embalagem',
-      valor: e.embalagem,
-      comportamento: 'variavel',
-    })
-  }
-
-  const despesasVariaveis: DespesaVariavel[] = [
-    { id: 'imposto', rotulo: 'Imposto sobre a venda', fracao: e.imposto, base: 'preco' },
-  ]
-  if (e.taxaCartao !== undefined) {
-    despesasVariaveis.push({
-      id: 'cartao',
-      rotulo: 'Taxa do cartão',
-      fracao: e.taxaCartao,
-      base: 'total',
-    })
-  }
-  if (e.comissaoVendedor !== undefined) {
-    despesasVariaveis.push({
-      id: 'comissao',
-      rotulo: 'Comissão do vendedor',
-      fracao: e.comissaoVendedor,
-      base: 'preco',
-    })
-  }
-  if (e.marketplace) {
-    despesasVariaveis.push({
-      id: 'marketplace',
-      rotulo: 'Comissão do marketplace',
-      fracao: e.marketplace.comissao,
-      base: 'total',
-    })
-  }
+  custos.push(...parcelaOpcional('embalagem', 'Embalagem', e.embalagem))
 
   return {
     ok: true,
     valor: {
+      ...vendaParaBase(
+        { ...e, comissao: e.comissaoVendedor, canal: e.marketplace },
+        { comissao: 'Comissão do vendedor', canal: 'marketplace' },
+      ),
       custos,
-      taxasFixas: e.marketplace
-        ? [
-            {
-              id: 'marketplace_fixa',
-              rotulo: 'Taxa fixa do marketplace',
-              valor: e.marketplace.taxaFixa,
-            },
-          ]
-        : [],
-      despesasVariaveis,
-      rateio: e.rateio,
-      impostoPorFora: e.impostoPorFora,
     },
   }
 }

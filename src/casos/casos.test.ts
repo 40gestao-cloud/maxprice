@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  custosFixosDoMes,
+  parcialDe,
+  precoDosCampos,
+  primeiraEtapaComErro,
+} from '../simulacao/interpretar'
+import { IDS_NICHOS } from '../simulacao/nichos'
+import { CASOS, casoPorId, casosDoNicho } from './casos'
+import { avaliar, type IdPasso, passosDoCaso } from './diagnostico'
+
+// Calculados FORA do motor, com frações exatas: [custo, percentuais, preço].
+const GABARITO: Record<string, [string, string, string]> = {
+  cafe: ['14.00', '48', '26.92'],
+  vestido: ['81.13', '58', '193.15'],
+  fone: ['75.00', '48', '144.23'],
+  batata: ['4.28', '45', '7.77'],
+  bolo: ['3.24', '47', '6.12'],
+  executivo: ['12.46', '56', '28.32'],
+  corte: ['23.00', '30', '32.86'],
+  coloracao: ['123.35', '38', '198.95'],
+  manicure: ['23.20', '40', '38.67'],
+  computador: ['115.00', '29', '161.97'],
+  consultoria: ['1010.00', '35', '1553.85'],
+  treinamento: ['660.00', '40', '1100.00'],
+}
+const caso = (id: string) => casoPorId(id)!
+const passo = (id: string, p: IdPasso) =>
+  passosDoCaso(caso(id).nicho, caso(id).campos).find((x) => x.id === p)!
+const codigo = (id: string, p: IdPasso, resposta: string) => {
+  const a = avaliar(passo(id, p), resposta)
+  return a.certo ? 'certo' : a.codigo
+}
+
+describe('casos prontos', () => {
+  it('pelo menos três por nicho, sem id repetido', () => {
+    for (const n of IDS_NICHOS) expect(casosDoNicho(n).length).toBeGreaterThanOrEqual(3)
+    expect(new Set(CASOS.map((c) => c.id)).size).toBe(CASOS.length)
+  })
+  it.each(CASOS)('$id bate com o gabarito', ({ id, nicho, campos }) => {
+    expect(primeiraEtapaComErro(nicho, campos)).toBe(-1)
+    const passos = passosDoCaso(nicho, campos)
+    const [custo, percentuais, preco] = GABARITO[id]!
+    expect(passos[0]!.certo.toFixed(2)).toBe(custo)
+    expect(passos[1]!.certo.toString()).toBe(percentuais)
+    expect(passos[3]!.certo.toFixed(2)).toBe(preco)
+    const r = precoDosCampos(nicho, campos)
+    expect(r.ok && r.valor.avisos).toEqual([])
+    // o quadro "Até aqui" mostra o mesmo custo do resultado
+    const parcial = parcialDe(nicho, campos)
+    expect(parcial.custo!.toFixed(2)).toBe(custo)
+    expect(parcial.percentuais.times(100).toString()).toBe(percentuais)
+  })
+})
+
+describe('os quatro erros do plano', () => {
+  it('percentual sobre o custo: 115 × 1,29', () =>
+    expect(codigo('computador', 'preco', '148,35')).toBe('percentual_sobre_o_custo'))
+  it('estrutura esquecida: 15 + 60', () =>
+    expect(codigo('computador', 'custo', '75')).toBe('estrutura_esquecida'))
+  it('margem confundida com markup: 20% de 115', () => {
+    expect(codigo('computador', 'lucro', '23')).toBe('margem_como_markup')
+    expect(codigo('computador', 'preco', '138')).toBe('margem_como_markup')
+  })
+  it('perda somada em vez do fator de correção', () => {
+    // batata: 6 × 1,2 = 7,20 → (7,20 + 0,80 + 0,40 + 6,00) ÷ 4 + 0,60
+    expect(codigo('batata', 'custo', '4,20')).toBe('perda_somada')
+    // vestido: 75 × 1,04 + 3
+    expect(codigo('vestido', 'custo', '81,00')).toBe('perda_somada')
+  })
+})
+
+describe('outros enganos', () => {
+  it.each([
+    ['cafe', 'custo', '92', 'frete_inteiro'],
+    ['cafe', 'custo', '12', 'frete_esquecido'],
+    ['fone', 'custo', '69', 'taxa_fixa_esquecida'],
+    ['batata', 'custo', '15,30', 'rendimento_esquecido'],
+    ['coloracao', 'custo', '108,35', 'aproveitamento_esquecido'],
+    ['cafe', 'percentuais', '33', 'lucro_esquecido'],
+    ['cafe', 'percentuais', '23', 'custo_fixo_esquecido'],
+    ['cafe', 'divisor', '0,48', 'percentual_no_lugar_do_divisor'],
+    ['cafe', 'divisor', '52', 'divisor_em_percentual'],
+    ['cafe', 'lucro', '12,92', 'despesas_esquecidas'],
+  ] as const)('%s, %s: %s → %s', (id, p, resposta, esperado) =>
+    expect(codigo(id, p, resposta)).toBe(esperado),
+  )
+  it('diz se é mais ou menos quando não conhece o engano', () => {
+    expect(avaliar(passo('cafe', 'preco'), '5')).toMatchObject({
+      mensagem: 'Ainda não. O valor certo é maior.',
+    })
+    expect(avaliar(passo('cafe', 'preco'), '500')).toMatchObject({
+      mensagem: 'Ainda não. O valor certo é menor.',
+    })
+    expect(avaliar(passo('cafe', 'preco'), 'abc')).toMatchObject({ certo: false, codigo: null })
+  })
+})
+
+describe('em todos os casos', () => {
+  it.each(CASOS)('$id: aceita o certo e nunca um engano conhecido', ({ nicho, campos }) => {
+    for (const p of passosDoCaso(nicho, campos)) {
+      expect(avaliar(p, p.certo.toString().replace('.', ','))).toEqual({ certo: true })
+      // engano que dá o mesmo valor da resposta certa não pode estar no caso
+      const aceitos = p.erros.filter((e) => avaliar(p, e.valor.toFixed(4).replace('.', ',')).certo)
+      expect(aceitos.map((e) => `${p.id}: ${e.codigo}`)).toEqual([])
+    }
+  })
+  it.each(CASOS)('$id: arredondar o custo no caminho ainda é certo', ({ nicho, campos }) => {
+    const [custo, , divisor, preco] = passosDoCaso(nicho, campos)
+    const doAluno = custo!.certo.dividedBy(divisor!.certo).toFixed(2).replace('.', ',')
+    expect(avaliar(preco!, doAluno)).toEqual({ certo: true })
+  })
+})
+
+describe('custos fixos do mês para o equilíbrio', () => {
+  it('inclui a folha quando a mão de obra é salário', () => {
+    const { nicho, campos } = caso('consultoria')
+    // 6.000 + 45 × 120 h
+    expect(custosFixosDoMes(nicho, campos)!.toString()).toBe('11400')
+    expect(custosFixosDoMes(nicho, { ...campos, mao_tipo: 'variavel' })!.toString()).toBe('6000')
+  })
+  it('não inventa número quando falta dado', () => {
+    const batata = caso('batata')
+    expect(custosFixosDoMes(batata.nicho, batata.campos)).toBeNull()
+    const doMes = { ...batata.campos, metodo_fixo: 'mes', custos_fixos_mes: '5.000' }
+    expect(custosFixosDoMes(batata.nicho, doMes)).toBeNull()
+    expect(custosFixosDoMes('comercio_varejo', caso('cafe').campos)!.toString()).toBe('45000')
+  })
+})

@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
-const MARCA = '#005b70'
+const MARCA = '#014a5b'
 
 export default defineConfig({
   plugins: [

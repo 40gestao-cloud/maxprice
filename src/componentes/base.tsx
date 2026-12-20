@@ -23,15 +23,18 @@ export function Cabecalho() {
   return (
     <header className="bg-marca text-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <a href={enderecos.inicio} className="flex items-center gap-2 text-2xl font-extrabold">
-          <img src="/simbolo.svg" alt="" className="size-9" />
+        <a
+          href={enderecos.inicio}
+          className="flex items-center gap-2 text-xl font-extrabold sm:text-2xl"
+        >
+          <img src="/simbolo.png" alt="" width="62" height="36" className="h-7 w-auto sm:h-9" />
           <span className="tracking-tight">
             Max<span className="text-lucro">Price</span>
           </span>
         </a>
         <a
           href={enderecos.simulacoes}
-          className="py-2 text-right font-semibold underline underline-offset-4"
+          className="py-2 font-semibold whitespace-nowrap underline underline-offset-4"
         >
           Minhas simulações
         </a>

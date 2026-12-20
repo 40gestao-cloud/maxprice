@@ -2,11 +2,28 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { Aviso, classesBotao, Titulo } from '../componentes/base'
-import { enderecos, NOVA, trocarPor } from '../lib/rota'
+import { casoPorId } from '../casos/casos'
+import { enderecos, trocarPor } from '../lib/rota'
 import { abrir, novaSimulacao, salvar, type Simulacao } from '../lib/simulacoes'
 import type { Campos } from '../simulacao/campos'
+import type { Nicho } from '../simulacao/nichos'
 import { Dados } from './Dados'
 import { Resultado } from './Resultado'
+
+/** Cria a simulação e troca de endereço: o botão voltar não cria outra. */
+export function Nova({ nicho, caso }: { nicho: Nicho; caso?: string }) {
+  const jaCriou = useRef(false)
+  useEffect(() => {
+    if (jaCriou.current) return
+    jaCriou.current = true
+    const pronto = caso === undefined ? undefined : casoPorId(caso)
+    if (pronto?.nicho !== nicho) return trocarPor(enderecos.dados(novaSimulacao(nicho).id))
+    const s = novaSimulacao(nicho, pronto.campos)
+    const abrirResultado = () => trocarPor(enderecos.resultado(s.id))
+    salvar(s).then(abrirResultado, abrirResultado)
+  }, [nicho, caso])
+  return null
+}
 
 type Props = { id: string; etapa: number | null }
 
@@ -22,9 +39,8 @@ export function Simulador({ id, etapa }: Props) {
   useEffect(() => {
     if (jaAbriu.current) return
     jaAbriu.current = true
-    const comecarNova = () => trocarPor(enderecos.dados(novaSimulacao().id))
-    if (id === NOVA) return comecarNova()
-    const naoAchou = () => (naEtapa ? comecarNova() : setSumiu(true))
+    // página recarregada antes de digitar: não há o que recuperar
+    const naoAchou = () => (naEtapa ? trocarPor(enderecos.inicio) : setSumiu(true))
     abrir(id).then((s) => (s ? setSim(s) : naoAchou()), naoAchou)
   }, [id, naEtapa])
 
@@ -33,7 +49,7 @@ export function Simulador({ id, etapa }: Props) {
       <>
         <Titulo>Simulação não encontrada</Titulo>
         <p className="my-4">Ela foi apagada ou está salva em outro aparelho.</p>
-        <a href={enderecos.dados(NOVA)} className={classesBotao()}>
+        <a href={enderecos.inicio} className={classesBotao()}>
           Nova simulação
         </a>
       </>
@@ -63,9 +79,16 @@ export function Simulador({ id, etapa }: Props) {
         </div>
       )}
       {etapa === null ? (
-        <Resultado id={id} campos={sim.campos} />
+        <Resultado id={id} nicho={sim.nicho} campos={sim.campos} />
       ) : (
-        <Dados key={etapa} id={id} etapa={etapa} campos={sim.campos} aoMudar={mudar} />
+        <Dados
+          key={etapa}
+          id={id}
+          nicho={sim.nicho}
+          etapa={etapa}
+          campos={sim.campos}
+          aoMudar={mudar}
+        />
       )}
     </>
   )

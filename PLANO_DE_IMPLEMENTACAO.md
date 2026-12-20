@@ -201,7 +201,7 @@ O G8 repete um teste do MaxChef, então os dois apps precisam dar o mesmo result
 | Minhas atividades | Aluno | 4 |
 | Telão | Docente | 4 |
 
-**Logo e cores:** etiqueta com o M, azul-petróleo `#005b70`, branco e amarelo `#ffc71f`. O amarelo marca sempre o lucro. Arquivos em `design/logo`.
+**Logo e cores:** M com etiqueta de preço, azul-petróleo `#014a5b`, branco e amarelo `#ffcc00`. O amarelo marca sempre o lucro. Arquivos em `design/logo`.
 
 **Visual:** cores cheias, sem desfoque, telas limpas, conferidas no computador e no celular. Contraste legível, uso por teclado e nenhuma informação dada só pela cor.
 
@@ -300,9 +300,9 @@ Os testes ficam ao lado de cada arquivo do motor (`preco.test.ts`).
 **Pronto quando:** um aluno forma um preço do zero, offline, e explica cada parcela pela memória de cálculo.
 
 ### Fase 3: Demais nichos e treino
-- [ ] Gastronomia, beleza e serviços
-- [ ] Treino guiado com diagnóstico do erro
-- [ ] Pelo menos três casos prontos por nicho
+- [x] Gastronomia, beleza e serviços
+- [x] Treino guiado com diagnóstico do erro
+- [x] Pelo menos três casos prontos por nicho
 
 **Pronto quando:** G4 a G7 passam e o treino aponta corretamente os quatro erros da seção 5.1.
 

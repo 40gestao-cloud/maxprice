@@ -1,14 +1,9 @@
 import { useState } from 'react'
 
-import { Botao, Painel, Titulo } from '../componentes/base'
+import { Botao, classesBotao, Painel, Titulo } from '../componentes/base'
 import { useInstalar } from '../lib/instalar'
-import { enderecos, NOVA } from '../lib/rota'
-
-const EM_BREVE = [
-  { id: 'gastronomia_alimentacao', nome: 'Gastronomia', exemplo: 'Confeitaria, restaurante' },
-  { id: 'beleza_estetica', nome: 'Beleza', exemplo: 'Salão, barbearia, estética' },
-  { id: 'gestao_servicos', nome: 'Serviços', exemplo: 'Consultoria, manutenção' },
-]
+import { enderecos } from '../lib/rota'
+import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
 
 export function Inicio() {
   const { podeInstalar, mostrarPassosIOS, instalar } = useInstalar()
@@ -17,22 +12,24 @@ export function Inicio() {
     <>
       <Titulo>O que você vai precificar?</Titulo>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <a
-          href={enderecos.dados(NOVA)}
-          className="border-2 border-marca bg-marca p-5 text-white hover:bg-marca-escura"
-        >
-          <span className="block text-2xl font-extrabold">Comércio</span>
-          <span className="mt-1 block">Mercado, moda, tecnologia</span>
-          <span className="mt-4 block font-bold text-lucro">Começar</span>
-        </a>
-        {EM_BREVE.map((n) => (
-          <div key={n.id} className="border-2 border-linha bg-white p-5">
-            <span className="block text-2xl font-extrabold">{n.nome}</span>
-            <span className="mt-1 block">{n.exemplo}</span>
-            <span className="mt-4 block font-bold text-secundario">Em breve</span>
-          </div>
+        {IDS_NICHOS.map((n) => (
+          <a
+            key={n}
+            href={enderecos.nova(n)}
+            className="border-2 border-marca bg-marca p-5 text-white hover:bg-marca-escura"
+          >
+            <span className="block text-2xl font-extrabold">{NICHOS[n].nome}</span>
+            <span className="mt-1 block">{NICHOS[n].exemplo}</span>
+            <span className="mt-4 block font-bold text-lucro">Começar</span>
+          </a>
         ))}
       </div>
+      <Painel className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <p className="font-semibold">Quer praticar? Faça a conta e o app mostra onde errou.</p>
+        <a href={enderecos.casos} className={classesBotao()}>
+          Treinar com casos prontos
+        </a>
+      </Painel>
       {(podeInstalar || mostrarPassosIOS) && (
         <Painel className="mt-6 flex flex-wrap items-center justify-between gap-4">
           <p className="font-semibold">Instale o MaxPrice para usar sem internet.</p>

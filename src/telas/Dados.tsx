@@ -1,40 +1,60 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, Fragment, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { Aviso, Botao, Painel, Titulo } from '../componentes/base'
 import { Campo } from '../componentes/Campo'
-import { formarPreco, UM } from '../core'
+import { Itens } from '../componentes/Itens'
+import { UM } from '../core'
 import { porcento, reais } from '../lib/numeros'
 import { enderecos, irPara } from '../lib/rota'
-import { type Campos, camposDaEtapa, type Erros, ETAPAS, type IdCampo } from '../simulacao/campos'
 import {
-  entradaDosCampos,
+  type Campos,
+  camposDaEtapa,
+  type Erros,
+  type IdCampo,
+  type Item,
+} from '../simulacao/campos'
+import {
   errosDaEtapa,
   parcialDe,
+  precoDosCampos,
   primeiraEtapaComErro,
 } from '../simulacao/interpretar'
+import { type Nicho, NICHOS, temItens } from '../simulacao/nichos'
 
-type Props = { id: string; etapa: number; campos: Campos; aoMudar: (c: Campos) => void }
+type Props = {
+  id: string
+  nicho: Nicho
+  etapa: number
+  campos: Campos
+  aoMudar: (c: Campos) => void
+}
 
-export function Dados({ id, etapa, campos, aoMudar }: Props) {
+export function Dados({ id, nicho, etapa, campos, aoMudar }: Props) {
+  const etapas = NICHOS[nicho].etapas
   const [erros, setErros] = useState<Erros>({})
   const [problema, setProblema] = useState<string | null>(null)
-  const ultima = etapa === ETAPAS.length - 1
+  const ultima = etapa === etapas.length - 1
 
-  const continuar = (ev: FormEvent) => {
+  const continuar = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
-    setProblema(null)
-    const daEtapa = errosDaEtapa(etapa, campos)
-    setErros(daEtapa)
-    const primeiro = camposDaEtapa(etapa, campos).find((d) => daEtapa[d.id])
-    if (primeiro) return document.getElementById(primeiro.id)?.focus()
+    const daEtapa = errosDaEtapa(nicho, etapa, campos)
+    // desenha os erros antes de procurar o primeiro para receber o foco
+    flushSync(() => {
+      setProblema(null)
+      setErros(daEtapa)
+    })
+    if (Object.keys(daEtapa).length > 0) {
+      const alvo = '[aria-invalid=true], [data-erro]'
+      return ev.currentTarget.querySelector<HTMLElement>(alvo)?.focus()
+    }
     if (!ultima) return irPara(enderecos.dados(id, etapa + 1))
     // alguém pode ter pulado uma etapa pelo menu de cima
-    const pendente = primeiraEtapaComErro(campos)
+    const pendente = primeiraEtapaComErro(nicho, campos)
     if (pendente >= 0) {
-      return setProblema(`Falta completar a etapa ${pendente + 1}, ${ETAPAS[pendente]}.`)
+      return setProblema(`Falta completar a etapa ${pendente + 1}, ${etapas[pendente]}.`)
     }
-    const entrada = entradaDosCampos(campos)
-    const r = entrada.ok ? formarPreco(entrada.valor) : entrada
+    const r = precoDosCampos(nicho, campos)
     if (!r.ok) return setProblema(r.erros.map((e) => e.mensagem).join(' '))
     irPara(enderecos.resultado(id))
   }
@@ -44,15 +64,20 @@ export function Dados({ id, etapa, campos, aoMudar }: Props) {
     setProblema(null)
     if (erros[campo]) setErros({ ...erros, [campo]: undefined })
   }
+  const mudarItens = (itens: Item[]) => {
+    aoMudar({ ...campos, itens })
+    // as linhas podem ter mudado de lugar: os erros delas voltam no próximo "Continuar"
+    setErros(Object.fromEntries(Object.entries(erros).filter(([k]) => !k.startsWith('item'))))
+  }
 
   return (
     <>
       <Titulo>
-        {etapa + 1}. {ETAPAS[etapa]}
+        {etapa + 1}. {etapas[etapa]}
       </Titulo>
       <nav aria-label="Etapas" className="mt-4">
         <ol className="grid grid-cols-4 gap-1 sm:gap-2">
-          {ETAPAS.map((nome, i) => (
+          {etapas.map((nome, i) => (
             <li key={nome}>
               <a
                 href={enderecos.dados(id, i)}
@@ -73,14 +98,18 @@ export function Dados({ id, etapa, campos, aoMudar }: Props) {
         <Painel>
           <form onSubmit={continuar} noValidate>
             <div className="grid gap-5 sm:grid-cols-2">
-              {camposDaEtapa(etapa, campos).map((def) => (
-                <Campo
-                  key={def.id}
-                  def={def}
-                  valor={campos[def.id]}
-                  erro={erros[def.id]}
-                  aoMudar={(v) => mudar(def.id, v)}
-                />
+              {camposDaEtapa(nicho, etapa, campos).map((def) => (
+                <Fragment key={def.id}>
+                  <Campo
+                    def={def}
+                    valor={campos[def.id]}
+                    erro={erros[def.id]}
+                    aoMudar={(v) => mudar(def.id, v)}
+                  />
+                  {def.id === 'produto' && temItens(nicho) && (
+                    <Itens nicho={nicho} itens={campos.itens} erros={erros} aoMudar={mudarItens} />
+                  )}
+                </Fragment>
               ))}
             </div>
             {problema && (
@@ -102,15 +131,15 @@ export function Dados({ id, etapa, campos, aoMudar }: Props) {
             </div>
           </form>
         </Painel>
-        <AteAqui campos={campos} />
+        <AteAqui nicho={nicho} campos={campos} />
       </div>
     </>
   )
 }
 
 /** O preço se montando: o custo de um lado, as fatias do preço do outro. */
-function AteAqui({ campos }: { campos: Campos }) {
-  const { custo, percentuais } = parcialDe(campos)
+function AteAqui({ nicho, campos }: { nicho: Nicho; campos: Campos }) {
+  const { custo, percentuais } = parcialDe(nicho, campos)
   const sobra = UM.minus(percentuais)
   const estourou = sobra.lessThanOrEqualTo(0)
   const linha = 'flex items-baseline justify-between gap-3 border-b border-linha py-2'
@@ -119,7 +148,7 @@ function AteAqui({ campos }: { campos: Campos }) {
       <h2 className="text-lg font-extrabold">Até aqui</h2>
       <dl className="mt-2">
         <div className={linha}>
-          <dt>Custo por unidade</dt>
+          <dt>{NICHOS[nicho].custo}</dt>
           <dd className="font-bold whitespace-nowrap">{custo ? reais(custo) : '—'}</dd>
         </div>
         <div className={linha}>
