@@ -61,7 +61,7 @@ export function Titulo({ children, nicho }: { children: ReactNode; nicho?: Nicho
         <h1
           ref={ref}
           tabIndex={-1}
-          className="text-2xl leading-tight font-extrabold break-words sm:text-3xl"
+          className="text-2xl leading-tight font-extrabold break-words text-marca sm:text-3xl"
         >
           {children}
         </h1>
