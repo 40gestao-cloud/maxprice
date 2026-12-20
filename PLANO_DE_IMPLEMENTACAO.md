@@ -307,7 +307,7 @@ Os testes ficam ao lado de cada arquivo do motor (`preco.test.ts`).
 - [x] Telas da fase 2 no computador e no celular
 - [x] PWA instalável, testado com a internet desligada
 - [x] Simulações salvas no aparelho e limpeza ao sair
-- [ ] Publicação na Vercel
+- [x] Publicação na Vercel: https://maxpriceoficial.vercel.app
 
 **Pronto quando:** um aluno forma um preço do zero, offline, e explica cada parcela pela memória de cálculo.
 

@@ -3,7 +3,7 @@
 App educacional da família PortalMax para aprender a formar o preço de produtos e serviços.
 O plano completo está em [PLANO_DE_IMPLEMENTACAO.md](PLANO_DE_IMPLEMENTACAO.md).
 
-**Situação:** Fase 3 (simulador dos quatro nichos e treino guiado, instalável e offline). Falta publicar na Vercel.
+**Situação:** Fase 3 (simulador dos quatro nichos e treino guiado, instalável e offline), publicada em https://maxpriceoficial.vercel.app.
 
 | Comando | O que faz |
 | --- | --- |

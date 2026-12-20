@@ -80,6 +80,25 @@ describe('Mandar para o professor', () => {
   })
 })
 
+describe('Ponto de equilíbrio', () => {
+  // Conta feita fora do motor: custo 12 + 80 ÷ 40 = 14; fixo 45.000 ÷ 180.000 = 25%;
+  // divisor 1 − 0,48 = 0,52; preço 26,92; imposto 1,62; cartão 0,54;
+  // margem de contribuição 10,76; 45.000 ÷ 10,76 = 4.182,2 → 4.183 vendas;
+  // 45.000 × 26,92 ÷ 10,76 = R$ 112.583,64.
+  it('mostra as vendas e o faturamento do mês', async () => {
+    render(<Resultado sim={await guardada(cafe)} aoMudar={() => {}} />)
+    const painel = screen.getByRole('heading', { name: 'Ponto de equilíbrio' }).parentElement!
+    expect(painel.textContent).toContain('4.183 vendas')
+    expect(painel.textContent).toMatch(/R\$\s112\.583,64 em vendas\./)
+  })
+
+  it('avisa que o faturamento não tem o imposto por fora', async () => {
+    render(<Resultado sim={await guardada(cafe, { imposto_por_fora: '10' })} aoMudar={() => {}} />)
+    const painel = screen.getByRole('heading', { name: 'Ponto de equilíbrio' }).parentElement!
+    expect(painel.textContent).toContain('em vendas, sem contar o imposto por fora.')
+  })
+})
+
 describe('Link recebido', () => {
   it('guarda a simulação, com quem mandou, e abre no preço', async () => {
     const pacote = empacotar(cafe.nicho, cafe.campos, 'Bruno')

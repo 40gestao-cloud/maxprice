@@ -61,7 +61,7 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
         </a>
         <a
           href={enderecos.inicio}
-          className="flex items-center gap-2 rounded-lg text-2xl font-extrabold"
+          className="flex min-h-11 items-center gap-2 rounded-lg text-2xl font-extrabold"
         >
           <img
             src="/simbolo-1x.png"
