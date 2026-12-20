@@ -93,7 +93,7 @@ describe('Ponto de equilíbrio', () => {
     render(<Resultado sim={await guardada(cafe)} aoMudar={() => {}} />)
     const painel = screen.getByRole('heading', { name: 'Ponto de equilíbrio' }).parentElement!
     expect(painel.textContent).toContain('4.183 vendas')
-    expect(painel.textContent).toMatch(/R\$\s112\.583,64 em vendas\./)
+    expect(painel.textContent).toMatch(/vendas por mês, cerca de R\$\s112\.583,64 em vendas\./)
   })
 
   it('avisa que o faturamento não tem o imposto por fora', async () => {

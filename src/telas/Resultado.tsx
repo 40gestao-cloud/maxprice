@@ -438,7 +438,7 @@ function Equilibrio({ custos, informados, falta, memoria }: PropsEquilibrio) {
           <strong>
             {decimalBR(pe.valor.unidades, 0)} {pe.valor.unidades.equals(1) ? 'venda' : 'vendas'}
           </strong>{' '}
-          por mês, ou <strong>{reais(pe.valor.faturamento)}</strong> em vendas
+          por mês, cerca de <strong>{reais(pe.valor.faturamento)}</strong> em vendas
           {/* o faturamento do motor não inclui o imposto por fora, que é do governo */}
           {memoria.impostoPorFora.isZero() ? '' : ', sem contar o imposto por fora'}.
         </p>
