@@ -1,7 +1,7 @@
 // Guarda a simulação aberta e salva sozinha a cada mudança.
 import { useEffect, useRef, useState } from 'react'
 
-import { Aviso, classesBotao, Titulo } from '../componentes/base'
+import { Aviso, classesBotao, Vazio } from '../componentes/base'
 import { casoPorId } from '../casos/casos'
 import { enderecos, trocarPor } from '../lib/rota'
 import { abrir, novaSimulacao, salvar, type Simulacao } from '../lib/simulacoes'
@@ -46,13 +46,15 @@ export function Simulador({ id, etapa }: Props) {
 
   if (sumiu) {
     return (
-      <>
-        <Titulo>Simulação não encontrada</Titulo>
-        <p className="my-4">Ela foi apagada ou está salva em outro aparelho.</p>
+      <Vazio
+        icone="simulacoes"
+        titulo="Simulação não encontrada"
+        texto="Ela foi apagada ou está salva em outro aparelho."
+      >
         <a href={enderecos.inicio} className={classesBotao()}>
           Nova simulação
         </a>
-      </>
+      </Vazio>
     )
   }
   if (!sim) return null
@@ -70,7 +72,7 @@ export function Simulador({ id, etapa }: Props) {
   }
 
   return (
-    <>
+    <div data-nicho={sim.nicho}>
       {semSalvar && (
         <div className="mb-4">
           <Aviso tipo="aviso">
@@ -90,6 +92,6 @@ export function Simulador({ id, etapa }: Props) {
           aoMudar={mudar}
         />
       )}
-    </>
+    </div>
   )
 }

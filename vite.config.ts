@@ -38,6 +38,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         globIgnores: ['**/montserrat-{cyrillic,cyrillic-ext,vietnamese}-*.woff2'],
         navigateFallback: '/index.html',
+        // os PPTX das aulas vêm sempre da internet
+        navigateFallbackDenylist: [/^\/aulas\//],
         cleanupOutdatedCaches: true,
         // assume a página já na primeira visita; sem isso o botão Atualizar não recarrega
         clientsClaim: true,

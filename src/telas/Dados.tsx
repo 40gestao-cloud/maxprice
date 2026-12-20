@@ -2,9 +2,11 @@ import { type FormEvent, Fragment, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { Aviso, Botao, Painel, Titulo } from '../componentes/base'
+import { BarraPreco, type Fatia, Legenda } from '../componentes/BarraPreco'
 import { Campo } from '../componentes/Campo'
+import { Icone } from '../componentes/Icone'
 import { Itens } from '../componentes/Itens'
-import { UM } from '../core'
+import { UM, ZERO } from '../core'
 import { porcento, reais } from '../lib/numeros'
 import { enderecos, irPara } from '../lib/rota'
 import {
@@ -19,8 +21,9 @@ import {
   parcialDe,
   precoDosCampos,
   primeiraEtapaComErro,
+  simplesDe,
 } from '../simulacao/interpretar'
-import { type Nicho, NICHOS, temItens } from '../simulacao/nichos'
+import { cobraPorHora, type Nicho, NICHOS, temItens } from '../simulacao/nichos'
 
 type Props = {
   id: string
@@ -72,23 +75,32 @@ export function Dados({ id, nicho, etapa, campos, aoMudar }: Props) {
 
   return (
     <>
-      <Titulo>
-        {etapa + 1}. {etapas[etapa]}
-      </Titulo>
-      <nav aria-label="Etapas" className="mt-4">
-        <ol className="grid grid-cols-4 gap-1 sm:gap-2">
+      <Titulo nicho={nicho}>{etapas[etapa]}</Titulo>
+      <nav aria-label="Etapas" className="cartao mt-4 rounded-2xl bg-white px-2 py-3">
+        <ol className="isolate grid grid-cols-4">
           {etapas.map((nome, i) => (
-            <li key={nome}>
+            <li key={nome} className="relative">
+              {i > 0 && (
+                <span
+                  aria-hidden
+                  className={`absolute top-4 right-1/2 -z-10 h-1 w-full ${i <= etapa ? 'bg-marca' : 'bg-linha'}`}
+                />
+              )}
               <a
                 href={enderecos.dados(id, i)}
                 aria-current={i === etapa ? 'step' : undefined}
-                className={`block border-t-8 py-2 text-sm sm:text-base ${
-                  i === etapa
-                    ? 'border-lucro font-extrabold'
-                    : `font-semibold ${i < etapa ? 'border-marca' : 'border-linha'}`
-                }`}
+                className="relative flex flex-col items-center gap-1 rounded-xl text-center text-sm sm:text-base"
               >
-                {nome}
+                <span
+                  className={`flex size-9 items-center justify-center rounded-full font-extrabold ring-4 ring-white ${
+                    i <= etapa ? 'bg-marca text-white' : 'bg-linha'
+                  }`}
+                >
+                  {i < etapa ? <Icone nome="certo" className="size-5" /> : i + 1}
+                </span>
+                <span className={i === etapa ? 'font-extrabold text-marca' : 'font-semibold'}>
+                  {nome}
+                </span>
               </a>
             </li>
           ))}
@@ -106,6 +118,9 @@ export function Dados({ id, nicho, etapa, campos, aoMudar }: Props) {
                     erro={erros[def.id]}
                     aoMudar={(v) => mudar(def.id, v)}
                   />
+                  {def.id === (campos.anexo === 'fator_r' ? 'folha12' : 'rbt12') && (
+                    <Aliquota nicho={nicho} campos={campos} />
+                  )}
                   {def.id === 'produto' && temItens(nicho) && (
                     <Itens nicho={nicho} itens={campos.itens} erros={erros} aoMudar={mudarItens} />
                   )}
@@ -127,7 +142,10 @@ export function Dados({ id, nicho, etapa, campos, aoMudar }: Props) {
                   Voltar
                 </Botao>
               )}
-              <Botao type="submit">{ultima ? 'Ver o preço' : 'Continuar'}</Botao>
+              <Botao type="submit" className="max-sm:flex-1">
+                {ultima ? 'Ver o preço' : 'Continuar'}
+                <Icone nome="seta" className="size-5" />
+              </Botao>
             </div>
           </form>
         </Painel>
@@ -137,31 +155,55 @@ export function Dados({ id, nicho, etapa, campos, aoMudar }: Props) {
   )
 }
 
-/** O preço se montando: o custo de um lado, as fatias do preço do outro. */
+/** A alíquota que o app achou pela receita. Some enquanto faltar dado. */
+function Aliquota({ nicho, campos }: { nicho: Nicho; campos: Campos }) {
+  const r = simplesDe(nicho, campos)
+  return (
+    <p aria-live="polite" className="rounded-xl bg-marca-clara p-3 empty:hidden sm:col-span-2">
+      {r.ok && (
+        <>
+          Anexo {r.valor.anexo}, {r.valor.faixa}ª faixa. Alíquota efetiva:{' '}
+          <strong>{porcento(r.valor.efetiva)}</strong>
+        </>
+      )}
+    </p>
+  )
+}
+
+/** O preço se montando: cada campo preenchido muda a barra. */
 function AteAqui({ nicho, campos }: { nicho: Nicho; campos: Campos }) {
-  const { custo, percentuais } = parcialDe(nicho, campos)
+  const { custo, percentuais, custoFixo, lucro } = parcialDe(nicho, campos)
   const sobra = UM.minus(percentuais)
   const estourou = sobra.lessThanOrEqualTo(0)
-  const linha = 'flex items-baseline justify-between gap-3 border-b border-linha py-2'
+  const partes: (Fatia & { nome: string })[] = [
+    { parte: 'custo', nome: 'Paga o custo', fracao: estourou ? ZERO : sobra },
+    {
+      parte: 'taxas',
+      nome: 'Impostos e taxas',
+      fracao: percentuais.minus(custoFixo).minus(lucro),
+    },
+    { parte: 'custo_fixo', nome: 'Custo fixo', fracao: custoFixo },
+    { parte: 'lucro', nome: 'Lucro', fracao: lucro },
+  ]
+  // nos serviços o custo fixo entra em reais, pela hora
+  const visiveis = partes.filter((p) => p.parte !== 'custo_fixo' || !cobraPorHora(nicho))
   return (
-    <Painel>
-      <h2 className="text-lg font-extrabold">Até aqui</h2>
-      <dl className="mt-2">
-        <div className={linha}>
-          <dt>{NICHOS[nicho].custo}</dt>
-          <dd className="font-bold whitespace-nowrap">{custo ? reais(custo) : '—'}</dd>
-        </div>
-        <div className={linha}>
-          <dt>Percentuais do preço</dt>
-          <dd className="font-bold">{porcento(percentuais)}</dd>
-        </div>
-        <div className={linha}>
-          <dt>Sobra para pagar o custo</dt>
-          <dd className={`font-bold ${estourou ? 'text-erro' : ''}`}>
-            {estourou ? 'Nada' : porcento(sobra)}
-          </dd>
-        </div>
+    <Painel className="lg:sticky lg:top-4">
+      <p className="font-bold">{NICHOS[nicho].custo}</p>
+      <p className="text-3xl font-extrabold text-marca">{custo ? reais(custo) : 'R$ 0,00'}</p>
+      <h2 className="mt-5 mb-2 font-bold">De cada preço cobrado</h2>
+      <BarraPreco fatias={partes} tamanho="fina" />
+      <dl className="mt-3 grid gap-2">
+        {visiveis.map((p) => (
+          <div key={p.parte} className="flex items-center justify-between gap-3">
+            <dt>
+              <Legenda parte={p.parte}>{p.nome}</Legenda>
+            </dt>
+            <dd className="font-bold">{porcento(p.fracao)}</dd>
+          </div>
+        ))}
       </dl>
+      {estourou && <p className="mt-3 font-bold text-erro">Não sobra nada para pagar o custo.</p>}
     </Painel>
   )
 }

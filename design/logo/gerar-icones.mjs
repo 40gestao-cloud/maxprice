@@ -59,12 +59,13 @@ const simbolo = {
   height: Math.round(height * 0.36),
 }
 
+// mesma proporção dos outros apps do ecossistema (MaxStudio, MaxChef, MaxPOS): 84% e, no Android, 62%
 await Promise.all([
   quadro(completa, 192, 0.84, 'public/icones/icone-192.png'),
   quadro(completa, 512, 0.84, 'public/icones/icone-512.png'),
   quadro(completa, 180, 0.84, 'public/icones/apple-touch-icon.png'),
   // o Android corta em círculo: a logo inteira precisa caber em 80% do lado
-  quadro(completa, 512, 0.64, 'public/icones/icone-maskable-512.png'),
+  quadro(completa, 512, 0.62, 'public/icones/icone-maskable-512.png'),
   quadro(simbolo, 64, 0.88, 'public/favicon.png'),
   transparente().extract(simbolo).resize({ height: 144 }).png().toFile('public/simbolo.png'),
   // para o portal

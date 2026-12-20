@@ -7,11 +7,13 @@ import {
   aliquotaEfetiva,
   analisarPreco,
   aplicarAcrescimo,
+  comCustoFixoEmReais,
   type BasePreco,
   type EntradaPreco,
   formarPreco,
   type Memoria,
   pontoDeEquilibrio,
+  precoMinimo,
   type Resultado,
 } from './index'
 
@@ -31,6 +33,8 @@ const baseG1: BasePreco = {
   rateio: { metodo: 'faturamento', fracao: 0.2 },
 }
 const g1: EntradaPreco = { ...baseG1, lucro: 0.2 }
+/** G1 com o custo fixo em reais, para testar outro preço */
+const presoG1 = () => comCustoFixoEmReais(baseG1, valorDe(formarPreco(g1)).memoria)
 
 // G4: serviço de 2 h, mão de obra 30/h, estrutura 20/h, material 15
 const g4: EntradaPreco = {
@@ -62,11 +66,12 @@ describe('gabarito do plano', () => {
     expect(m.margemLucro.times(100).toFixed(2)).toBe('20.00')
   })
 
-  it('G3: somar os 49% sobre o custo quase zera o lucro', () => {
-    // 89,40 − 60,00 − 5,36 − 2,68 − 17,88
+  it('G3: somar os 49% sobre o custo dá prejuízo', () => {
+    // 89,40 − 60,00 − 5,36 − 2,68 − 23,53: o custo fixo em reais é o do G2
     const errado = valorDe(aplicarAcrescimo(60, 0.49))
     expect(errado.preco.toFixed(2)).toBe('89.40')
-    expect(valorDe(analisarPreco(baseG1, errado.preco)).memoria.lucro.toFixed(2)).toBe('3.48')
+    const real = valorDe(analisarPreco(presoG1(), errado.preco)).memoria
+    expect(real.lucro.toFixed(2)).toBe('-2.17')
   })
 
   it('G4: serviço com rateio por hora', () => {
@@ -116,8 +121,14 @@ describe('gabarito do plano', () => {
   })
 
   it('G10: desconto de 10% no G1', () => {
-    const { memoria: m } = valorDe(analisarPreco(baseG1, '105.89'))
-    expect(m.lucro.toFixed(2)).toBe('15.18')
+    // 105,89 − 60,00 − 6,35 − 3,18 − 23,53: o aluguel não baixa com o desconto
+    const { memoria: m } = valorDe(analisarPreco(presoG1(), '105.89'))
+    expect(m.lucro.toFixed(2)).toBe('12.83')
+  })
+
+  it('G17: preço mínimo do G1', () => {
+    // (60,00 + 23,53) ÷ 0,91
+    expect(valorDe(precoMinimo(baseG1, valorDe(formarPreco(g1)).memoria)).toFixed(2)).toBe('91.79')
   })
 
   it('G11: ponto de equilíbrio do G1', () => {

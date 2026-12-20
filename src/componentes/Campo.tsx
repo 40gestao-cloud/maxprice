@@ -19,7 +19,7 @@ export function Campo({ def, valor, erro, aoMudar }: Props) {
           {def.opcoes.map((o) => (
             <label
               key={o.valor}
-              className="flex cursor-pointer gap-3 border-2 border-linha p-3 has-checked:border-marca has-checked:bg-marca-clara"
+              className="flex cursor-pointer gap-3 rounded-xl border-2 border-linha p-3 hover:border-marca has-checked:border-marca has-checked:bg-marca-clara"
             >
               <input
                 type="radio"
@@ -27,7 +27,7 @@ export function Campo({ def, valor, erro, aoMudar }: Props) {
                 value={o.valor}
                 checked={valor === o.valor}
                 onChange={() => aoMudar(o.valor)}
-                className="mt-1 size-4 shrink-0 accent-marca"
+                className="mt-0.5 size-5 shrink-0 accent-marca"
               />
               <span>
                 <span className="block font-bold">{o.rotulo}</span>
@@ -74,15 +74,23 @@ type PropsEntrada = {
   texto?: boolean
 }
 
+/** O rótulo já está em cima do campo: "Preço: preencha…" vira "Preencha…". */
+const semRotulo = (erro: string) => {
+  const t = erro.replace(/^[^.:]+: /, '')
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
 export function Entrada({ id, rotulo, valor, aoMudar, erro, ajuda, ...p }: PropsEntrada) {
   const descricao = [ajuda && `${id}-ajuda`, erro && `${id}-erro`].filter(Boolean).join(' ')
   return (
-    <>
+    <div className="min-w-0">
       <label htmlFor={id} className="mb-1 block font-bold">
         {rotulo}
         {p.opcional && <span className="font-medium text-secundario"> (opcional)</span>}
       </label>
-      <div className={`flex border-2 bg-white ${erro ? 'border-erro' : 'border-linha'}`}>
+      <div
+        className={`caixa flex overflow-hidden rounded-xl border-2 bg-white ${erro ? 'border-erro' : 'border-linha'}`}
+      >
         {p.antes && <Simbolo>{p.antes}</Simbolo>}
         <input
           id={id}
@@ -93,7 +101,7 @@ export function Entrada({ id, rotulo, valor, aoMudar, erro, ajuda, ...p }: Props
           maxLength={p.texto ? 60 : 20}
           aria-invalid={erro ? true : undefined}
           aria-describedby={descricao || undefined}
-          className="min-h-11 w-full min-w-0 px-3 text-lg"
+          className="min-h-11 w-full min-w-0 px-3 text-lg outline-none"
         />
         {p.depois && <Simbolo>{p.depois}</Simbolo>}
       </div>
@@ -104,9 +112,9 @@ export function Entrada({ id, rotulo, valor, aoMudar, erro, ajuda, ...p }: Props
       )}
       {erro && (
         <p id={`${id}-erro`} className="mt-1 text-sm font-bold text-erro">
-          {erro}
+          {semRotulo(erro)}
         </p>
       )}
-    </>
+    </div>
   )
 }

@@ -1,18 +1,10 @@
 import { useEffect, useState } from 'react'
 
-import { Aviso, Botao, classesBotao, Confirmar, Painel, Titulo } from '../componentes/base'
-import { reais } from '../lib/numeros'
+import { Aviso, Botao, classesBotao, Confirmar, Painel, Titulo, Vazio } from '../componentes/base'
+import { Icone } from '../componentes/Icone'
+import { LinhaSimulacao, nomeDe } from '../componentes/LinhaSimulacao'
 import { enderecos } from '../lib/rota'
 import { apagar, apagarTudo, listar, type Simulacao } from '../lib/simulacoes'
-import { precoDosCampos } from '../simulacao/interpretar'
-import { NICHOS } from '../simulacao/nichos'
-
-const data = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-
-function precoDe(s: Simulacao): string | null {
-  const r = precoDosCampos(s.nicho, s.campos)
-  return r.ok ? reais(r.valor.memoria.precoAoCliente) : null
-}
 
 export function Simulacoes() {
   const [lista, setLista] = useState<Simulacao[] | null>(null)
@@ -34,61 +26,55 @@ export function Simulacoes() {
 
   return (
     <>
-      <Titulo>Minhas simulações</Titulo>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Titulo>Minhas simulações</Titulo>
+        {lista && lista.length > 0 && (
+          <a href={enderecos.inicio} className={classesBotao()}>
+            <Icone nome="mais" className="size-5" />
+            Nova simulação
+          </a>
+        )}
+      </div>
       {falhou && (
         <div className="mt-4">
           <Aviso tipo="erro">Este navegador não deixou acessar os dados salvos.</Aviso>
         </div>
       )}
       {lista?.length === 0 && (
-        <Painel className="mt-4">
-          <p className="mb-4">Nenhuma simulação salva neste aparelho.</p>
+        <Vazio icone="simulacoes" texto="Nenhuma simulação salva neste aparelho.">
           <a href={enderecos.inicio} className={classesBotao()}>
             Nova simulação
           </a>
-        </Painel>
+        </Vazio>
       )}
       {lista && lista.length > 0 && (
         <>
-          <ul className="mt-4 grid gap-3">
-            {lista.map((s) => {
-              const preco = precoDe(s)
-              const nome = s.campos.produto.trim() || 'Sem nome'
-              return (
-                <li
-                  key={s.id}
-                  className="flex flex-wrap items-center justify-between gap-3 border border-linha bg-white p-4"
-                >
-                  <div className="min-w-0">
-                    <a
-                      href={preco ? enderecos.resultado(s.id) : enderecos.dados(s.id)}
-                      className="text-lg font-extrabold break-words text-marca underline underline-offset-4"
-                    >
-                      {nome}
-                    </a>
-                    <p className="text-sm text-secundario">
-                      {NICHOS[s.nicho].nome}, {data.format(s.atualizadaEm)}
-                    </p>
-                  </div>
-                  <div className="ml-auto flex items-center gap-4">
-                    <span className="font-extrabold">{preco ?? 'Incompleta'}</span>
-                    <Botao
-                      estilo="secundario"
-                      aria-label={`Apagar ${nome}`}
-                      onClick={() => setConfirmar(s)}
-                    >
-                      Apagar
-                    </Botao>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+          <Painel className="mt-5">
+            <ul className="grid divide-y divide-linha">
+              {lista.map((s) => (
+                <LinhaSimulacao key={s.id} simulacao={s}>
+                  <button
+                    type="button"
+                    aria-label={`Apagar ${nomeDe(s)}`}
+                    title="Apagar"
+                    onClick={() => setConfirmar(s)}
+                    className="-mr-2 rounded-xl p-2.5 text-secundario hover:bg-erro-claro hover:text-erro"
+                  >
+                    <Icone nome="lixeira" />
+                  </button>
+                </LinhaSimulacao>
+              ))}
+            </ul>
+          </Painel>
           <Painel className="mt-6 flex flex-wrap items-center justify-between gap-4">
             <p>
               <strong>Computador da escola?</strong> Apague tudo antes de sair.
             </p>
-            <Botao estilo="perigo" onClick={() => setConfirmar('tudo')}>
+            <Botao
+              estilo="perigoSuave"
+              className="max-sm:w-full"
+              onClick={() => setConfirmar('tudo')}
+            >
               Limpar este aparelho
             </Botao>
           </Painel>

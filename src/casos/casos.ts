@@ -30,6 +30,7 @@ const caso = (
   campos: {
     ...camposIniciais(nicho),
     produto: titulo,
+    mao_metodo: 'hora', // a hora vem pronta no enunciado
     ...dados,
     itens: itens.map((i) => ({ ...ITEM_VAZIO, ...i })),
   },
@@ -204,7 +205,7 @@ export const CASOS: Caso[] = [
     'beleza_estetica',
     'manicure',
     'Manicure',
-    'Uma manicure que é MEI atende no MaxStudio e recebe comissão por atendimento.',
+    'Uma manicure que é MEI atende por conta própria, em uma sala alugada do MaxStudio.',
     {
       itens: [
         { nome: 'Esmalte', preco: '8,00', embalagem: '8', usada: '1' },
@@ -216,7 +217,6 @@ export const CASOS: Caso[] = [
       hora_estrutura: '12,00',
       regime: 'mei',
       cartao: '3',
-      comissao: '20',
       lucro: '17',
     },
   ),

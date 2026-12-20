@@ -1,5 +1,5 @@
 // Gastronomia: transforma a ficha técnica nas parcelas de UMA porção.
-import { type Decimal, type Numero, ZERO } from '../decimal'
+import { type Decimal, type Numero, somar, UM, ZERO } from '../decimal'
 import type { BasePreco, ParcelaCusto, Resultado } from '../tipos'
 import { Leitor } from '../validacao'
 import {
@@ -61,13 +61,23 @@ export type EntradaGastronomia = Venda & {
   /** preparo da receita inteira */
   minutos?: Numero
   maoDeObra?: MaoDeObra
-  /** por porção */
+  /** parte da produção que sobra, estraga ou é jogada fora (fração) */
+  perda?: Numero
+  /** por porção vendida */
   embalagem?: Numero
 }
 
 export function baseDaGastronomia(e: EntradaGastronomia): Resultado<BasePreco> {
   const leitor = new Leitor()
   const rendimento = leitor.positivo(e.rendimento, 'rendimento', 'Rendimento')
+  const perda = e.perda === undefined ? ZERO : leitor.fracao(e.perda, 'perda', 'Sobras')
+  if (perda?.equals(1)) {
+    leitor.erros.push({
+      codigo: 'percentual_invalido',
+      campo: 'perda',
+      mensagem: 'Sobras: com 100% de sobra não há o que vender.',
+    })
+  }
   const daReceita: ParcelaCusto[] = []
   for (const i of e.insumos) {
     const r = custoDoInsumo(i)
@@ -86,15 +96,27 @@ export function baseDaGastronomia(e: EntradaGastronomia): Resultado<BasePreco> {
     const minutos = leitor.positivo(e.minutos, 'minutos', 'Tempo de preparo') ?? ZERO
     daReceita.push(...parcelaMaoDeObra(leitor, e.maoDeObra, minutos.dividedBy(60)))
   }
-  if (!rendimento || leitor.erros.length > 0) return { ok: false, erros: leitor.erros }
+  if (!rendimento || !perda || leitor.erros.length > 0) return { ok: false, erros: leitor.erros }
+  const porPorcao = daReceita.map((p) => ({
+    ...p,
+    valor: (p.valor as Decimal).dividedBy(rendimento),
+  }))
+  // as porções vendidas pagam pelas que sobraram, inclusive o trabalho gasto nelas
+  const sobras = (['variavel', 'fixo'] as const)
+    .map((comportamento): ParcelaCusto & { valor: Decimal } => ({
+      id: `perda_${comportamento}`,
+      rotulo: comportamento === 'variavel' ? 'Sobras' : 'Trabalho nas sobras',
+      valor: somar(porPorcao.filter((p) => p.comportamento === comportamento).map((p) => p.valor))
+        .times(perda)
+        .dividedBy(UM.minus(perda)),
+      comportamento,
+    }))
+    .filter((p) => !p.valor.isZero())
   return {
     ok: true,
     valor: {
       ...vendaParaBase(e, { comissao: 'Comissão do vendedor', canal: 'aplicativo' }),
-      custos: [
-        ...daReceita.map((p) => ({ ...p, valor: (p.valor as Decimal).dividedBy(rendimento) })),
-        ...parcelaOpcional('embalagem', 'Embalagem', e.embalagem),
-      ],
+      custos: [...porPorcao, ...sobras, ...parcelaOpcional('embalagem', 'Embalagem', e.embalagem)],
     },
   }
 }

@@ -3,24 +3,29 @@ export const NICHOS = {
     nome: 'Comércio',
     exemplo: 'Mercado, moda, tecnologia',
     custo: 'Custo por unidade',
+    /** o documento que a área usa no trabalho */
+    documento: 'Pedido de compra',
     etapas: ['Compra', 'Custo fixo', 'Venda', 'Lucro'],
   },
   gastronomia_alimentacao: {
     nome: 'Gastronomia',
     exemplo: 'Confeitaria, restaurante',
     custo: 'Custo por porção',
+    documento: 'Ficha técnica',
     etapas: ['Receita', 'Custo fixo', 'Venda', 'Lucro'],
   },
   beleza_estetica: {
     nome: 'Beleza',
     exemplo: 'Salão, barbearia, estética',
     custo: 'Custo do atendimento',
+    documento: 'Ficha de atendimento',
     etapas: ['Atendimento', 'Custo fixo', 'Venda', 'Lucro'],
   },
   gestao_servicos: {
     nome: 'Serviços',
     exemplo: 'Consultoria, manutenção',
     custo: 'Custo do serviço',
+    documento: 'Ordem de serviço',
     etapas: ['Serviço', 'Custo fixo', 'Venda', 'Lucro'],
   },
 } as const

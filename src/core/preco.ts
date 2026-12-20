@@ -6,7 +6,15 @@
 // Com imposto por fora (t), o que incide sobre o total pago pesa (1 + t).
 import { centavos, Decimal, type Numero, somar, UM, ZERO } from './decimal'
 import { type BaseLida, montarMemoria } from './memoria'
-import type { Analise, BasePreco, EntradaPreco, PrecoFormado, Problema, Resultado } from './tipos'
+import type {
+  Analise,
+  BasePreco,
+  EntradaPreco,
+  Memoria,
+  PrecoFormado,
+  Problema,
+  Resultado,
+} from './tipos'
 import { Leitor } from './validacao'
 
 /** Neste divisor o preço já é 5 vezes o custo. Escolha didática, pode mudar. */
@@ -33,10 +41,14 @@ function lerBase(e: BasePreco, leitor: Leitor): { base: BaseLida; avisos: Proble
       : (leitor.fracao(e.impostoPorFora, 'imposto_por_fora', 'Imposto por fora') ?? ZERO)
 
   let custoFixo = ZERO
+  let custoFixoEmReais = ZERO
   let custoFixoInformado = false
   if (e.rateio.metodo === 'faturamento') {
     custoFixo = leitor.fracao(e.rateio.fracao, 'custo_fixo', 'Custo fixo') ?? ZERO
     custoFixoInformado = !custoFixo.isZero()
+  } else if (e.rateio.metodo === 'valor') {
+    custoFixoEmReais = leitor.valor(e.rateio.valor, 'custo_fixo', 'Custo fixo') ?? ZERO
+    custoFixoInformado = !custoFixoEmReais.isZero()
   } else if (e.rateio.metodo === 'hora') {
     const horas = leitor.positivo(e.rateio.horas, 'horas', 'Horas') ?? ZERO
     const custoHora =
@@ -55,7 +67,17 @@ function lerBase(e: BasePreco, leitor: Leitor): { base: BaseLida; avisos: Proble
   }
 
   if (leitor.erros.length > 0) return null
-  return { base: { custos, taxasFixas, despesasVariaveis, custoFixo, impostoPorFora }, avisos }
+  return {
+    base: {
+      custos,
+      taxasFixas,
+      despesasVariaveis,
+      custoFixo,
+      custoFixoEmReais,
+      impostoPorFora,
+    },
+    avisos,
+  }
 }
 
 /** Do custo ao preço: "quanto devo cobrar?" */
@@ -66,7 +88,9 @@ export function formarPreco(entrada: EntradaPreco): Resultado<PrecoFormado> {
   if (!lida || !lucro) return { ok: false, erros: leitor.erros }
   const { base, avisos } = lida
 
-  const custoTotal = somar([...base.custos, ...base.taxasFixas].map((c) => c.valor))
+  const custoTotal = somar([...base.custos, ...base.taxasFixas].map((c) => c.valor)).plus(
+    base.custoFixoEmReais,
+  )
   if (custoTotal.isZero()) {
     return {
       ok: false,
@@ -134,6 +158,38 @@ export function analisarPreco(entrada: BasePreco, precoAoCliente: Numero): Resul
     ok: true,
     valor: { memoria: montarMemoria(lida.base, preco, total.minus(preco)), avisos: lida.avisos },
   }
+}
+
+/**
+ * Prende o custo fixo em reais, no valor que ele tem no preço calculado.
+ *
+ * O percentual de custo fixo só vale para aquele preço: o aluguel do mês não
+ * baixa porque a loja deu desconto. Antes de testar outro preço, use isto, senão
+ * o desconto parece mais leve do que é. Supõe a mesma quantidade vendida.
+ */
+export function comCustoFixoEmReais(base: BasePreco, { linhas }: Memoria): BasePreco {
+  if (base.rateio.metodo !== 'faturamento') return base
+  const valor = linhas.find((l) => l.id === 'custo_fixo')?.valor ?? ZERO
+  return { ...base, rateio: { metodo: 'valor', valor } }
+}
+
+/**
+ * O menor preço que não dá prejuízo, com o custo fixo em reais do preço calculado.
+ * Cada parcela é arredondada, então o preço exato ainda pode faltar um centavo:
+ * sobe de centavo em centavo até o lucro deixar de ser negativo.
+ */
+export function precoMinimo(base: BasePreco, referencia: Memoria): Resultado<Decimal> {
+  const presa = comCustoFixoEmReais(base, referencia)
+  const formado = formarPreco({ ...presa, lucro: 0 })
+  if (!formado.ok) return formado
+  let preco = formado.valor.memoria.precoAoCliente
+  let teste = analisarPreco(presa, preco)
+  // o limite só importa com percentuais colados em 100%
+  for (let i = 0; i < 500 && teste.ok && teste.valor.memoria.lucro.isNegative(); i++) {
+    preco = preco.plus('0.01')
+    teste = analisarPreco(presa, preco)
+  }
+  return { ok: true, valor: preco }
 }
 
 const precoZero: Problema = {

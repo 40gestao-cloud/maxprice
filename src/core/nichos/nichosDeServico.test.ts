@@ -83,6 +83,28 @@ describe('gastronomia', () => {
         .map((l) => l.valor.toFixed(2)),
     ).toEqual(['1.50', '2.00', '1.00'])
   })
+  it('as porções vendidas pagam pelas que sobram, com o trabalho junto', () => {
+    const receita: EntradaGastronomia = {
+      ...gastronomia,
+      insumos: [{ ...batata, precoUnitario: 9, pesoBruto: 1 }],
+      rendimento: 1,
+      minutos: 30,
+      maoDeObra: { custoHora: 18, comportamento: 'fixo' },
+      embalagem: 1,
+      perda: 0.1,
+    }
+    const m = formar(baseDaGastronomia(receita), 0.2)
+    // 9 ÷ 0,9 + 9 ÷ 0,9 + 1
+    expect(m.linhas.slice(0, 5).map((l) => `${l.rotulo} ${l.valor.toFixed(2)}`)).toEqual([
+      'Batata 9.00',
+      'Mão de obra 9.00',
+      'Sobras 1.00',
+      'Trabalho nas sobras 1.00',
+      'Embalagem 1.00',
+    ])
+    expect(campos(baseDaGastronomia({ ...receita, perda: 1 }))).toEqual(['perda'])
+    expect(campos(baseDaGastronomia({ ...receita, perda: 2 }))).toEqual(['perda'])
+  })
   it('sem peso líquido não há perda', () => {
     const r = custoDoInsumo({ ...batata, pesoLiquido: undefined })
     expect(r.ok && r.valor.fatorCorrecao.toString()).toBe('1')
@@ -112,6 +134,28 @@ describe('beleza e serviços', () => {
       'p1_usada',
     ])
     expect(campos(baseDoServico({ ...servico, horas: '' }))).toEqual(['horas'])
+  })
+  it('na pausa a cadeira custa, o profissional não', () => {
+    const r = baseDaBeleza({ ...beleza, produtos: [], minutos: 120, minutosDePausa: 40 })
+    // 80 min a 28/h e 120 min a 16/h
+    expect(
+      formar(r, 0.2)
+        .linhas.slice(0, 2)
+        .map((l) => l.valor.toFixed(2)),
+    ).toEqual(['37.33', '32.00'])
+    expect(campos(baseDaBeleza({ ...beleza, minutosDePausa: 45 }))).toEqual(['minutos_pausa'])
+    expect(campos(baseDaBeleza({ ...beleza, minutosDePausa: '' }))).toEqual(['minutos_pausa'])
+  })
+  it('parceiro: a parte dele não paga imposto do salão', () => {
+    const e = { ...beleza, parceiro: true, comissao: 0.4 }
+    const m = formar(baseDaBeleza(e), 0.2)
+    // imposto de 6% × 60% = 3,6%
+    expect(m.linhas.find((l) => l.id === 'imposto')?.valor.toString()).toBe(
+      m.preco.times(0.036).toDecimalPlaces(2).toString(),
+    )
+    expect(m.linhas.find((l) => l.id === 'comissao')?.rotulo).toBe('Parte do parceiro')
+    expect(campos(baseDaBeleza({ ...e, imposto: 2, comissao: 2 }))).toEqual(['imposto', 'comissao'])
+    expect(campos(baseDaBeleza({ ...e, comissao: undefined }))).toEqual([])
   })
   it('sem mão de obra informada e com rateio por faturamento', () => {
     const r = baseDoServico({

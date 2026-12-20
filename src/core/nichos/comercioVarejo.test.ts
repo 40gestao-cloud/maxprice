@@ -63,6 +63,15 @@ describe('comércio varejista', () => {
     ])
   })
 
+  it('impostos da compra entram antes da perda, e o frete da entrega é por venda', () => {
+    const m = formar({ ...compra, impostosCompra: 100, perda: 0.1, freteVenda: 12 }, 0.2)
+    // (55 + 5 + 10) ÷ 0,9 = 77,78
+    expect(m.custoDireto.toFixed(2)).toBe('77.78')
+    expect(m.linhas.find((l) => l.id === 'frete_venda')?.valor.toFixed(2)).toBe('12.00')
+    expect(m.precoAoCliente.toFixed(2)).toBe('176.03') // 89,7778 ÷ 0,51
+    expect(campos({ ...compra, impostosCompra: -1 })).toEqual(['impostos_compra'])
+  })
+
   it('aponta o campo errado, e vazio não vira zero', () => {
     expect(
       campos({ ...compra, quantidadeComprada: 0, precoUnitario: '', fretePedido: -1, perda: 2 }),

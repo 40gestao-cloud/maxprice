@@ -98,6 +98,12 @@ O corte de 0,20 é uma escolha didática e pode ser ajustado.
 
 **R5. Mão de obra e ponto de equilíbrio.** Salário mensal é custo fixo. Pagamento por serviço, como a comissão do profissional, é variável. O aluno marca qual é o caso, porque isso muda a margem de contribuição.
 
+**R6. Desconto não baixa o custo fixo.** O percentual de custo fixo só vale para o preço calculado. Ao testar outro preço, e no preço mínimo, o custo fixo fica parado em reais, supondo a mesma quantidade vendida.
+
+**R7. Hora de trabalho.** Salário com encargos ÷ horas **vendidas**, e não horas pagas. O salário informado entra inteiro no ponto de equilíbrio.
+
+**R8. Salão-parceiro.** A parte do profissional-parceiro (Lei 13.352/2016) não é receita do salão: o imposto cai só sobre o que resta.
+
 ### 2.4. Dois caminhos
 
 - **Do custo ao preço:** "quanto devo cobrar?"
@@ -107,14 +113,13 @@ O corte de 0,20 é uma escolha didática e pode ser ajustado.
 
 | Regime | Como entra |
 |---|---|
-| MEI | DAS mensal é **custo fixo em R$**; o percentual sobre a venda é zero |
-| Simples Nacional | Alíquota **efetiva** = (RBT12 × alíquota nominal − parcela a deduzir) ÷ RBT12 |
+| MEI | DAS mensal é **custo fixo em R$**; o percentual sobre a venda é zero. Avisa quando o faturamento passa do teto do ano |
+| Simples Nacional | O app acha o anexo e a faixa pela receita. Alíquota **efetiva** = (RBT12 × alíquota nominal − parcela a deduzir) ÷ RBT12 |
 | Didático | Percentual dado pelo docente, para turmas que ainda não viram tributos |
 
 - RBT12 é a receita bruta dos últimos 12 meses.
 - Em parte dos serviços, o Fator R (folha ÷ receita) define se vale o Anexo III ou o V.
-- As tabelas ficam em JSON dentro do app, cada uma com **vigência, fonte e data de conferência**. Valor novo entra como nova vigência, sem apagar a anterior. Cada atividade guarda a vigência usada.
-- A tela sempre informa que é uma simulação educacional e não substitui o contador.
+- As tabelas ficam em `src/core/impostos`, cada uma com **vigência, fonte e data de conferência**. Valor novo entra como nova vigência, sem apagar a anterior. Cada atividade guarda a vigência usada.
 
 **Conferir em fonte oficial antes de cadastrar:**
 - [ ] DAS do MEI de 2027: depende do decreto do salário mínimo.
@@ -148,20 +153,21 @@ Os valores abaixo foram calculados fora do motor. Os lucros seguem a R3: preço 
 |---|---|---|---|
 | G1 | Comércio | Custo 60; imposto 6%, cartão 3%, fixo 20%, lucro 20% | Divisor 0,51; preço **R$ 117,65** |
 | G2 | Memória do G1 | Preço 117,65 | Imposto 7,06; cartão 3,53; fixo 23,53; lucro 23,53; margem 20% |
-| G3 | Erro clássico no G1 | 60 + 49% | R$ 89,40, com lucro real de só R$ 3,48 |
+| G3 | Erro clássico no G1 | 60 + 49% | R$ 89,40, com **prejuízo de R$ 2,17** (custo fixo de R$ 23,53, pela R6) |
 | G4 | Serviço por hora | Material 15; 2 h a 30 (mão de obra) e 20 (estrutura); imposto 6%, cartão 3%, lucro 20% | Custo 115; preço **R$ 161,97** |
 | G5 | G4 sem a estrutura | Mesmos dados, estrutura esquecida | R$ 105,63, com **prejuízo de R$ 18,88** |
 | G6 | Beleza | Produto 12; 45 min a 28/h e 16/h; imposto 6%, comissão 15%, cartão 3%, lucro 20% | Custo 45; preço **R$ 80,36** |
 | G7 | Fator de correção | R$ 6/kg; bruto 1.250 g; líquido 1.000 g | FC 1,25; custo R$ 7,50. Somar 20% daria R$ 7,20, errado |
 | G8 | Entrega por aplicativo | Custo 3,28; taxa fixa 1; percentuais somam 57,2% | Divisor 0,428; preço **R$ 10,00** |
 | G9 | Do preço ao lucro | Preço 50; custo 30; percentuais sem lucro 29% | Lucro R$ 5,50; margem 11% |
-| G10 | Desconto de 10% no G1 | Preço 105,89 | Lucro cai de 23,53 para R$ 15,18 |
+| G10 | Desconto de 10% no G1 | Preço 105,89 | Lucro cai de 23,53 para R$ 12,83 (R6) |
 | G11 | Ponto de equilíbrio do G1 | Fixos do mês 6.000; margem de contribuição 47,06 | R$ 15.000 ou 128 unidades |
 | G12 | Imposto por fora | Custo 60; por fora 10%; cartão 3%, fixo 20%, lucro 20% | Sem imposto R$ 105,82; ao cliente **R$ 116,40** |
 | G13 | Simples, alíquota efetiva | RBT12 500.000; nominal 9,5%; deduzir 13.860 | 6,728% |
 | G14 | Margem × markup | Custo 100 + 30% | Preço 130; margem 23,08%, e não 30% |
 | G15 | Divisor perigoso | Custo 10; percentuais 99,5% | R$ 2.000, com alerta |
 | G16 | Divisor impossível | Percentuais 100% ou mais | Sem preço, com explicação |
+| G17 | Preço mínimo do G1 | (60 + 23,53) ÷ 0,91 | R$ 91,79 |
 
 O G8 repete um teste do MaxChef, então os dois apps precisam dar o mesmo resultado. Cobertura de 100% é meta, mas o que prova a fórmula é este gabarito.
 
@@ -197,11 +203,13 @@ O G8 repete um teste do MaxChef, então os dois apps precisam dar o mesmo result
 | Testar um preço (desconto, mercado) | Todos | 2 |
 | Minhas simulações | Todos | 2 |
 | Treino guiado | Todos | 3 |
+| Área do nicho: Aprender, Treinar e Simular | Todos | 3 |
+| Aula em slides, com PPTX para baixar | Todos | 3 |
 | Turmas e atividades | Docente | 4 |
 | Minhas atividades | Aluno | 4 |
 | Telão | Docente | 4 |
 
-**Logo e cores:** M com etiqueta de preço, azul-petróleo `#014a5b`, branco e amarelo `#ffcc00`. O amarelo marca sempre o lucro. Arquivos em `design/logo`.
+**Logo e cores:** M com etiqueta de preço, azul-petróleo `#014a5b`, branco e amarelo `#ffcc00`. O amarelo marca sempre o lucro. Cantos arredondados e relevo com base sólida. Navegação no topo no computador e embaixo no celular. Cada nicho tem sua cor, no mesmo peso: petróleo no comércio, vinho `#6b1f35` na gastronomia, ameixa `#4d2f63` na beleza e musgo `#46501f` nos serviços. Arquivos em `design/logo`.
 
 **Visual:** cores cheias, sem desfoque, telas limpas, conferidas no computador e no celular. Contraste legível, uso por teclado e nenhuma informação dada só pela cor.
 
@@ -253,7 +261,10 @@ A turma inteira sai pela mesma rede, então os limites de login por IP do Supaba
 
 ```text
 maxprice/
-├── public/icones/
+├── design/aulas/              # gerador do PPTX das aulas
+├── public/
+│   ├── aulas/                 # PPTX prontos para baixar
+│   └── icones/
 ├── src/
 │   ├── core/                  # motor puro: sem React, sem banco
 │   │   ├── decimal.ts
@@ -264,6 +275,7 @@ maxprice/
 │   │   ├── diagnostico.ts     # causa provável do erro do aluno
 │   │   ├── impostos/          # regras e tabelas por vigência
 │   │   └── nichos/            # comercio, gastronomia, beleza, servicos
+│   ├── aulas/                 # conteúdo das aulas, conferido pelo motor
 │   ├── casos/                 # casos prontos, disponíveis offline
 │   ├── componentes/
 │   ├── telas/
@@ -303,6 +315,8 @@ Os testes ficam ao lado de cada arquivo do motor (`preco.test.ts`).
 - [x] Gastronomia, beleza e serviços
 - [x] Treino guiado com diagnóstico do erro
 - [x] Pelo menos três casos prontos por nicho
+- [x] Aula em slides do comércio, na tela e em PPTX
+- [x] Aulas da gastronomia, beleza e serviços
 
 **Pronto quando:** G4 a G7 passam e o treino aponta corretamente os quatro erros da seção 5.1.
 
@@ -328,7 +342,7 @@ As fases 1 a 3 não usam o Supabase. O ideal é testar com uma turma ao fim da f
 
 | Pendência | Quem | Necessária na |
 |---|---|---|
-| Validar os casos e o vocabulário com um docente de cada nicho | Docentes | Fase 3 |
+| Validar os casos, as aulas e o vocabulário com um docente de cada nicho | Docentes | Fase 3 |
 | Valores fiscais de 2027 em fonte oficial | Gestão, com contador | Fase 3 |
 | Nota: por etapa certa ou só pelo preço final | Docentes | Fase 4 |
 

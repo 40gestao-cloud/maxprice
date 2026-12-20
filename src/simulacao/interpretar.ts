@@ -1,13 +1,16 @@
 // Liga o formulário ao motor. Nenhuma fórmula de preço mora aqui.
 import {
-  aliquotaEfetiva,
+  type Anexo,
+  anexoPeloFatorR,
   baseDaBeleza,
   baseDaGastronomia,
   baseDoComercio,
   baseDoServico,
   type BasePreco,
   custoDoInsumo,
+  custoDoProduto,
   custoHoraEstrutura,
+  custoHoraTrabalho,
   Decimal,
   type EntradaPreco,
   formarPreco,
@@ -20,7 +23,10 @@ import {
   type ProdutoUsado,
   type RateioServico,
   type Resultado,
+  type SimplesCalculado,
+  simplesNacional,
   somar,
+  UM,
 } from '../core'
 import { lerBR } from '../lib/numeros'
 import { type Campos, type Erros, errosDosCampos, type Item } from './campos'
@@ -65,15 +71,20 @@ const produtoDe = (i: Item, indice: number): ProdutoUsado => ({
 const preenchidos = <T>(c: Campos, f: (i: Item, indice: number) => T): T[] =>
   c.itens.flatMap((i, indice) => (emBranco(i) ? [] : [f(i, indice)]))
 
-/** Fator de correção da linha, para mostrar ao lado dela. */
-export function correcaoDoItem(i: Item, indice: number) {
-  const r = emBranco(i) ? null : custoDoInsumo(insumoDe(i, indice))
-  return r?.ok ? r.valor : null
+/** Quanto a linha custa, para mostrar ao lado dela. O fator só existe na receita. */
+export function custoDoItem(n: Nicho, i: Item, indice: number) {
+  if (emBranco(i)) return null
+  if (n === 'gastronomia_alimentacao') {
+    const r = custoDoInsumo(insumoDe(i, indice))
+    return r.ok ? { custo: r.valor.custo, fator: r.valor.fatorCorrecao } : null
+  }
+  const r = custoDoProduto(produtoDe(i, indice))
+  return r.ok ? { custo: r.valor, fator: null } : null
 }
 
 // ---- custo fixo, imposto e mão de obra ----
 
-const jornadaDe = (c: Campos) => ({
+export const jornadaDe = (c: Campos) => ({
   pessoas: numero(c.pessoas),
   horasDia: numero(c.horas_dia),
   diasMes: numero(c.dias_mes),
@@ -99,20 +110,49 @@ export function rateioDe(c: Campos): Resultado<RateioServico> {
   }
 }
 
-export function impostoDe(c: Campos): Resultado<Decimal | ''> {
-  if (c.regime === 'mei') return { ok: true, valor: new Decimal(0) }
-  if (c.regime === 'percentual') return { ok: true, valor: fracao(c.imposto) }
-  return aliquotaEfetiva(numero(c.rbt12), {
-    aliquotaNominal: fracao(c.aliquota_nominal),
-    parcelaADeduzir: numero(c.parcela_a_deduzir),
-  })
+const ANEXO: Record<Nicho, Anexo> = {
+  comercio_varejo: 'I',
+  gastronomia_alimentacao: 'I',
+  beleza_estetica: 'III',
+  gestao_servicos: 'III',
 }
 
-const maoDeObraDe = (c: Campos): MaoDeObra | undefined =>
-  opcional(c.valor_hora, (t) => ({
-    custoHora: numero(t),
-    comportamento: c.mao_tipo === 'variavel' ? 'variavel' : 'fixo',
-  }))
+/** Anexo, faixa e alíquota do Simples, achados pela receita. */
+export function simplesDe(n: Nicho, c: Campos): Resultado<SimplesCalculado> {
+  const rbt12 = numero(c.rbt12)
+  let anexo = ANEXO[n]
+  if (n === 'gestao_servicos' && c.anexo === 'IV') anexo = 'IV'
+  if (n === 'gestao_servicos' && c.anexo === 'fator_r') {
+    const r = anexoPeloFatorR(numero(c.folha12), rbt12)
+    if (!r.ok) return r
+    anexo = r.valor
+  }
+  return simplesNacional(rbt12, anexo)
+}
+
+export function impostoDe(n: Nicho, c: Campos): Resultado<Decimal | ''> {
+  if (c.regime === 'mei') return { ok: true, valor: new Decimal(0) }
+  if (c.regime === 'percentual') return { ok: true, valor: fracao(c.imposto) }
+  const r = simplesDe(n, c)
+  return r.ok ? { ok: true, valor: r.valor.efetiva } : r
+}
+const porForaDe = (c: Campos) =>
+  c.regime === 'percentual' ? opcional(c.imposto_por_fora, fracao) : undefined
+const ehParceiro = (n: Nicho, c: Campos) =>
+  n === 'beleza_estetica' && c.comissao_tipo === 'parceiro'
+
+const peloSalario = (c: Campos) => c.mao_metodo === 'salario'
+const semMaoDeObra = (c: Campos) => vazio(peloSalario(c) ? c.salario_mes : c.valor_hora)
+
+function maoDeObraDe(c: Campos): Resultado<MaoDeObra | undefined> {
+  if (semMaoDeObra(c)) return { ok: true, valor: undefined }
+  if (!peloSalario(c)) {
+    const comportamento = c.mao_tipo === 'variavel' ? 'variavel' : 'fixo'
+    return { ok: true, valor: { custoHora: numero(c.valor_hora), comportamento } }
+  }
+  const r = custoHoraTrabalho(numero(c.salario_mes), numero(c.horas_vendidas))
+  return r.ok ? { ok: true, valor: { custoHora: r.valor, comportamento: 'fixo' } } : r
+}
 
 // ---- do formulário ao motor ----
 
@@ -127,8 +167,11 @@ function montarBase(n: Nicho, c: Campos, { rateio, imposto }: Pronto): Resultado
       c.canal === 'marketplace'
         ? { comissao: fracao(c.marketplace), taxaFixa: numero(c.marketplace_fixa) }
         : undefined,
+    impostoPorFora: porForaDe(c),
   }
-  const maoDeObra = maoDeObraDe(c)
+  const mao = maoDeObraDe(c)
+  if (!mao.ok) return mao
+  const maoDeObra = mao.valor
   if (n === 'beleza_estetica') {
     return baseDaBeleza({
       ...venda,
@@ -136,6 +179,8 @@ function montarBase(n: Nicho, c: Campos, { rateio, imposto }: Pronto): Resultado
       maoDeObra,
       produtos: preenchidos(c, produtoDe),
       minutos: numero(c.minutos),
+      minutosDePausa: opcional(c.minutos_pausa, numero),
+      parceiro: ehParceiro(n, c),
     })
   }
   if (n === 'gestao_servicos') {
@@ -158,7 +203,9 @@ function montarBase(n: Nicho, c: Campos, { rateio, imposto }: Pronto): Resultado
       insumos: preenchidos(c, insumoDe),
       rendimento: numero(c.rendimento),
       minutos: numero(c.minutos),
+      perda: opcional(c.perda, fracao),
       embalagem: opcional(c.embalagem, numero),
+      freteVenda: opcional(c.frete_venda, numero),
     })
   }
   return baseDoComercio({
@@ -169,6 +216,8 @@ function montarBase(n: Nicho, c: Campos, { rateio, imposto }: Pronto): Resultado
     quantidadeComprada: numero(c.quantidade_comprada),
     precoUnitario: numero(c.preco_unitario),
     fretePedido: opcional(c.frete_pedido, numero),
+    impostosCompra: opcional(c.impostos_compra, numero),
+    freteVenda: opcional(c.frete_venda, numero),
     perda: opcional(c.perda, fracao),
     embalagem: opcional(c.embalagem, numero),
   })
@@ -177,7 +226,7 @@ function montarBase(n: Nicho, c: Campos, { rateio, imposto }: Pronto): Resultado
 export function entradaDosCampos(n: Nicho, c: Campos): Resultado<EntradaPreco> {
   const rateio = rateioDe(c)
   if (!rateio.ok) return rateio
-  const imposto = impostoDe(c)
+  const imposto = impostoDe(n, c)
   if (!imposto.ok) return imposto
   const base = montarBase(n, c, { rateio: rateio.valor, imposto: imposto.valor })
   return base.ok ? { ok: true, valor: { ...base.valor, lucro: fracao(c.lucro) } } : base
@@ -190,20 +239,30 @@ export function precoDosCampos(n: Nicho, c: Campos): Resultado<PrecoFormado> {
 
 const SEM_VENDA: Pronto = { rateio: { metodo: 'nenhum' }, imposto: new Decimal(0) }
 /** Só a etapa 1 pesa: o resto do formulário pode estar pela metade. */
-const soOCusto = (c: Campos): Campos => ({ ...c, cartao: '', comissao: '', canal: 'proprio' })
+const soOCusto = (c: Campos): Campos => ({
+  ...c,
+  cartao: '',
+  comissao: '',
+  canal: 'proprio',
+  frete_venda: '',
+  imposto_por_fora: '',
+})
 
 /** Erros de uma etapa: campo a campo e, se tudo leu, os que dependem de mais de um. */
 export function errosDaEtapa(n: Nicho, etapa: number, c: Campos): Erros {
   const erros = errosDosCampos(n, etapa, c)
-  const r = [() => montarBase(n, soOCusto(c), SEM_VENDA), () => rateioDe(c), () => impostoDe(c)][
+  const r = [() => montarBase(n, soOCusto(c), SEM_VENDA), () => rateioDe(c), () => impostoDe(n, c)][
     etapa
   ]?.()
   if (r && !r.ok) for (const p of r.erros) if (p.campo) erros[p.campo] ??= p.mensagem
   if (etapa === 0 && n === 'gastronomia_alimentacao' && c.itens.every(emBranco)) {
     erros.itens = 'Coloque pelo menos um ingrediente.'
   }
-  if (etapa === 0 && n === 'gastronomia_alimentacao' && !vazio(c.minutos) && vazio(c.valor_hora)) {
-    erros.valor_hora = 'Hora de quem faz: preencha, ou apague o tempo de preparo.'
+  if (etapa === 0 && n === 'gastronomia_alimentacao' && !vazio(c.minutos) && semMaoDeObra(c)) {
+    const [campo, rotulo] = peloSalario(c)
+      ? ['salario_mes', 'Salário de quem faz']
+      : ['valor_hora', 'Hora de quem faz']
+    erros[campo] = `${rotulo}: preencha, ou apague o tempo de preparo.`
   }
   return erros
 }
@@ -212,7 +271,13 @@ export function errosDaEtapa(n: Nicho, etapa: number, c: Campos): Erros {
 export const primeiraEtapaComErro = (n: Nicho, c: Campos): number =>
   NICHOS[n].etapas.findIndex((_, i) => Object.keys(errosDaEtapa(n, i, c)).length > 0)
 
-export type Parcial = { custo: Decimal | null; percentuais: Decimal }
+export type Parcial = {
+  custo: Decimal | null
+  percentuais: Decimal
+  /** partes dos percentuais, para a barra do preço */
+  custoFixo: Decimal
+  lucro: Decimal
+}
 
 /** O que já dá para somar com o formulário pela metade. */
 export function parcialDe(n: Nicho, c: Campos): Parcial {
@@ -231,18 +296,30 @@ export function parcialDe(n: Nicho, c: Campos): Parcial {
     const estrutura = r.metodo === 'hora' ? ler(r.custoHoraEstrutura) : null
     if (r.metodo === 'hora' && estrutura) custos.push(estrutura.times(r.horas))
     if (c.canal === 'marketplace') custos.push(...validos([numero(c.marketplace_fixa)]))
+    if (!cobraPorHora(n)) custos.push(...validos([numero(c.frete_venda)]))
   }
 
-  const imposto = impostoDe(c)
+  const imposto = impostoDe(n, c)
+  const comissao = ler(fracao(c.comissao))
+  // com parceiro, o imposto do salão cai só sobre o que resta da comissão
+  const doSalao = ehParceiro(n, c) && comissao ? UM.minus(comissao) : UM
+  // cartão e aplicativo cobram sobre o total pago, com o imposto por fora
+  const total = UM.plus(ler(porForaDe(c)) ?? 0)
   const percentuais = validos([
     rateio.ok && rateio.valor.metodo === 'faturamento' ? rateio.valor.fracao : 0,
-    imposto.ok ? imposto.valor : 0,
-    fracao(c.cartao),
-    fracao(c.comissao),
-    c.canal === 'marketplace' ? fracao(c.marketplace) : 0,
+    imposto.ok && imposto.valor !== '' ? imposto.valor.times(doSalao) : 0,
+    ler(fracao(c.cartao))?.times(total),
+    comissao,
+    c.canal === 'marketplace' ? ler(fracao(c.marketplace))?.times(total) : 0,
     fracao(c.lucro),
   ])
-  return { custo: custos.length > 0 ? somar(custos) : null, percentuais: somar(percentuais) }
+  const fixo = rateio.ok && rateio.valor.metodo === 'faturamento' ? rateio.valor.fracao : 0
+  return {
+    custo: custos.length > 0 ? somar(custos) : null,
+    percentuais: somar(percentuais),
+    custoFixo: somar(validos([fixo])),
+    lucro: somar(validos([fracao(c.lucro)])),
+  }
 }
 
 /**
@@ -253,9 +330,24 @@ export function parcialDe(n: Nicho, c: Campos): Parcial {
 export function custosFixosDoMes(n: Nicho, c: Campos): Decimal | null {
   const custos = ler(numero(c.custos_fixos_mes))
   if (!custos || (c.metodo_fixo !== 'mes' && c.metodo_fixo !== 'hora_mes')) return null
-  const hora = n === 'comercio_varejo' ? null : ler(numero(c.valor_hora))
+  if (n === 'comercio_varejo' || semMaoDeObra(c)) return custos
+  if (peloSalario(c)) {
+    // na jornada, o salário informado é o de cada pessoa
+    const pessoas = c.metodo_fixo === 'hora_mes' ? ler(numero(c.pessoas)) : UM
+    const salario = ler(numero(c.salario_mes))
+    return salario && pessoas ? custos.plus(salario.times(pessoas)) : null
+  }
+  const hora = ler(numero(c.valor_hora))
   if (!hora || hora.isZero() || c.mao_tipo === 'variavel') return custos
-  if (!cobraPorHora(n)) return null // na cozinha a folha do mês não foi informada
+  if (!cobraPorHora(n)) return null // na cozinha, a hora sozinha não diz a folha do mês
   const horas = horasProdutivas(jornadaDe(c))
   return horas.ok ? custos.plus(hora.times(horas.valor)) : null
+}
+
+/** O que falta informar para o ponto de equilíbrio aparecer. */
+export function faltaParaOEquilibrio(n: Nicho, c: Campos): string | null {
+  if (custosFixosDoMes(n, c) || c.metodo_fixo === 'nenhum') return null
+  return c.metodo_fixo === 'mes' || c.metodo_fixo === 'hora_mes'
+    ? 'Para calcular, informe a mão de obra pelo salário do mês.'
+    : 'Para calcular, informe o custo fixo pelos gastos do mês.'
 }

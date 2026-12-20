@@ -4,16 +4,23 @@ import { describe, expect, it } from 'vitest'
 import {
   aliquotaEfetiva,
   analisarPreco,
+  type Anexo,
+  anexoPeloFatorR,
   aplicarAcrescimo,
   arredondarFechando,
   type BasePreco,
+  comCustoFixoEmReais,
+  custoHoraTrabalho,
   Decimal,
   formarPreco,
   ler,
   markupParaMargem,
   pontoDeEquilibrio,
+  precoMinimo,
   type Resultado,
+  simplesNacional,
   somar,
+  tetoDoMei,
 } from './index'
 
 const base = (custo: number | string, extra: Partial<BasePreco> = {}): BasePreco => ({
@@ -168,5 +175,112 @@ describe('Simples Nacional', () => {
     const faixa = { aliquotaNominal: 0.095, parcelaADeduzir: 13860 }
     expect(codigos(aliquotaEfetiva(0, faixa))).toEqual(['valor_invalido'])
     expect(codigos(aliquotaEfetiva(1000, faixa))).toEqual(['valor_invalido'])
+  })
+})
+
+describe('tabelas do Simples', () => {
+  const efetiva = (rbt12: number, anexo: Anexo) => {
+    const r = simplesNacional(rbt12, anexo)
+    if (!r.ok) throw new Error(r.erros[0]?.mensagem)
+    return `${r.valor.faixa}ª ${r.valor.efetiva.times(100).toFixed(2)}`
+  }
+  it('a faixa sai da receita', () => {
+    expect(efetiva(100000, 'I')).toBe('1ª 4.00')
+    expect(efetiva(180000, 'I')).toBe('1ª 4.00')
+    expect(efetiva(300000, 'I')).toBe('2ª 5.32')
+    expect(efetiva(100000, 'V')).toBe('1ª 15.50')
+  })
+  it('nas quatro primeiras viradas de faixa a alíquota quase não salta', () => {
+    // confere a digitação: a parcela a deduzir existe para emendar as faixas
+    for (const anexo of ['I', 'III', 'IV', 'V'] as const) {
+      for (const limite of [180000, 360000, 720000, 1800000]) {
+        const [antes, depois] = [limite, limite + 1].map((v) => {
+          const r = simplesNacional(v, anexo)
+          return r.ok ? r.valor.efetiva.toNumber() : NaN
+        })
+        expect(Math.abs(depois! - antes!), `${anexo} ${limite}`).toBeLessThan(0.0001)
+      }
+    }
+  })
+  it('recusa receita inválida ou acima do limite', () => {
+    expect(codigos(simplesNacional('', 'I'))).toEqual(['valor_invalido'])
+    expect(codigos(simplesNacional(4800001, 'I'))).toEqual(['valor_invalido'])
+  })
+  it('Fator R: 28% exatos já é Anexo III', () => {
+    expect(anexoPeloFatorR(28000, 100000)).toEqual({ ok: true, valor: 'III' })
+    expect(anexoPeloFatorR(27999, 100000)).toEqual({ ok: true, valor: 'V' })
+    expect(codigos(anexoPeloFatorR('', 0))).toEqual(['valor_invalido', 'valor_invalido'])
+  })
+  it('teto do MEI por ano', () => {
+    expect([2010, 2026, 2027, 2030].map((a) => tetoDoMei(a).toString())).toEqual([
+      '81000',
+      '81000',
+      '110000',
+      '110000',
+    ])
+  })
+})
+
+describe('testar outro preço', () => {
+  const hamburguer = base(18, {
+    despesasVariaveis: [{ id: 'taxas', rotulo: 'Taxas', fracao: 0.07, base: 'preco' }],
+    rateio: { metodo: 'faturamento', fracao: 0.18 },
+  })
+  const formado = (b: BasePreco, lucro: number) => {
+    const r = formarPreco({ ...b, lucro })
+    if (!r.ok) throw new Error('deveria calcular')
+    return r.valor.memoria
+  }
+  it('o custo fixo em reais não baixa com o desconto', () => {
+    const presa = comCustoFixoEmReais(hamburguer, formado(hamburguer, 0.15))
+    const lucro = (p: number) => {
+      const r = analisarPreco(presa, p)
+      return r.ok && r.valor.memoria.lucro.toFixed(2)
+    }
+    expect([30, 27, 24].map(lucro)).toEqual(['4.50', '1.71', '-1.08'])
+    const minimo = precoMinimo(hamburguer, formado(hamburguer, 0.15))
+    expect(minimo.ok && minimo.valor.toFixed(2)).toBe('25.16') // 23,40 ÷ 0,93
+  })
+  it('por hora ou sem custo fixo, não há o que prender', () => {
+    const hora = base(10, { rateio: { metodo: 'hora', horas: 1, custoHoraEstrutura: 5 } })
+    expect(comCustoFixoEmReais(hora, formado(hora, 0.1))).toBe(hora)
+    const zero = base(10, { rateio: { metodo: 'faturamento', fracao: 0 } })
+    const r = analisarPreco(comCustoFixoEmReais(zero, formado(zero, 0.1)), 20)
+    expect(r.ok && r.valor.avisos.map((a) => a.codigo)).toEqual(['custo_fixo_ausente'])
+  })
+  it('no preço mínimo nunca há prejuízo', () => {
+    for (let c = 1; c <= 400; c++) {
+      const b = base(c * 0.37, {
+        despesasVariaveis: [
+          { id: 'a', rotulo: 'A', fracao: 0.0673, base: 'preco' },
+          { id: 'b', rotulo: 'B', fracao: 0.0319, base: 'total' },
+        ],
+      })
+      const m = formado(b, 0.2)
+      const minimo = precoMinimo(b, m)
+      if (!minimo.ok) throw new Error('deveria calcular')
+      const presa = comCustoFixoEmReais(b, m)
+      const r = analisarPreco(presa, minimo.valor)
+      expect(r.ok && r.valor.memoria.lucro.toNumber()).toBeGreaterThanOrEqual(0)
+      const exato = m.linhas[0]!.valor.plus(m.linhas.find((l) => l.id === 'custo_fixo')!.valor)
+      expect(minimo.valor.minus(exato.dividedBy('0.9008')).abs().toNumber()).toBeLessThan(0.04)
+    }
+  })
+  it('devolve o erro dos dados, e recusa custo fixo negativo', () => {
+    const m = formado(hamburguer, 0.15)
+    expect(codigos(precoMinimo({ ...hamburguer, custos: [] }, { ...m, linhas: [] }))).toEqual([
+      'custo_zero',
+    ])
+    expect(
+      codigos(formarPreco({ ...base(1, { rateio: { metodo: 'valor', valor: -1 } }), lucro: 0 })),
+    ).toEqual(['valor_negativo'])
+  })
+})
+
+describe('hora de trabalho', () => {
+  it('3.520 por mês em 132 horas vendidas', () => {
+    const r = custoHoraTrabalho(3520, 132)
+    expect(r.ok && r.valor.toFixed(2)).toBe('26.67')
+    expect(codigos(custoHoraTrabalho('', 0))).toEqual(['valor_invalido', 'valor_invalido'])
   })
 })

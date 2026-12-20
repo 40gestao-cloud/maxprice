@@ -5,6 +5,8 @@
   --color-marca: #014a5b;
   --color-marca-escura: #003441;
   --color-marca-clara: #dcecf0;
+  --color-marca-media: #3d8796;
+  --color-marca-suave: #9cc3cb;
   --color-lucro: #ffcc00;
   --color-tinta: #14262b;
   --color-secundario: #48606a;
@@ -16,10 +18,102 @@
   --color-aviso-claro: #fff3cd;
 }
 
+/* Cada nicho troca a cor principal dentro das telas dele. O comércio usa a da logo.
+   Todas têm o mesmo peso; o amarelo é sempre o lucro. */
+/* vinho */
+[data-nicho='gastronomia_alimentacao'] {
+  --color-marca: #6b1f35;
+  --color-marca-escura: #4c1425;
+  --color-marca-clara: #f5e3e8;
+  --color-marca-media: #a8566f;
+  --color-marca-suave: #dcaebc;
+}
+/* ameixa */
+[data-nicho='beleza_estetica'] {
+  --color-marca: #4d2f63;
+  --color-marca-escura: #372047;
+  --color-marca-clara: #ece5f2;
+  --color-marca-media: #8a66a5;
+  --color-marca-suave: #c9b5d8;
+}
+/* musgo */
+[data-nicho='gestao_servicos'] {
+  --color-marca: #46501f;
+  --color-marca-escura: #313815;
+  --color-marca-clara: #eaeeda;
+  --color-marca-media: #7f8c45;
+  --color-marca-suave: #c4cc9d;
+}
+
+@layer components {
+  /* acabamento: base sólida, sem sombra borrada */
+  .cartao {
+    box-shadow: 0 3px 0 var(--color-linha);
+  }
+  .etiqueta {
+    --corte: 2.75rem;
+    border-radius: 1rem;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--corte)) 0,
+      100% var(--corte),
+      100% calc(100% - var(--corte)),
+      calc(100% - var(--corte)) 100%,
+      0 100%
+    );
+  }
+  /* o relevo acompanha o recorte; sem desfoque */
+  .etiqueta-base {
+    filter: drop-shadow(0 4px 0 var(--color-marca-escura));
+  }
+  /* papel picotado embaixo, como uma nota */
+  .recibo {
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 1.5rem
+      100%;
+  }
+  .recibo-base {
+    filter: drop-shadow(0 3px 0 var(--color-linha));
+  }
+  .visor {
+    box-shadow: 0 4px 0 var(--color-marca-escura);
+  }
+  .relevo {
+    box-shadow: 0 4px 0 var(--relevo, var(--color-marca-escura));
+    transition:
+      transform 0.12s,
+      box-shadow 0.12s;
+  }
+  .relevo-erro {
+    --relevo: var(--color-erro-escuro);
+  }
+  .relevo:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--relevo, var(--color-marca-escura));
+  }
+  .relevo:active {
+    transform: translateY(4px);
+    box-shadow: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .relevo {
+      transition: none;
+    }
+  }
+  body:has(input:not([type='radio']):focus) .barra-inferior {
+    display: none;
+  }
+}
+
 @layer base {
   html {
     background: var(--color-fundo);
     color: var(--color-tinta);
+    /* a página não pula quando a barra de rolagem aparece, e os preços se alinham */
+    scrollbar-gutter: stable;
+    font-variant-numeric: tabular-nums;
+  }
+  html:has(.aula) {
+    scrollbar-gutter: auto;
   }
   button:not(:disabled) {
     cursor: pointer;
@@ -27,6 +121,15 @@
   :focus-visible {
     outline: 3px solid var(--color-marca-escura);
     outline-offset: 2px;
+  }
+  .caixa:focus-within {
+    outline: 3px solid var(--color-marca);
+    outline-offset: 0;
+  }
+  .aula :focus-visible,
+  .visor .caixa:focus-within,
+  .visor button:focus-visible {
+    outline-color: white;
   }
   header :focus-visible {
     outline-color: var(--color-lucro);

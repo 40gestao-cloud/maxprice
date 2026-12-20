@@ -20,7 +20,7 @@ const GABARITO: Record<string, [string, string, string]> = {
   executivo: ['12.46', '56', '28.32'],
   corte: ['23.00', '30', '32.86'],
   coloracao: ['123.35', '38', '198.95'],
-  manicure: ['23.20', '40', '38.67'],
+  manicure: ['23.20', '20', '29.00'],
   computador: ['115.00', '29', '161.97'],
   consultoria: ['1010.00', '35', '1553.85'],
   treinamento: ['660.00', '40', '1100.00'],

@@ -1,10 +1,11 @@
 // Ingredientes da receita ou produtos do atendimento, uma linha por item.
 import { enxuto, reais } from '../lib/numeros'
 import { type Erros, type Item, ITEM_VAZIO } from '../simulacao/campos'
-import { correcaoDoItem } from '../simulacao/interpretar'
+import { custoDoItem } from '../simulacao/interpretar'
 import type { Nicho } from '../simulacao/nichos'
 import { Botao } from './base'
 import { Entrada } from './Campo'
+import { Icone } from './Icone'
 
 const MEDIDAS = {
   kg: { rotulo: 'kg', uso: 'g' },
@@ -33,30 +34,58 @@ export function Itens({ nicho, itens, erros, aoMudar }: Props) {
             aoMudar: (v: string) => mudar(i, { [parte]: v }),
           })
           const { uso, rotulo } = medidaDe(item)
-          const custo = receita ? correcaoDoItem(item, i) : null
+          const custo = custoDoItem(nicho, item, i)
           return (
-            <li key={i} className="border-2 border-linha p-3">
+            <li key={i} className="rounded-xl bg-fundo p-3 sm:p-4">
+              <div className="mb-3 flex min-h-11 items-center gap-3">
+                <span className="rounded-full bg-marca px-3 py-0.5 text-sm font-bold whitespace-nowrap text-white">
+                  {nome} {i + 1}
+                </span>
+                <p className="ml-auto text-right whitespace-nowrap" aria-live="polite">
+                  {custo && (
+                    <>
+                      <span className="text-sm max-sm:sr-only">Custa </span>
+                      <strong className="text-marca">{reais(custo.custo)}</strong>
+                    </>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  aria-label={`Tirar ${item.nome.trim() || `${nome} ${i + 1}`}`}
+                  title="Tirar"
+                  onClick={() => aoMudar(itens.filter((_, k) => k !== i))}
+                  className="rounded-xl p-2.5 text-secundario hover:bg-erro-claro hover:text-erro"
+                >
+                  <Icone nome="lixeira" />
+                </button>
+              </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className={receita ? 'sm:col-span-2' : 'sm:col-span-3'}>
-                  <Entrada {...campo('nome')} rotulo={`${nome} ${i + 1}`} texto />
+                  <Entrada {...campo('nome')} rotulo="Nome" texto />
                 </div>
                 {receita && (
                   <div>
                     <label htmlFor={`item${i}_unidade`} className="mb-1 block font-bold">
                       Preço por
                     </label>
-                    <select
-                      id={`item${i}_unidade`}
-                      value={item.unidade}
-                      onChange={(e) => mudar(i, { unidade: e.target.value })}
-                      className="min-h-12 w-full border-2 border-linha bg-white px-3 text-lg"
-                    >
-                      {Object.entries(MEDIDAS).map(([valor, m]) => (
-                        <option key={valor} value={valor}>
-                          {m.rotulo}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <select
+                        id={`item${i}_unidade`}
+                        value={item.unidade}
+                        onChange={(e) => mudar(i, { unidade: e.target.value })}
+                        className="min-h-12 w-full appearance-none rounded-xl border-2 border-linha bg-white px-3 text-lg"
+                      >
+                        {Object.entries(MEDIDAS).map(([valor, m]) => (
+                          <option key={valor} value={valor}>
+                            {m.rotulo}
+                          </option>
+                        ))}
+                      </select>
+                      <Icone
+                        nome="abaixo"
+                        className="pointer-events-none absolute top-3 right-3 size-6 text-marca"
+                      />
+                    </div>
                   </div>
                 )}
                 {receita ? (
@@ -77,28 +106,12 @@ export function Itens({ nicho, itens, erros, aoMudar }: Props) {
                   </>
                 )}
               </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm" aria-live="polite">
-                  {custo && (
-                    <>
-                      Custo na receita: <strong>{reais(custo.custo)}</strong>
-                      {!custo.fatorCorrecao.equals(1) && (
-                        <>
-                          . Fator de correção: <strong>{enxuto(custo.fatorCorrecao, 2)}</strong>
-                        </>
-                      )}
-                    </>
-                  )}
+              {custo?.fator && !custo.fator.equals(1) && (
+                <p className="mt-3 text-sm">
+                  Perde peso na limpeza. Fator de correção:{' '}
+                  <strong>{enxuto(custo.fator, 2)}</strong>
                 </p>
-                <Botao
-                  estilo="secundario"
-                  className="ml-auto"
-                  aria-label={`Tirar ${item.nome.trim() || `${nome} ${i + 1}`}`}
-                  onClick={() => aoMudar(itens.filter((_, k) => k !== i))}
-                >
-                  Tirar
-                </Botao>
-              </div>
+              )}
             </li>
           )
         })}
@@ -115,6 +128,7 @@ export function Itens({ nicho, itens, erros, aoMudar }: Props) {
         data-erro={erros.itens ? '' : undefined}
         onClick={() => aoMudar([...itens, { ...ITEM_VAZIO }])}
       >
+        <Icone nome="mais" className="size-5" />
         {receita ? 'Adicionar ingrediente' : 'Adicionar produto'}
       </Botao>
     </fieldset>

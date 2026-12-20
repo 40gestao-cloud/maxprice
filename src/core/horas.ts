@@ -33,6 +33,18 @@ export function horasProdutivas(j: Jornada): Resultado<Decimal> {
   return { ok: true, valor: pessoas.times(horas).times(dias).times(aproveitamento) }
 }
 
+/**
+ * Salário, encargos e férias ÷ horas vendidas no mês.
+ * Dividir pelas horas pagas deixaria o tempo sem cliente sem ninguém para pagar.
+ */
+export function custoHoraTrabalho(salarioMes: Numero, horasVendidas: Numero): Resultado<Decimal> {
+  const leitor = new Leitor()
+  const salario = leitor.valor(salarioMes, 'salario_mes', 'Salário com encargos')
+  const horas = leitor.positivo(horasVendidas, 'horas_vendidas', 'Horas vendidas no mês')
+  if (!salario || !horas) return { ok: false, erros: leitor.erros }
+  return { ok: true, valor: salario.dividedBy(horas) }
+}
+
 /** Quanto custa manter o negócio aberto em cada hora vendida. */
 export function custoHoraEstrutura(custosFixosMes: Numero, j: Jornada): Resultado<Decimal> {
   const leitor = new Leitor()

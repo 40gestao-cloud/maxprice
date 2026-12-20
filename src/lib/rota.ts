@@ -8,6 +8,8 @@ export type Rota =
   | { tela: 'simulacoes' }
   | { tela: 'casos' }
   | { tela: 'treino'; id: string }
+  | { tela: 'area'; nicho: Nicho }
+  | { tela: 'aula'; nicho: Nicho; slide: number }
   /** cria a simulação e vai para ela; com `caso`, já preenchida */
   | { tela: 'nova'; nicho: Nicho; caso?: string }
   | { tela: 'dados'; id: string; etapa: number }
@@ -17,6 +19,11 @@ export function lerRota(hash: string): Rota {
   const [, tela, id, etapa] = hash.replace(/^#/, '').split('/')
   if (tela === 'simulacoes') return { tela }
   if (tela === 'treino') return id ? { tela, id } : { tela: 'casos' }
+  if (tela === 'area' && ehNicho(id)) return { tela, nicho: id }
+  if (tela === 'aula' && ehNicho(id)) {
+    const n = Number(etapa)
+    return { tela, nicho: id, slide: n >= 1 ? Math.floor(n) - 1 : 0 }
+  }
   if (tela === 'nova' && ehNicho(id)) return { tela, nicho: id, caso: etapa }
   if (tela === 'dados' && id) {
     const n = Number(etapa)
@@ -31,6 +38,8 @@ export const enderecos = {
   simulacoes: '#/simulacoes',
   casos: '#/treino',
   treino: (id: string) => `#/treino/${id}`,
+  area: (nicho: Nicho) => `#/area/${nicho}`,
+  aula: (nicho: Nicho, slide = 0) => `#/aula/${nicho}/${slide + 1}`,
   nova: (nicho: Nicho, caso?: string) => `#/nova/${nicho}${caso ? `/${caso}` : ''}`,
   dados: (id: string, etapa = 0) => `#/dados/${id}/${etapa + 1}`,
   resultado: (id: string) => `#/resultado/${id}`,

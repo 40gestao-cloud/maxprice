@@ -1,0 +1,90 @@
+// A tela de cada área: aprender, treinar e simular, nesta ordem.
+import type { ReactNode } from 'react'
+
+import { AULAS } from '../aulas'
+import { casosDoNicho } from '../casos/casos'
+import { BaixarPptx } from '../componentes/BaixarPptx'
+import { classesBotao, Painel, Titulo } from '../componentes/base'
+import { Icone } from '../componentes/Icone'
+import { enderecos } from '../lib/rota'
+import type { Nicho } from '../simulacao/nichos'
+
+export function Area({ nicho }: { nicho: Nicho }) {
+  const aula = AULAS[nicho]
+  const capa = aula?.slides[0]
+  return (
+    <div data-nicho={nicho}>
+      <Titulo nicho={nicho}>Como você quer começar?</Titulo>
+      <div className={`mt-5 grid gap-4 ${aula ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+        {aula && (
+          <Caminho
+            titulo="Aprender"
+            texto={`Aula em ${aula.slides.length} slides, para ler ou projetar.`}
+          >
+            <a
+              href={enderecos.aula(nicho)}
+              tabIndex={-1}
+              aria-hidden
+              className="relative mt-4 flex aspect-video flex-col justify-center overflow-hidden rounded-xl bg-marca p-5 text-white max-lg:max-w-md"
+            >
+              <Icone
+                nome={nicho}
+                className="absolute -right-6 -bottom-8 size-40 text-marca-escura"
+              />
+              <span className="relative text-2xl leading-tight font-extrabold">{capa?.titulo}</span>
+              <span className="relative text-2xl leading-tight font-extrabold text-marca-suave">
+                {capa?.tipo === 'capa' && capa.destaque}
+              </span>
+            </a>
+            <div className="mt-auto grid gap-3 pt-5">
+              <a href={enderecos.aula(nicho)} className={classesBotao()}>
+                Abrir a aula
+                <Icone nome="seta" className="size-5" />
+              </a>
+              <BaixarPptx aula={aula} className={classesBotao('secundario')} />
+            </div>
+          </Caminho>
+        )}
+        <Caminho titulo="Treinar" texto="Você faz a conta e o app mostra onde errou.">
+          <ul className="mt-4 grid flex-1 auto-rows-fr gap-3">
+            {casosDoNicho(nicho).map((c) => (
+              <li key={c.id}>
+                <a
+                  href={enderecos.treino(c.id)}
+                  className="flex min-h-16 items-center h-full justify-between gap-3 rounded-xl bg-marca-clara px-4 py-3 text-lg leading-snug font-extrabold text-marca hover:bg-marca hover:text-white"
+                >
+                  {c.titulo}
+                  <Icone nome="seta" className="size-5" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Caminho>
+        <Caminho titulo="Simular" texto="Com um produto ou serviço seu.">
+          <div aria-hidden className="etiqueta-base mt-4 max-lg:max-w-md">
+            <div className="etiqueta flex h-44 items-center justify-between bg-marca pr-7 pl-6 text-5xl font-extrabold text-white">
+              R$ ?
+              <span className="size-8 rounded-full bg-white ring-4 ring-marca-escura" />
+            </div>
+          </div>
+          <div className="mt-auto grid pt-5">
+            <a href={enderecos.nova(nicho)} className={classesBotao()}>
+              Nova simulação
+              <Icone nome="seta" className="size-5" />
+            </a>
+          </div>
+        </Caminho>
+      </div>
+    </div>
+  )
+}
+
+type Props = { titulo: string; texto: string; children: ReactNode }
+
+const Caminho = ({ titulo, texto, children }: Props) => (
+  <Painel className="flex flex-col">
+    <h2 className="text-2xl font-extrabold text-marca">{titulo}</h2>
+    <p className="mt-1">{texto}</p>
+    {children}
+  </Painel>
+)

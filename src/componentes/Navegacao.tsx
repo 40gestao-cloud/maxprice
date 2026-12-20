@@ -1,0 +1,103 @@
+// Topo do app e, no celular, a barra de baixo. Os dois usam os mesmos destinos.
+import { enderecos, type Rota } from '../lib/rota'
+import { Icone, type NomeIcone } from './Icone'
+
+type Destino = {
+  nome: NomeIcone
+  href: string
+  rotulo: string
+  curto: string
+  telas: Rota['tela'][]
+}
+const DESTINOS: Destino[] = [
+  {
+    nome: 'inicio',
+    href: enderecos.inicio,
+    rotulo: 'Início',
+    curto: 'Início',
+    telas: ['inicio', 'area', 'aula'],
+  },
+  {
+    nome: 'treinar',
+    href: enderecos.casos,
+    rotulo: 'Treinar',
+    curto: 'Treinar',
+    telas: ['casos', 'treino'],
+  },
+  {
+    nome: 'simulacoes',
+    href: enderecos.simulacoes,
+    rotulo: 'Minhas simulações',
+    curto: 'Simulações',
+    // a simulação aberta já está salva aqui
+    telas: ['simulacoes', 'nova', 'dados', 'resultado'],
+  },
+]
+
+export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
+  return (
+    <header className="bg-marca text-white">
+      <div className="mx-auto flex max-w-6xl items-center justify-center px-4 py-3 sm:justify-between">
+        <a
+          href={enderecos.inicio}
+          className="flex items-center gap-2 rounded-lg text-2xl font-extrabold"
+        >
+          <img src="/simbolo.png" alt="" width="62" height="36" className="h-9 w-auto" />
+          <span className="tracking-tight">
+            Max<span className="text-lucro">Price</span>
+          </span>
+        </a>
+        <nav aria-label="Principal" className="hidden gap-2 sm:flex">
+          {DESTINOS.map((d) => {
+            const atual = d.telas.includes(tela)
+            return (
+              <a
+                key={d.nome}
+                href={d.href}
+                aria-current={atual ? 'page' : undefined}
+                className={`flex min-h-11 items-center gap-2 rounded-full px-4 font-bold ${
+                  atual ? 'bg-white text-marca' : 'hover:bg-marca-escura'
+                }`}
+              >
+                <Icone nome={d.nome} className="size-5" />
+                {d.rotulo}
+              </a>
+            )
+          })}
+        </nav>
+      </div>
+    </header>
+  )
+}
+
+/** Some enquanto a pessoa digita, para não ficar em cima do teclado. */
+export function BarraInferior({ tela }: { tela: Rota['tela'] }) {
+  return (
+    <nav
+      aria-label="Principal"
+      className="barra-inferior fixed inset-x-0 bottom-0 z-10 border-t border-linha bg-white pb-[env(safe-area-inset-bottom)] sm:hidden"
+    >
+      <ul className="grid grid-cols-3">
+        {DESTINOS.map((d) => {
+          const atual = d.telas.includes(tela)
+          return (
+            <li key={d.nome}>
+              <a
+                href={d.href}
+                aria-current={atual ? 'page' : undefined}
+                className={`flex flex-col items-center gap-0.5 py-2 text-sm font-bold ${
+                  atual ? 'text-marca' : 'text-secundario'
+                }`}
+              >
+                <span className={`rounded-full px-5 py-1 ${atual ? 'bg-marca text-white' : ''}`}>
+                  <Icone nome={d.nome} />
+                </span>
+                {d.curto}
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}

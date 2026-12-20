@@ -48,6 +48,8 @@ export type DespesaVariavel = {
 export type Rateio =
   | { metodo: 'faturamento'; fracao: Numero }
   | { metodo: 'hora'; horas: Numero; custoHoraEstrutura: Numero }
+  /** já em R$ por venda: não muda quando o preço muda */
+  | { metodo: 'valor'; valor: Numero }
   | { metodo: 'nenhum' }
 
 /** Tudo o que se sabe da venda antes de definir o preço ou o lucro. */

@@ -1,54 +1,143 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { Botao, classesBotao, Painel, Titulo } from '../componentes/base'
+import { CASOS, casosDoNicho } from '../casos/casos'
+import { Botao, Painel, SubTitulo, Titulo } from '../componentes/base'
+import { Icone } from '../componentes/Icone'
+import { LinhaSimulacao } from '../componentes/LinhaSimulacao'
 import { useInstalar } from '../lib/instalar'
 import { enderecos } from '../lib/rota'
+import { listar, type Simulacao } from '../lib/simulacoes'
 import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
 
+const RECENTES = 3
+
 export function Inicio() {
-  const { podeInstalar, mostrarPassosIOS, instalar } = useInstalar()
-  const [passos, setPassos] = useState(false)
+  const [recentes, setRecentes] = useState<Simulacao[]>([])
+  useEffect(() => {
+    // sem acesso aos dados salvos, a tela só não mostra o "Continuar"
+    listar().then(
+      (todas) => setRecentes(todas.slice(0, RECENTES)),
+      () => undefined,
+    )
+  }, [])
+
   return (
     <>
       <Titulo>O que você vai precificar?</Titulo>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {IDS_NICHOS.map((n) => (
           <a
             key={n}
-            href={enderecos.nova(n)}
-            className="border-2 border-marca bg-marca p-5 text-white hover:bg-marca-escura"
+            data-nicho={n}
+            href={enderecos.area(n)}
+            className="relevo relative flex items-center gap-4 overflow-hidden rounded-2xl bg-marca p-4 text-white sm:flex-col sm:items-start sm:p-5"
           >
-            <span className="block text-2xl font-extrabold">{NICHOS[n].nome}</span>
-            <span className="mt-1 block">{NICHOS[n].exemplo}</span>
-            <span className="mt-4 block font-bold text-lucro">Começar</span>
+            <Icone
+              nome={n}
+              className="absolute -right-5 -bottom-8 hidden size-32 text-marca-escura sm:block"
+            />
+            <span className="rounded-xl bg-white p-2.5 text-marca">
+              <Icone nome={n} className="size-8" />
+            </span>
+            <span className="relative min-w-0 flex-1">
+              <span className="block text-xl font-extrabold sm:text-2xl">{NICHOS[n].nome}</span>
+              <span className="block sm:mt-1">{NICHOS[n].exemplo}</span>
+            </span>
+            <span className="relative flex items-center gap-2 rounded-full bg-white p-2 font-bold text-marca sm:mt-2 sm:py-2 sm:pr-3 sm:pl-4">
+              <span className="sr-only sm:not-sr-only">Começar</span>
+              <Icone nome="seta" className="size-5" />
+            </span>
           </a>
         ))}
       </div>
-      <Painel className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <p className="font-semibold">Quer praticar? Faça a conta e o app mostra onde errou.</p>
-        <a href={enderecos.casos} className={classesBotao()}>
-          Treinar com casos prontos
-        </a>
-      </Painel>
-      {(podeInstalar || mostrarPassosIOS) && (
-        <Painel className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <p className="font-semibold">Instale o MaxPrice para usar sem internet.</p>
-          <Botao
-            estilo="secundario"
-            onClick={() => (podeInstalar ? void instalar() : setPassos(true))}
+
+      <div className={`mt-6 grid gap-4 ${recentes.length > 0 ? 'lg:grid-cols-2' : ''}`}>
+        {recentes.length > 0 && (
+          <Painel>
+            <div className="flex items-center justify-between gap-3">
+              <SubTitulo>Continuar</SubTitulo>
+              <a
+                href={enderecos.simulacoes}
+                className="-mr-3 rounded-full px-3 py-1.5 font-bold text-marca hover:bg-marca-clara"
+              >
+                Ver todas
+              </a>
+            </div>
+            <ul className="mt-2 grid divide-y divide-linha">
+              {recentes.map((s) => (
+                <LinhaSimulacao key={s.id} simulacao={s} />
+              ))}
+            </ul>
+          </Painel>
+        )}
+        <section className="rounded-2xl bg-marca-clara p-4 shadow-[0_3px_0_var(--color-marca-suave)] sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <SubTitulo>Treinar com casos prontos</SubTitulo>
+            <a
+              href={enderecos.casos}
+              className="-mr-3 rounded-full px-3 py-1.5 font-bold whitespace-nowrap text-marca hover:bg-white"
+            >
+              Ver os {CASOS.length}
+            </a>
+          </div>
+          <p className="mt-1">Você faz a conta e o app mostra onde errou.</p>
+          <ul
+            className={`mt-4 grid gap-3 sm:grid-cols-2 ${recentes.length > 0 ? '' : 'lg:grid-cols-4'}`}
           >
-            Instalar o app
-          </Botao>
-          {passos && (
-            <p className="w-full" role="status">
-              No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.
-            </p>
-          )}
-        </Painel>
-      )}
-      <p className="mt-8 text-sm text-secundario">
-        Simulação educacional. Não substitui o contador.
-      </p>
+            {IDS_NICHOS.map((n) => {
+              const caso = casosDoNicho(n)[0]!
+              return (
+                <li key={n} data-nicho={n}>
+                  <a
+                    href={enderecos.treino(caso.id)}
+                    className="recibo-base block h-full rounded-t-xl transition-transform hover:-translate-y-1 motion-reduce:transition-none"
+                  >
+                    <span className="recibo flex h-full flex-col overflow-hidden rounded-t-xl bg-white">
+                      <span className="flex items-center gap-2 bg-marca px-3 py-2 text-sm font-bold text-white">
+                        <Icone nome={n} className="size-5" />
+                        {NICHOS[n].documento}
+                      </span>
+                      <span className="flex flex-1 items-center justify-between gap-3 px-3 pt-3 pb-6 text-lg leading-snug font-extrabold">
+                        {caso.titulo}
+                        <Icone nome="seta" className="size-5 text-marca" />
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      </div>
+
+      <Instalar />
     </>
+  )
+}
+
+function Instalar() {
+  const { podeInstalar, mostrarPassosIOS, instalar } = useInstalar()
+  const [passos, setPassos] = useState(false)
+  if (!podeInstalar && !mostrarPassosIOS) return null
+  return (
+    <Painel className="mt-4 flex flex-wrap items-center gap-4">
+      <img src="/icones/icone-192.png" alt="" className="size-14 rounded-xl" />
+      <div className="min-w-56 flex-1">
+        <SubTitulo>Instalar o MaxPrice</SubTitulo>
+        <p className="mt-1">Funciona sem internet, direto da tela inicial.</p>
+      </div>
+      <Botao
+        estilo="secundario"
+        className="max-sm:w-full"
+        onClick={() => (podeInstalar ? void instalar() : setPassos(true))}
+      >
+        Instalar
+      </Botao>
+      {passos && (
+        <p className="w-full" role="status">
+          No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.
+        </p>
+      )}
+    </Painel>
   )
 }

@@ -1,14 +1,14 @@
 // Treino guiado: o aluno faz a conta e o app explica o erro.
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 
-import { Aviso, Botao, classesBotao, Painel, Titulo } from '../componentes/base'
-import { Entrada } from '../componentes/Campo'
-import { medidaDe } from '../componentes/Itens'
+import { Aviso, Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
+import { Etiqueta } from '../componentes/Etiqueta'
+import { FichaDoCaso } from '../componentes/FichaDoCaso'
+import { Icone } from '../componentes/Icone'
 import { type Caso, casoPorId, CASOS, casosDoNicho } from '../casos/casos'
-import { type Avaliacao, avaliar, passosDoCaso } from '../casos/diagnostico'
+import { type Avaliacao, avaliar, type IdPasso, passosDoCaso } from '../casos/diagnostico'
 import { lerBR } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
-import { camposDaEtapa, type DefCampo } from '../simulacao/campos'
 import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
 
 export function Casos() {
@@ -18,16 +18,20 @@ export function Casos() {
       <p className="mt-2">Escolha um caso, faça as contas e confira cada passo.</p>
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
         {IDS_NICHOS.map((n) => (
-          <section key={n}>
-            <h2 className="text-lg font-extrabold">{NICHOS[n].nome}</h2>
-            <ul className="mt-2 grid gap-2">
+          <section key={n} data-nicho={n} className="cartao overflow-hidden rounded-2xl bg-white">
+            <h2 className="flex items-center gap-3 bg-marca px-4 py-3 text-lg font-extrabold text-white">
+              <Icone nome={n} className="size-7" />
+              {NICHOS[n].nome}
+            </h2>
+            <ul className="grid divide-y divide-linha">
               {casosDoNicho(n).map((c) => (
                 <li key={c.id}>
                   <a
                     href={enderecos.treino(c.id)}
-                    className="flex min-h-14 items-center border-2 border-linha bg-white px-4 py-2 font-bold text-marca hover:border-marca hover:bg-marca-clara"
+                    className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 font-bold -outline-offset-4 hover:bg-marca-clara"
                   >
                     {c.titulo}
+                    <Icone nome="seta" className="size-5 text-marca" />
                   </a>
                 </li>
               ))}
@@ -41,14 +45,19 @@ export function Casos() {
 
 export function Treino({ id }: { id: string }) {
   const caso = casoPorId(id)
-  if (caso) return <Exercicio caso={caso} />
+  if (caso) {
+    return (
+      <div data-nicho={caso.nicho}>
+        <Exercicio caso={caso} />
+      </div>
+    )
+  }
   return (
-    <>
-      <Titulo>Caso não encontrado</Titulo>
-      <a href={enderecos.casos} className={`mt-4 ${classesBotao()}`}>
+    <Vazio icone="treinar" titulo="Caso não encontrado">
+      <a href={enderecos.casos} className={classesBotao()}>
         Ver os casos
       </a>
-    </>
+    </Vazio>
   )
 }
 
@@ -60,6 +69,13 @@ const FIM: Record<Fim, string> = {
   resposta: 'Resposta vista',
 }
 const ERROS_PARA_VER = 2
+const TITULOS: Record<IdPasso, string> = {
+  custo: 'Custo',
+  percentuais: 'Percentuais',
+  divisor: 'Markup divisor',
+  preco: 'Preço de venda',
+  lucro: 'Lucro',
+}
 
 function Exercicio({ caso }: { caso: Caso }) {
   const passos = useMemo(() => passosDoCaso(caso.nicho, caso.campos), [caso])
@@ -95,59 +111,111 @@ function Exercicio({ caso }: { caso: Caso }) {
 
   return (
     <>
-      <Titulo>{caso.titulo}</Titulo>
-      <p className="mt-2 max-w-3xl">{caso.enunciado}</p>
+      <Titulo nicho={caso.nicho}>{caso.titulo}</Titulo>
+      <p className="mt-3 max-w-3xl">{caso.enunciado}</p>
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
-        <DadosDoCaso caso={caso} />
+        <FichaDoCaso caso={caso} />
         <div className="grid gap-4">
-          <ol className="grid gap-2">
-            {fins.map((fim, i) => {
-              const p = passos[i]!
-              return (
-                <li key={p.id} className="border-l-8 border-marca bg-white p-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <span className="font-bold">
-                      {i + 1}. {p.pergunta}
-                    </span>
-                    <span className="text-sm font-semibold text-secundario">{FIM[fim]}</span>
-                  </div>
-                  <p className="mt-1 text-xl font-extrabold text-marca">{p.resposta}</p>
-                  <p>{p.explicacao}</p>
-                </li>
-              )
-            })}
-          </ol>
-          {atual ? (
-            <Painel>
+          {!atual && <Fechamento caso={caso} fins={fins} rever={rever} aoRecomecar={recomecar} />}
+          {fins.length > 0 && (
+            <ol className="cartao divide-y divide-linha rounded-2xl bg-white px-4 sm:px-6">
+              {fins.map((fim, i) => {
+                const p = passos[i]!
+                return (
+                  <li key={p.id}>
+                    {/* aberto só o que acabou de ser respondido */}
+                    <details className="group" open={atual !== undefined && i === fins.length - 1}>
+                      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-lg py-3 [&::-webkit-details-marker]:hidden">
+                        <span className="rounded-full bg-marca p-1 text-white">
+                          <Icone nome="certo" className="size-4" />
+                        </span>
+                        <span className="font-bold">{TITULOS[p.id]}</span>
+                        <span className="ml-auto text-lg font-extrabold text-marca">
+                          {p.resposta}
+                        </span>
+                        <Icone
+                          nome="abaixo"
+                          className="size-5 text-secundario group-open:rotate-180"
+                        />
+                      </summary>
+                      <p className="pb-4 pl-9">
+                        {p.explicacao}{' '}
+                        <span className="ml-1 inline-block rounded-full bg-marca-clara px-2.5 py-0.5 text-sm font-bold text-marca">
+                          {FIM[fim]}
+                        </span>
+                      </p>
+                    </details>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+          {atual && (
+            <section className="visor rounded-2xl bg-marca p-4 text-white sm:p-6">
               <form onSubmit={conferir} noValidate>
-                <p className="text-sm font-semibold text-secundario">
-                  Passo {fins.length + 1} de {passos.length}
-                </p>
-                <Entrada
-                  id="resposta"
-                  rotulo={atual.pergunta}
-                  valor={texto}
-                  aoMudar={setTexto}
-                  antes={atual.unidade === 'R$' ? 'R$' : undefined}
-                  depois={atual.unidade === '%' ? '%' : undefined}
-                />
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-bold">{TITULOS[atual.id]}</p>
+                  <p className="sr-only">
+                    Passo {fins.length + 1} de {passos.length}
+                  </p>
+                  <span aria-hidden className="flex gap-1.5">
+                    {passos.map((p, i) => (
+                      <span
+                        key={p.id}
+                        className={`flex size-7 items-center justify-center rounded-full text-sm font-extrabold ${
+                          i === fins.length
+                            ? 'bg-white text-marca'
+                            : i < fins.length
+                              ? 'bg-marca-media'
+                              : 'bg-marca-escura'
+                        }`}
+                      >
+                        {i < fins.length ? <Icone nome="certo" className="size-4" /> : i + 1}
+                      </span>
+                    ))}
+                  </span>
+                </div>
+                <label
+                  htmlFor="resposta"
+                  className="mt-5 block text-xl leading-snug font-extrabold text-balance sm:text-2xl"
+                >
+                  {atual.pergunta}
+                </label>
+                <div className="caixa mt-5 flex items-center gap-2 rounded-xl border-4 border-marca-escura bg-marca-clara px-4 text-3xl font-extrabold text-marca-escura sm:text-4xl">
+                  {atual.unidade === 'R$' && <span>R$</span>}
+                  <input
+                    id="resposta"
+                    value={texto}
+                    onChange={(e) => setTexto(e.target.value)}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    maxLength={20}
+                    aria-invalid={retorno ? true : undefined}
+                    className="h-18 w-full min-w-0 text-right outline-none"
+                  />
+                  {atual.unidade === '%' && <span>%</span>}
+                </div>
                 {retorno && !retorno.certo && (
-                  <div className="mt-4">
+                  <div className="mt-4 text-tinta">
                     <Aviso tipo="erro">{retorno.mensagem}</Aviso>
                   </div>
                 )}
-                <div className="mt-5 flex flex-wrap justify-end gap-3">
+                <div className="mt-5 flex flex-wrap gap-3 *:flex-1">
                   {tentativas >= ERROS_PARA_VER && (
-                    <Botao estilo="secundario" onClick={() => fechar('resposta')}>
+                    <Botao
+                      estilo="contorno"
+                      className="whitespace-nowrap"
+                      onClick={() => fechar('resposta')}
+                    >
                       Ver a resposta
                     </Botao>
                   )}
-                  <Botao type="submit">Conferir</Botao>
+                  <Botao type="submit" estilo="claro" className="text-lg">
+                    Conferir
+                  </Botao>
                 </div>
               </form>
-            </Painel>
-          ) : (
-            <Fechamento caso={caso} fins={fins} rever={rever} aoRecomecar={recomecar} />
+            </section>
           )}
         </div>
       </div>
@@ -164,70 +232,55 @@ function Fechamento({ caso, fins, rever, aoRecomecar }: PropsFechamento) {
   useEffect(() => placar.current?.focus(), [])
   const proximo = CASOS[(CASOS.indexOf(caso) + 1) % CASOS.length]!
   return (
-    <Painel>
-      <p ref={placar} tabIndex={-1} className="bg-lucro p-4 text-xl font-extrabold">
-        {dePrimeira} de {fins.length} de primeira
-      </p>
-      {rever.length > 0 && (
-        <>
-          <h2 className="mt-5 text-lg font-extrabold">O que rever</h2>
-          <ul className="mt-2 grid list-disc gap-2 pl-5">
-            {rever.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-        </>
-      )}
-      <div className="mt-6 flex flex-wrap gap-3">
-        <a href={enderecos.treino(proximo.id)} className={classesBotao()}>
-          Próximo caso
-        </a>
-        <a href={enderecos.nova(caso.nicho, caso.id)} className={classesBotao('secundario')}>
-          Abrir no simulador
-        </a>
-        <Botao estilo="secundario" onClick={aoRecomecar}>
-          Refazer
-        </Botao>
-      </div>
-    </Painel>
-  )
-}
-
-function comUnidade(def: DefCampo, valor: string): string {
-  if (def.id === 'rendimento' && valor === '1') return '1 porção'
-  if (def.tipo === 'reais') return `R$ ${valor}`
-  if (def.tipo === 'percentual') return `${valor}%`
-  return def.tipo === 'quantidade' && def.unidade ? `${valor} ${def.unidade}` : valor
-}
-
-function DadosDoCaso({ caso: { nicho, campos } }: { caso: Caso }) {
-  const defs = NICHOS[nicho].etapas
-    .flatMap((_, etapa) => camposDaEtapa(nicho, etapa, campos))
-    .filter((d) => d.id !== 'produto' && d.tipo !== 'escolha' && campos[d.id] !== '')
-  const linhas = [
-    ...campos.itens.map((i): [string, string] => [
-      i.nome,
-      nicho === 'gastronomia_alimentacao'
-        ? `${i.bruto} ${medidaDe(i).uso}${i.liquido ? `, limpo ${i.liquido} ${medidaDe(i).uso}` : ''}, a R$\u00a0${i.preco} por ${medidaDe(i).rotulo}`
-        : `R$ ${i.preco} com ${i.embalagem}, usa ${i.usada}`,
-    ]),
-    ...defs.map((d): [string, string] => [d.rotulo, comUnidade(d, campos[d.id])]),
-    ...(campos.regime === 'mei' ? [['Imposto', 'MEI, só o DAS fixo'] as [string, string]] : []),
-  ]
-  return (
-    <Painel>
-      <h2 className="text-lg font-extrabold">Dados do caso</h2>
-      <dl className="mt-2">
-        {linhas.map(([rotulo, valor]) => (
-          <div
-            key={rotulo}
-            className="flex items-baseline justify-between gap-4 border-b border-linha py-2"
-          >
-            <dt>{rotulo}</dt>
-            <dd className="text-right font-bold">{valor}</dd>
-          </div>
-        ))}
-      </dl>
-    </Painel>
+    <>
+      <Etiqueta>
+        <p ref={placar} tabIndex={-1} className="outline-none">
+          <span className="block text-4xl font-extrabold sm:text-5xl">
+            {dePrimeira} de {fins.length}
+          </span>
+          <span className="text-lg font-bold">
+            {dePrimeira === 1 ? 'resposta certa' : 'respostas certas'} de primeira
+          </span>
+        </p>
+        <span aria-hidden className="mt-4 flex gap-2">
+          {fins.map((f, i) => (
+            <span
+              key={i}
+              className={`h-3 w-9 rounded-full ${f === 'primeira' ? 'bg-lucro' : 'bg-marca-media'}`}
+            />
+          ))}
+        </span>
+      </Etiqueta>
+      <Painel>
+        {rever.length > 0 ? (
+          <>
+            <SubTitulo>O que rever</SubTitulo>
+            <ul className="mt-3 grid gap-3">
+              {rever.map((m) => (
+                <li key={m} className="rounded-xl bg-marca-clara p-3">
+                  {m}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <SubTitulo>
+            {dePrimeira === fins.length ? 'Você domina esta conta.' : 'Conta concluída.'}
+          </SubTitulo>
+        )}
+        <div className="mt-5 flex flex-wrap gap-3 max-sm:*:w-full">
+          <a href={enderecos.treino(proximo.id)} className={classesBotao()}>
+            Próximo caso
+            <Icone nome="seta" className="size-5" />
+          </a>
+          <a href={enderecos.nova(caso.nicho, caso.id)} className={classesBotao('secundario')}>
+            Abrir no simulador
+          </a>
+          <Botao estilo="secundario" onClick={aoRecomecar}>
+            Refazer
+          </Botao>
+        </div>
+      </Painel>
+    </>
   )
 }

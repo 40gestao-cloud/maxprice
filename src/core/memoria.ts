@@ -15,6 +15,8 @@ export type BaseLida = {
   despesasVariaveis: (Omit<DespesaVariavel, 'fracao'> & { fracao: Decimal })[]
   /** fração do preço; zero no rateio por hora */
   custoFixo: Decimal
+  /** custo fixo já em R$ por venda; zero nos outros rateios */
+  custoFixoEmReais: Decimal
   impostoPorFora: Decimal
 }
 
@@ -41,15 +43,10 @@ export function montarMemoria(base: BaseLida, preco: Decimal, impostoPorFora: De
       centavos((d.base === 'total' ? precoAoCliente : preco).times(d.fracao)),
     ),
   )
-  const fixo = base.custoFixo.isZero()
+  const valorFixo = centavos(preco.times(base.custoFixo).plus(base.custoFixoEmReais))
+  const fixo = valorFixo.isZero()
     ? []
-    : [
-        linha(
-          'custo_fixo',
-          { id: 'custo_fixo', rotulo: 'Custo fixo' },
-          centavos(preco.times(base.custoFixo)),
-        ),
-      ]
+    : [linha('custo_fixo', { id: 'custo_fixo', rotulo: 'Custo fixo' }, valorFixo)]
 
   const total = (linhas: LinhaMemoria[]) => somar(linhas.map((l) => l.valor))
   const custoDireto = total(custos)

@@ -34,10 +34,13 @@ export function novaSimulacao(nicho: Nicho, campos = camposIniciais(nicho)): Sim
   return recemCriada
 }
 
-/** Campo criado numa versão nova do app entra com o valor inicial. */
+/**
+ * Campo criado numa versão nova do app entra com o valor inicial. As simulações
+ * antigas só tinham a mão de obra por hora, e continuam assim.
+ */
 const completar = (s: Simulacao): Simulacao => ({
   ...s,
-  campos: { ...camposIniciais(s.nicho), ...s.campos },
+  campos: Object.assign(camposIniciais(s.nicho), { mao_metodo: 'hora' }, s.campos),
 })
 
 export const salvar = (s: Simulacao) => set(s.id, s, guarda)
