@@ -9,37 +9,140 @@ import { type Caso, casoPorId, CASOS, casosDoNicho } from '../casos/casos'
 import { type Avaliacao, avaliar, type IdPasso, passosDoCaso } from '../casos/diagnostico'
 import { lerBR } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
+import { guardarPlacar, lerProgresso, type Placar } from '../lib/treino'
 import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
 
+const PASSOS: IdPasso[] = ['custo', 'percentuais', 'divisor', 'preco', 'lucro']
+
 export function Casos() {
+  const [progresso] = useState(lerProgresso)
+  const feitos = CASOS.filter((c) => progresso[c.id]).length
+  const proximo = CASOS.find((c) => !progresso[c.id])
   return (
     <>
       <Titulo>Treinar</Titulo>
       <p className="mt-2">Escolha um caso, faça as contas e confira cada passo.</p>
-      <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        {IDS_NICHOS.map((n) => (
-          <section key={n} data-nicho={n} className="cartao overflow-hidden rounded-2xl bg-white">
-            <h2 className="flex items-center gap-3 bg-marca px-4 py-3 text-lg font-extrabold text-white">
-              <Icone nome={n} className="size-7" />
-              {NICHOS[n].nome}
-            </h2>
-            <ul className="grid divide-y divide-linha">
-              {casosDoNicho(n).map((c) => (
-                <li key={c.id}>
-                  <a
-                    href={enderecos.treino(c.id)}
-                    className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 font-bold -outline-offset-4 hover:bg-marca-clara"
-                  >
-                    {c.titulo}
-                    <Icone nome="seta" className="size-5 text-marca" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+
+      <section className="visor mt-5 grid gap-5 rounded-2xl bg-marca p-4 text-white sm:p-6 lg:grid-cols-[1fr_auto] lg:items-center">
+        <div>
+          <h2 className="font-bold">Seu progresso</h2>
+          <p className="mt-1">
+            <span className="text-4xl font-extrabold sm:text-5xl">{feitos}</span>
+            <span className="text-lg font-bold"> de {CASOS.length} casos feitos</span>
+          </p>
+          {/* um traço por caso, na cor da área: aceso quando feito */}
+          <span aria-hidden className="mt-3 flex max-w-md gap-1">
+            {CASOS.map((c) => (
+              <span
+                key={c.id}
+                data-nicho={c.nicho}
+                className={`h-2.5 flex-1 rounded-full ${progresso[c.id] ? 'bg-lucro' : 'bg-marca-escura'}`}
+              />
+            ))}
+          </span>
+          <ol aria-label="Em cada caso" className="mt-5 flex flex-wrap gap-2 text-sm font-bold">
+            {PASSOS.map((p, i) => (
+              <li
+                key={p}
+                className="flex items-center gap-2 rounded-full bg-marca-escura py-1 pr-3 pl-1"
+              >
+                <span className="flex size-6 items-center justify-center rounded-full bg-white text-marca">
+                  {i + 1}
+                </span>
+                {TITULOS[p]}
+              </li>
+            ))}
+          </ol>
+        </div>
+        {proximo ? (
+          <a
+            href={enderecos.treino(proximo.id)}
+            className={`${classesBotao('claro')} text-lg lg:min-w-64`}
+          >
+            {feitos === 0 ? 'Começar' : 'Continuar'}: {proximo.titulo}
+            <Icone nome="seta" className="size-5 shrink-0" />
+          </a>
+        ) : (
+          <p className="rounded-xl bg-lucro px-5 py-3 text-lg font-extrabold text-tinta">
+            Todos os casos feitos!
+          </p>
+        )}
+      </section>
+
+      <div className="mt-8 grid gap-8">
+        {IDS_NICHOS.map((n) => {
+          const casos = casosDoNicho(n)
+          const daArea = casos.filter((c) => progresso[c.id]).length
+          return (
+            <section key={n} data-nicho={n} aria-labelledby={`area-${n}`}>
+              <div className="flex items-center gap-3">
+                <span className="rounded-xl bg-marca p-2 text-white">
+                  <Icone nome={n} className="size-6" />
+                </span>
+                <h2 id={`area-${n}`} className="text-xl font-extrabold">
+                  {NICHOS[n].nome}
+                </h2>
+                <span className="ml-auto rounded-full bg-marca-clara px-3 py-1 text-sm font-bold text-marca">
+                  {daArea} de {casos.length}
+                </span>
+              </div>
+              <ul className="mt-3 grid gap-4 sm:grid-cols-3">
+                {casos.map((c) => (
+                  <li key={c.id}>
+                    <CartaoDoCaso caso={c} placar={progresso[c.id]} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        })}
       </div>
     </>
+  )
+}
+
+/** O caso como uma nota da área: documento no topo, o que ensina e como foi. */
+function CartaoDoCaso({ caso: c, placar }: { caso: Caso; placar: Placar | undefined }) {
+  return (
+    <a
+      href={enderecos.treino(c.id)}
+      className="recibo-base group block h-full rounded-t-2xl transition-transform hover:-translate-y-1 motion-reduce:transition-none"
+    >
+      <span className="recibo flex h-full flex-col overflow-hidden rounded-t-2xl bg-white">
+        <span className="flex items-center gap-2 bg-marca px-4 py-2.5 text-sm font-bold text-white">
+          <Icone nome={c.nicho} className="size-5" />
+          {NICHOS[c.nicho].documento}
+          <span className="ml-auto rounded-full bg-marca-escura px-2.5 py-0.5 text-xs">
+            Caso {CASOS.indexOf(c) + 1}
+          </span>
+        </span>
+        <span className="flex flex-1 flex-col gap-2 px-4 pt-4 pb-8">
+          <span className="text-lg leading-snug font-extrabold">{c.titulo}</span>
+          <span className="self-start rounded-full bg-marca-clara px-2.5 py-0.5 text-sm font-bold text-marca">
+            {c.tema}
+          </span>
+          <span className="mt-auto flex items-center justify-between gap-3 border-t-2 border-dashed border-linha pt-3 font-bold">
+            {placar ? (
+              <span className="flex items-center gap-2">
+                <span className="rounded-full bg-lucro p-1 text-tinta">
+                  <Icone nome="certo" className="size-4" />
+                </span>
+                {placar.acertos} de {placar.total} de primeira
+              </span>
+            ) : (
+              <span className="text-secundario">Não feito</span>
+            )}
+            <span className="flex items-center gap-1 text-marca">
+              {placar ? 'Refazer' : 'Fazer'}
+              <Icone
+                nome="seta"
+                className="size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+              />
+            </span>
+          </span>
+        </span>
+      </span>
+    </a>
   )
 }
 
@@ -230,6 +333,10 @@ function Fechamento({ caso, fins, rever, aoRecomecar }: PropsFechamento) {
   const placar = useRef<HTMLParagraphElement>(null)
   // traz o resultado para a tela e faz o leitor de tela anunciar
   useEffect(() => placar.current?.focus(), [])
+  useEffect(
+    () => guardarPlacar(caso.id, { acertos: dePrimeira, total: fins.length }),
+    [caso.id, dePrimeira, fins.length],
+  )
   const proximo = CASOS[(CASOS.indexOf(caso) + 1) % CASOS.length]!
   return (
     <>

@@ -1,15 +1,30 @@
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 
-import { Aviso, Botao, classesBotao, Confirmar, Painel, Titulo, Vazio } from '../componentes/base'
+import { Aviso, Botao, classesBotao, Confirmar, Titulo, Vazio } from '../componentes/base'
+import { BarraPreco } from '../componentes/BarraPreco'
+import { EtiquetaMini } from '../componentes/Etiqueta'
 import { Icone } from '../componentes/Icone'
-import { LinhaSimulacao, nomeDe } from '../componentes/LinhaSimulacao'
+import { nomeDe } from '../componentes/LinhaSimulacao'
+import { partesDe } from '../componentes/partesDoPreco'
+import { porcento, reais } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
 import { apagar, apagarTudo, listar, type Simulacao } from '../lib/simulacoes'
+import { apagarProgresso } from '../lib/treino'
+import { precoDosCampos } from '../simulacao/interpretar'
+import { IDS_NICHOS, type Nicho, NICHOS } from '../simulacao/nichos'
+
+const quando = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
 
 export function Simulacoes() {
   const [lista, setLista] = useState<Simulacao[] | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [confirmar, setConfirmar] = useState<Simulacao | 'tudo' | null>(null)
+  const [filtro, setFiltro] = useState<Nicho | null>(null)
 
   useEffect(() => {
     listar().then(setLista, () => setFalhou(true))
@@ -17,6 +32,7 @@ export function Simulacoes() {
 
   const remover = async (alvo: Simulacao | 'tudo') => {
     try {
+      if (alvo === 'tudo') apagarProgresso()
       await (alvo === 'tudo' ? apagarTudo() : apagar(alvo.id))
       setLista(await listar())
     } catch {
@@ -24,12 +40,24 @@ export function Simulacoes() {
     }
   }
 
+  const areas = IDS_NICHOS.filter((n) => lista?.some((s) => s.nicho === n))
+  // a área filtrada pode ficar vazia depois de apagar
+  const ativo = filtro && areas.includes(filtro) ? filtro : null
+  const visiveis = lista?.filter((s) => !ativo || s.nicho === ativo) ?? []
+
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Titulo>Minhas simulações</Titulo>
+        <div>
+          <Titulo>Minhas simulações</Titulo>
+          {lista && lista.length > 0 && (
+            <p className="mt-1 text-secundario">
+              {lista.length} {lista.length === 1 ? 'preço salvo' : 'preços salvos'} neste aparelho
+            </p>
+          )}
+        </div>
         {lista && lista.length > 0 && (
-          <a href={enderecos.inicio} className={classesBotao()}>
+          <a href={enderecos.inicio} className={`${classesBotao()} max-sm:w-full`}>
             <Icone nome="mais" className="size-5" />
             Nova simulação
           </a>
@@ -49,25 +77,33 @@ export function Simulacoes() {
       )}
       {lista && lista.length > 0 && (
         <>
-          <Painel className="mt-5">
-            <ul className="grid divide-y divide-linha">
-              {lista.map((s) => (
-                <LinhaSimulacao key={s.id} simulacao={s}>
-                  <button
-                    type="button"
-                    aria-label={`Apagar ${nomeDe(s)}`}
-                    title="Apagar"
-                    onClick={() => setConfirmar(s)}
-                    className="-mr-2 rounded-xl p-2.5 text-secundario hover:bg-erro-claro hover:text-erro"
-                  >
-                    <Icone nome="lixeira" />
-                  </button>
-                </LinhaSimulacao>
+          {areas.length > 1 && (
+            <div
+              role="group"
+              aria-label="Mostrar"
+              className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] pt-1 pb-2 sm:mx-0 sm:flex-wrap sm:px-0"
+            >
+              <Filtro ativo={!ativo} aoEscolher={() => setFiltro(null)}>
+                Todas <Contagem>{lista.length}</Contagem>
+              </Filtro>
+              {areas.map((n) => (
+                <Filtro key={n} nicho={n} ativo={ativo === n} aoEscolher={() => setFiltro(n)}>
+                  <Icone nome={n} className="size-5" />
+                  {NICHOS[n].nome}
+                  <Contagem>{lista.filter((s) => s.nicho === n).length}</Contagem>
+                </Filtro>
               ))}
-            </ul>
-          </Painel>
-          <Painel className="mt-6 flex flex-wrap items-center justify-between gap-4">
-            <p>
+            </div>
+          )}
+          <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {visiveis.map((s) => (
+              <li key={s.id}>
+                <CartaoSimulacao simulacao={s} aoApagar={() => setConfirmar(s)} />
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-2 border-dashed border-linha p-4">
+            <p className="min-w-56 flex-1">
               <strong>Computador da escola?</strong> Apague tudo antes de sair.
             </p>
             <Botao
@@ -75,23 +111,117 @@ export function Simulacoes() {
               className="max-sm:w-full"
               onClick={() => setConfirmar('tudo')}
             >
+              <Icone nome="lixeira" className="size-5" />
               Limpar este aparelho
             </Botao>
-          </Painel>
+          </div>
         </>
       )}
       {confirmar && (
         <Confirmar
-          titulo={confirmar === 'tudo' ? 'Limpar este aparelho?' : 'Apagar a simulação?'}
+          titulo={confirmar === 'tudo' ? 'Limpar este aparelho?' : `Apagar “${nomeDe(confirmar)}”?`}
           acao={confirmar === 'tudo' ? 'Apagar tudo' : 'Apagar'}
           aoConfirmar={() => void remover(confirmar)}
           aoFechar={() => setConfirmar(null)}
         >
           {confirmar === 'tudo'
-            ? 'Todas as simulações salvas aqui serão apagadas. Não dá para desfazer.'
+            ? 'As simulações e o progresso do Treinar salvos aqui serão apagados. Não dá para desfazer.'
             : 'Não dá para desfazer.'}
         </Confirmar>
       )}
     </>
+  )
+}
+
+type PropsFiltro = {
+  nicho?: Nicho
+  ativo: boolean
+  aoEscolher: () => void
+  children: ReactNode
+}
+
+const Filtro = ({ nicho, ativo, aoEscolher, children }: PropsFiltro) => (
+  <button
+    type="button"
+    data-nicho={nicho}
+    aria-pressed={ativo}
+    onClick={aoEscolher}
+    className={`flex min-h-11 shrink-0 items-center whitespace-nowrap gap-2 rounded-full px-4 font-bold ${
+      ativo
+        ? 'bg-marca text-white'
+        : 'bg-white text-marca shadow-[0_2px_0_var(--color-linha)] hover:bg-marca-clara'
+    }`}
+  >
+    {children}
+  </button>
+)
+
+const Contagem = ({ children }: { children: ReactNode }) => (
+  <span className="rounded-full bg-black/10 px-2 text-sm">{children}</span>
+)
+
+type PropsCartao = { simulacao: Simulacao; aoApagar: () => void }
+
+/** A simulação como uma nota da área: o preço na etiqueta e para onde ele vai. */
+function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
+  const r = precoDosCampos(s.nicho, s.campos)
+  const m = r.ok ? r.valor.memoria : null
+  return (
+    <article data-nicho={s.nicho} className="recibo-base h-full">
+      <div className="recibo flex h-full flex-col overflow-hidden rounded-t-2xl bg-white pb-6">
+        <div className="flex items-center gap-2 bg-marca py-1.5 pr-1.5 pl-4 text-sm font-bold text-white">
+          <Icone nome={s.nicho} className="size-5" />
+          {NICHOS[s.nicho].nome}
+          <span className="ml-auto font-medium opacity-90">{quando.format(s.atualizadaEm)}</span>
+          <button
+            type="button"
+            aria-label={`Apagar ${nomeDe(s)}`}
+            title="Apagar"
+            onClick={aoApagar}
+            className="rounded-lg p-2 hover:bg-marca-escura"
+          >
+            <Icone nome="lixeira" className="size-5" />
+          </button>
+        </div>
+        <a
+          href={m ? enderecos.resultado(s.id) : enderecos.dados(s.id)}
+          className="group flex flex-1 flex-col gap-4 px-4 pt-4 -outline-offset-4"
+        >
+          <span className="flex items-start justify-between gap-3">
+            <span className="min-w-0 text-lg leading-snug font-extrabold break-words group-hover:underline">
+              {nomeDe(s)}
+            </span>
+            {m ? (
+              <EtiquetaMini>{reais(m.precoAoCliente)}</EtiquetaMini>
+            ) : (
+              <span className="shrink-0 rounded-full bg-aviso-claro px-3 py-1 text-sm font-bold">
+                Incompleta
+              </span>
+            )}
+          </span>
+          {m ? (
+            <span className="mt-auto grid gap-2">
+              <BarraPreco fatias={partesDe(m)} tamanho="mini" />
+              <span className="flex items-center justify-between gap-3 text-sm">
+                <span>
+                  {m.situacao === 'prejuizo' ? 'Prejuízo de ' : 'Lucro de '}
+                  <strong>{reais(m.lucro.abs())}</strong>
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 font-bold ${m.situacao === 'prejuizo' ? 'bg-erro-claro text-erro' : 'bg-lucro text-tinta'}`}
+                >
+                  {porcento(m.margemLucro, 1)} do preço
+                </span>
+              </span>
+            </span>
+          ) : (
+            <span className="mt-auto flex items-center gap-1 font-bold text-marca">
+              Completar os dados
+              <Icone nome="seta" className="size-5" />
+            </span>
+          )}
+        </a>
+      </div>
+    </article>
   )
 }

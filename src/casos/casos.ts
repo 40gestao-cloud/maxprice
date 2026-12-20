@@ -11,6 +11,8 @@ export type Caso = {
   id: string
   nicho: Nicho
   titulo: string
+  /** o que o caso ensina, em poucas palavras */
+  tema: string
   enunciado: string
   campos: Campos
 }
@@ -19,13 +21,14 @@ type Dados = Partial<Omit<Campos, 'itens'>> & { itens?: Partial<Item>[] }
 const caso = (
   nicho: Nicho,
   id: string,
-  titulo: string,
+  [titulo, tema]: [string, string],
   enunciado: string,
   { itens = [], ...dados }: Dados,
 ): Caso => ({
   id,
   nicho,
   titulo,
+  tema,
   enunciado,
   campos: {
     ...camposIniciais(nicho),
@@ -40,7 +43,7 @@ export const CASOS: Caso[] = [
   caso(
     'comercio_varejo',
     'cafe',
-    'Café 500 g',
+    ['Café 500 g', 'Frete do pedido'],
     'O SuperMax recebeu um pedido de café e precisa colocar o preço na gôndola.',
     {
       quantidade_comprada: '40',
@@ -56,7 +59,7 @@ export const CASOS: Caso[] = [
   caso(
     'comercio_varejo',
     'vestido',
-    'Vestido midi',
+    ['Vestido midi', 'Perdas e comissão'],
     'A MaxLook comprou vestidos para a vitrine. Parte das peças costuma chegar com defeito.',
     {
       quantidade_comprada: '20',
@@ -75,7 +78,7 @@ export const CASOS: Caso[] = [
   caso(
     'comercio_varejo',
     'fone',
-    'Fone sem fio',
+    ['Fone sem fio', 'Marketplace'],
     'A TechMax vai vender fones por um marketplace, que cobra comissão e taxa por venda.',
     {
       quantidade_comprada: '50',
@@ -94,7 +97,7 @@ export const CASOS: Caso[] = [
   caso(
     'gastronomia_alimentacao',
     'batata',
-    'Batata rústica',
+    ['Batata rústica', 'Fator de correção'],
     'O MaxChef quer vender batata rústica em porções. A batata perde peso ao ser limpa.',
     {
       itens: [
@@ -116,7 +119,7 @@ export const CASOS: Caso[] = [
   caso(
     'gastronomia_alimentacao',
     'bolo',
-    'Fatia de bolo de cenoura',
+    ['Fatia de bolo de cenoura', 'Rendimento da receita'],
     'A confeitaria do MaxChef corta cada bolo em fatias e vende no balcão.',
     {
       itens: [
@@ -140,7 +143,7 @@ export const CASOS: Caso[] = [
   caso(
     'gastronomia_alimentacao',
     'executivo',
-    'Prato executivo',
+    ['Prato executivo', 'Aplicativo de entrega'],
     'O MaxChef vai vender o prato do almoço por um aplicativo de entrega.',
     {
       itens: [
@@ -164,7 +167,7 @@ export const CASOS: Caso[] = [
   caso(
     'beleza_estetica',
     'corte',
-    'Corte masculino',
+    ['Corte masculino', 'Hora da estrutura'],
     'A barbearia do MaxStudio quer saber quanto cobrar por um corte com finalização.',
     {
       itens: [{ nome: 'Pomada', preco: '40,00', embalagem: '100', usada: '5' }],
@@ -180,7 +183,7 @@ export const CASOS: Caso[] = [
   caso(
     'beleza_estetica',
     'coloracao',
-    'Coloração completa',
+    ['Coloração completa', 'Pausa e aproveitamento'],
     'O salão do MaxStudio faz coloração. Enquanto a tinta age, a profissional atende outra cliente. Nem toda a jornada da equipe vira atendimento.',
     {
       itens: [
@@ -205,7 +208,7 @@ export const CASOS: Caso[] = [
   caso(
     'beleza_estetica',
     'manicure',
-    'Manicure',
+    ['Manicure', 'MEI'],
     'Uma manicure que é MEI atende por conta própria, em uma sala alugada do MaxStudio.',
     {
       itens: [
@@ -224,7 +227,7 @@ export const CASOS: Caso[] = [
   caso(
     'gestao_servicos',
     'computador',
-    'Manutenção de computador',
+    ['Manutenção de computador', 'Material e estrutura'],
     'Um técnico do Max Group vai limpar e reparar um computador.',
     {
       horas: '2',
@@ -240,7 +243,7 @@ export const CASOS: Caso[] = [
   caso(
     'gestao_servicos',
     'consultoria',
-    'Consultoria de processos',
+    ['Consultoria de processos', 'Jornada e deslocamento'],
     'Um consultor do Max Group vai passar uma proposta para organizar o estoque de um cliente.',
     {
       horas: '10',
@@ -258,7 +261,7 @@ export const CASOS: Caso[] = [
   caso(
     'gestao_servicos',
     'treinamento',
-    'Treinamento de vendas',
+    ['Treinamento de vendas', 'Comissão e material'],
     'O Max Group vai treinar a equipe de uma loja, com apostila para os participantes.',
     {
       horas: '8',
