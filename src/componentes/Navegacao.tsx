@@ -36,9 +36,28 @@ const DESTINOS: Destino[] = [
 ]
 
 export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
+  const link = (d: Destino) => {
+    const atual = d.telas.includes(tela)
+    return (
+      <a
+        key={d.nome}
+        href={d.href}
+        aria-current={atual ? 'page' : undefined}
+        className={`flex min-h-11 items-center gap-2 rounded-full px-4 font-bold ${
+          atual ? 'bg-white text-marca' : 'hover:bg-marca-escura'
+        }`}
+      >
+        <Icone nome={d.nome} className="size-5" />
+        {d.rotulo}
+      </a>
+    )
+  }
+  const [inicio, ...outros] = DESTINOS
   return (
     <header className="bg-marca text-white">
       <div className="relative mx-auto flex max-w-6xl items-center justify-center gap-2 px-4 py-3 sm:justify-start">
+        {/* no computador o Início abre o cabeçalho, antes da logo; no celular está na barra de baixo */}
+        <div className="hidden sm:mr-2 sm:flex">{link(inicio!)}</div>
         <a
           href={enderecos.inicio}
           className="flex items-center gap-2 rounded-lg text-2xl font-extrabold"
@@ -55,24 +74,8 @@ export function Cabecalho({ tela }: { tela: Rota['tela'] }) {
             Max<span className="text-lucro">Price</span>
           </span>
         </a>
-        {/* o Início fica junto da logo; os outros destinos, à direita */}
-        <nav aria-label="Principal" className="hidden flex-1 gap-2 sm:ml-3 sm:flex">
-          {DESTINOS.map((d) => {
-            const atual = d.telas.includes(tela)
-            return (
-              <a
-                key={d.nome}
-                href={d.href}
-                aria-current={atual ? 'page' : undefined}
-                className={`flex min-h-11 items-center gap-2 rounded-full px-4 font-bold ${
-                  atual ? 'bg-white text-marca' : 'hover:bg-marca-escura'
-                } ${d.nome === 'treinar' ? 'ml-auto' : ''}`}
-              >
-                <Icone nome={d.nome} className="size-5" />
-                {d.rotulo}
-              </a>
-            )
-          })}
+        <nav aria-label="Principal" className="ml-auto hidden gap-2 sm:flex">
+          {outros.map(link)}
         </nav>
         {/* no celular a logo fica no meio, e o QR code no canto */}
         <div className="absolute right-3 sm:static">
