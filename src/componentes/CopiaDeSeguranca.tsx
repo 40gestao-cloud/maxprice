@@ -65,10 +65,14 @@ export function CopiaDeSeguranca({ aoTrazer }: { aoTrazer: () => void }) {
   return (
     <section
       aria-labelledby="titulo-copia"
-      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-2 border-dashed border-borda p-4"
+      className="cartao flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-white p-4 sm:p-5"
     >
-      <div className="min-w-56 flex-1">
-        <h2 id="titulo-copia" className="font-extrabold">
+      {/* o selo na cor da marca, com relevo, como os cartões das áreas */}
+      <span className="rounded-2xl bg-marca p-3 text-white shadow-[0_3px_0_var(--color-marca-escura)] max-[359px]:hidden">
+        <Icone nome="baixar" className="size-7" />
+      </span>
+      <div className="min-w-48 flex-1">
+        <h2 id="titulo-copia" className="text-lg font-extrabold">
           Cópia de segurança
         </h2>
         <p className="text-secundario">

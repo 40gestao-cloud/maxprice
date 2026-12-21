@@ -113,9 +113,10 @@ export function BarraInferior({ tela }: { tela: Rota['tela'] }) {
   return (
     <nav
       aria-label="Principal, no celular"
-      // a mesma peça do topo, virada para baixo: cor da marca, borda escura e a
-      // tela atual numa aba branca com base sólida
-      className="barra-inferior fixed inset-x-0 print:hidden bottom-0 z-10 border-t-4 border-marca-escura bg-marca pb-[env(safe-area-inset-bottom)] text-white sm:hidden"
+      // a mesma peça do topo, virada para baixo: cor da marca e a tela atual numa aba
+      // branca com base sólida. Sem borda em cima: ao chegar no rodapé, da mesma cor,
+      // ela virava uma faixa escura entre os dois
+      className="barra-inferior fixed inset-x-0 print:hidden bottom-0 z-10 bg-marca pb-[env(safe-area-inset-bottom)] text-white sm:hidden"
     >
       <ul className="grid grid-cols-3 gap-2 px-3 pt-2 pb-2.5">
         {DESTINOS.map((d) => {

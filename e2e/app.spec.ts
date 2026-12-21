@@ -91,7 +91,7 @@ test('a janela de apagar fecha pelo Esc e abre de novo', async ({ page }) => {
   const janela = page.getByRole('dialog')
   await expect(janela).toBeVisible()
   await janela.getByRole('button', { name: /^Apagar$/ }).click()
-  await expect(page.getByText('Nenhuma simulação salva neste aparelho.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Seu primeiro preço começa aqui' })).toBeVisible()
 })
 
 test('comparar dois cenários', async ({ page }) => {
@@ -120,7 +120,7 @@ test('cópia de segurança leva as simulações para outro aparelho', async ({ p
   const outro = await browser.newContext()
   const nova = await outro.newPage()
   await nova.goto('/#/simulacoes')
-  await expect(nova.getByText('Nenhuma simulação salva neste aparelho.')).toBeVisible()
+  await expect(nova.getByRole('heading', { name: 'Seu primeiro preço começa aqui' })).toBeVisible()
   await nova.locator('input[type=file]').setInputFiles(caminho)
   await expect(nova.getByText('1 simulação trazida.')).toBeVisible()
   await expect(nova.getByText('Café 500 g')).toBeVisible()

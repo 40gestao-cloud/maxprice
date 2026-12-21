@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 
-import { Atalho, Aviso, Botao, classesBotao, Confirmar, Titulo, Vazio } from '../componentes/base'
+import { Atalho, Aviso, Botao, classesBotao, Confirmar, Titulo } from '../componentes/base'
 import { BarraPreco } from '../componentes/BarraPreco'
 import { EtiquetaMini } from '../componentes/Etiqueta'
 import { CopiaDeSeguranca } from '../componentes/CopiaDeSeguranca'
@@ -14,6 +14,90 @@ import { apagar, apagarTudo, apagarVarias, listar, type Simulacao } from '../lib
 import { apagarProgresso } from '../lib/treino'
 import { precoDosCampos } from '../simulacao/interpretar'
 import { IDS_NICHOS, type Nicho, NICHOS } from '../simulacao/nichos'
+
+/** O que uma simulação guardada permite: diz ao aluno por que vale salvar. */
+const SERVE_PARA = [
+  { icone: 'simulacoes', texto: 'Voltar e mudar a conta' },
+  { icone: 'comparar', texto: 'Comparar dois cenários' },
+  { icone: 'compartilhar', texto: 'Mandar para o professor' },
+] as const
+
+/**
+ * A pasta ainda vazia: em vez de um quadro branco com "nenhuma", um convite na cor
+ * da marca, com a etiqueta "R$ ?" da capa das aulas e um começo em cada área,
+ * cada um na cor dela.
+ */
+function PastaVazia() {
+  return (
+    <section
+      aria-labelledby="pasta-vazia"
+      className="visor relative mt-5 overflow-hidden rounded-3xl bg-marca p-5 text-white sm:p-8 lg:p-10"
+    >
+      <Icone
+        nome="simulacoes"
+        className="absolute -right-12 -bottom-16 size-56 text-marca-escura sm:size-80"
+      />
+      <div className="relative grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-12">
+        <div className="min-w-0">
+          <p className="inline-flex rounded-full bg-marca-escura px-3 py-1 text-sm font-extrabold tracking-wide text-lucro uppercase">
+            Pasta vazia
+          </p>
+          <h2
+            id="pasta-vazia"
+            className="mt-3 text-3xl leading-tight font-extrabold sm:text-4xl lg:text-5xl"
+          >
+            Seu primeiro preço começa aqui
+          </h2>
+          <p className="mt-3 max-w-2xl text-lg text-marca-clara sm:text-xl">
+            Escolha a área do negócio e faça a conta. Cada preço fica guardado neste aparelho.
+          </p>
+          <nav aria-label="Começar um preço" className="mt-6">
+            <p className="font-extrabold">Começar por</p>
+            <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {IDS_NICHOS.map((n) => (
+                <li key={n} data-nicho={n}>
+                  <a
+                    href={enderecos.nova(n)}
+                    className="group flex min-h-14 items-center gap-3 rounded-2xl bg-white p-2 pr-3 font-extrabold text-marca shadow-[0_4px_0_var(--color-marca-escura)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 motion-reduce:transition-none max-sm:flex-col max-sm:gap-1.5 max-sm:pr-2 max-sm:text-center"
+                  >
+                    <span className="rounded-xl bg-marca p-2 text-white">
+                      <Icone nome={n} className="size-6" />
+                    </span>
+                    <span className="min-w-0 flex-1 break-words">{NICHOS[n].nome}</span>
+                    <Icone
+                      nome="seta"
+                      className="size-5 shrink-0 opacity-60 group-hover:opacity-100 max-sm:hidden"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <ul className="mt-6 flex flex-wrap gap-2 sm:gap-3">
+            {SERVE_PARA.map((u) => (
+              <li
+                key={u.texto}
+                className="flex items-center gap-2 rounded-full bg-marca-escura py-1.5 pr-4 pl-1.5 font-bold"
+              >
+                <span className="rounded-full bg-white p-1.5 text-marca">
+                  <Icone nome={u.icone} className="size-4" />
+                </span>
+                {u.texto}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {/* a etiqueta da capa das aulas: o preço que ainda vai ser descoberto */}
+        <div aria-hidden className="etiqueta-base -rotate-6 max-lg:hidden">
+          <p className="etiqueta flex items-center gap-8 bg-white py-7 pr-8 pl-10 text-7xl leading-none font-extrabold text-marca">
+            R$ ?
+            <span className="size-9 rounded-full bg-marca ring-4 ring-marca-suave" />
+          </p>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 const quando = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -81,15 +165,7 @@ export function Simulacoes() {
           <Aviso tipo="erro">Este navegador não deixou acessar os dados salvos.</Aviso>
         </div>
       )}
-      {lista?.length === 0 && (
-        <>
-          <Vazio icone="simulacoes" texto="Nenhuma simulação salva neste aparelho.">
-            <a href={enderecos.inicio} className={classesBotao()}>
-              Nova simulação
-            </a>
-          </Vazio>
-        </>
-      )}
+      {lista?.length === 0 && <PastaVazia />}
       {lista && lista.length > 0 && (
         <>
           {areas.length > 1 && (
@@ -138,9 +214,13 @@ export function Simulacoes() {
       )}
       {lista && lista.length > 0 && (
         <>
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-2 border-dashed border-borda p-4">
-            <p className="min-w-56 flex-1">
-              <strong>Computador da escola?</strong> Baixe a cópia e apague tudo antes de sair.
+          <div className="cartao mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-white p-4 sm:p-5">
+            <span className="rounded-2xl bg-erro-claro p-3 text-erro max-[359px]:hidden">
+              <Icone nome="lixeira" className="size-7" />
+            </span>
+            <p className="min-w-48 flex-1">
+              <strong className="block text-lg">Computador da escola?</strong>
+              <span className="text-secundario">Baixe a cópia e apague tudo antes de sair.</span>
             </p>
             <Botao
               estilo="perigoSuave"
