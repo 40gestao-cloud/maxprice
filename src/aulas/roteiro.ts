@@ -1,4 +1,4 @@
-// Em que parte do roteiro um slide está: a abertura mostra o número dela.
+// Em que parte do roteiro um slide está: o selo no topo do slide mostra o número dela.
 import type { Aula } from './tipos'
 
 /** Posição da parte no roteiro da aula, contando de 1, e quantas partes há. */

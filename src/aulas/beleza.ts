@@ -79,16 +79,6 @@ export const AULA_BELEZA: Aula = {
 
     // ---------- custo ----------
     {
-      tipo: 'abertura',
-      parte: 'Custo por cliente',
-      icone: 'gota',
-      titulo: 'Custo por cliente',
-      texto: 'O produto que vai no cliente e o tempo de quem atende',
-      icones: ['frasco', 'relogio', 'tesoura'],
-      notas:
-        'Primeira parte. Pergunte o que entra no custo de uma hidratação além da máscara de cabelo. Anote: toalha, luva, a parte do pote usada e o tempo de quem atende.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Custo por cliente',
       icone: 'gota',
@@ -113,7 +103,7 @@ export const AULA_BELEZA: Aula = {
       ],
       lembre: 'Algodão, lâmina e toalha descartável também são custo.',
       notas:
-        'Dê o contraexemplo: o secador não é custo de uma escova, porque dura anos. Ele é um investimento, e a troca dele sai do lucro ou do custo fixo. Peça que a turma liste tudo o que se gasta em uma manicure. Alguém sempre esquece o algodão, a lixa e a acetona.',
+        'Primeira parte. Pergunte o que entra no custo de uma hidratação além da máscara de cabelo. Anote: toalha, luva, a parte do pote usada e o tempo de quem atende. Dê o contraexemplo: o secador não é custo de uma escova, porque dura anos. Ele é um investimento, e a troca dele sai do lucro ou do custo fixo. Peça que a turma liste tudo o que se gasta em uma manicure. Alguém sempre esquece o algodão, a lixa e a acetona.',
     },
     {
       tipo: 'cartoes',
@@ -231,16 +221,6 @@ export const AULA_BELEZA: Aula = {
 
     // ---------- custo fixo por hora ----------
     {
-      tipo: 'abertura',
-      parte: 'Custo fixo por hora',
-      icone: 'cadeira',
-      titulo: 'Custo fixo por hora',
-      texto: 'Quanto custa manter a cadeira por uma hora',
-      icones: ['casa', 'relogio', 'calendario'],
-      notas:
-        'Segunda parte. Na beleza o atendimento é medido em tempo. Pergunte: quanto custa deixar o salão aberto por uma hora, mesmo sem cliente na cadeira?',
-    },
-    {
       tipo: 'conceito',
       parte: 'Custo fixo por hora',
       icone: 'casa',
@@ -264,8 +244,16 @@ export const AULA_BELEZA: Aula = {
         },
       ],
       lembre: 'Na beleza, essas contas são divididas por hora de cadeira.',
+      duvida: {
+        pergunta: 'Qual a diferença entre custo e custo fixo?',
+        resposta: [
+          'Custo é o que o salão gasta por causa de cada atendimento: o produto que vai no cliente e o tempo de quem atende. Atendeu mais, gastou mais.',
+          'Custo fixo é o que chega todo mês, com a agenda cheia ou vazia: aluguel, recepcionista, sistema de agenda. No MaxStudio, são R$\u00a05.280,00 por mês.',
+          'Teste rápido: se a agenda ficasse vazia o mês todo, esse gasto continuaria? Se continua, é custo fixo.',
+        ],
+      },
       notas:
-        'Explique por que se divide por hora: uma limpeza de pele ocupa a cadeira três vezes mais que uma barba, então deve pagar três vezes mais aluguel. Quem vende tempo divide o custo fixo pelo tempo. No comércio, a divisão costuma ser pelo faturamento.',
+        'Segunda parte. Na beleza o atendimento é medido em tempo. Pergunte: quanto custa deixar o salão aberto por uma hora, mesmo sem cliente na cadeira? Explique por que se divide por hora: uma limpeza de pele ocupa a cadeira três vezes mais que uma barba, então deve pagar três vezes mais aluguel. Quem vende tempo divide o custo fixo pelo tempo. No comércio, a divisão costuma ser pelo faturamento.',
     },
     {
       tipo: 'conta',
@@ -303,6 +291,14 @@ export const AULA_BELEZA: Aula = {
         },
       ],
       lembre: 'De 8 horas abertas, o MaxStudio vende 6: são 75%.',
+      duvida: {
+        pergunta: 'Por que dividir só pelas horas vendidas?',
+        resposta: [
+          'As contas do mês são pagas pelos atendimentos, e só há atendimento nas horas com cliente na cadeira.',
+          'O MaxStudio tem 352 horas de jornada no mês (duas profissionais), mas vende 264. R$\u00a05.280,00 ÷ 264 = R$\u00a020,00 por hora.',
+          'Dividindo pelas 352 horas, daria R$\u00a015,00, e no fim do mês faltariam R$\u00a01.320,00.',
+        ],
+      },
       notas:
         'Pergunte à turma qual seria o aproveitamento de um salão de bairro em uma terça e em um sábado. Para descobrir o próprio, anote durante um mês as horas com cliente e divida pelas horas abertas. Confirmar o horário por mensagem no dia anterior costuma reduzir as faltas.',
     },
@@ -376,16 +372,6 @@ export const AULA_BELEZA: Aula = {
 
     // ---------- impostos e taxas ----------
     {
-      tipo: 'abertura',
-      parte: 'Impostos e taxas',
-      icone: 'cartao',
-      titulo: 'Impostos e taxas',
-      texto: 'Imposto, cartão e a comissão de quem atende',
-      icones: ['recibo', 'porcentagem', 'pessoas'],
-      notas:
-        'Terceira parte. Estes gastos só existem quando o atendimento é vendido e crescem junto com o preço. A comissão da equipe entra aqui, em percentual.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Impostos e taxas',
       icone: 'cartao',
@@ -410,8 +396,16 @@ export const AULA_BELEZA: Aula = {
         },
       ],
       lembre: 'Vendeu mais caro, paga mais. Não vendeu, não paga.',
+      duvida: {
+        pergunta: 'Por que o imposto é calculado sobre o preço, e não sobre o custo?',
+        resposta: [
+          'O governo e a maquininha cobram sobre o valor que o cliente paga, porque esse é o valor da venda. Ninguém pergunta quanto a hidratação custou para o salão.',
+          'A R$\u00a080,00, 6% de imposto são R$\u00a04,80 e 4% de cartão são R$\u00a03,20. Cobrando R$\u00a0100,00, o salão pagaria mais: R$\u00a06,00 e R$\u00a04,00.',
+          'Por isso esses percentuais entram no markup divisor, e não somados ao custo.',
+        ],
+      },
       notas:
-        'Os percentuais são didáticos: o imposto real depende do regime da empresa e quem confirma é o contador. No MEI, o imposto é um valor fixo por mês (DAS) e entra no custo fixo. O MaxStudio dos exemplos paga por hora, sem comissão: 6% + 4% = 10%. Há também o salão-parceiro, em que o profissional emite a própria nota.',
+        'Terceira parte. Estes gastos só existem quando o atendimento é vendido e crescem junto com o preço. A comissão da equipe entra aqui, em percentual. Os percentuais são didáticos: o imposto real depende do regime da empresa e quem confirma é o contador. No MEI, o imposto é um valor fixo por mês (DAS) e entra no custo fixo. O MaxStudio dos exemplos paga por hora, sem comissão: 6% + 4% = 10%. Há também o salão-parceiro, em que o profissional emite a própria nota.',
     },
     {
       tipo: 'comparar',
@@ -446,16 +440,6 @@ export const AULA_BELEZA: Aula = {
 
     // ---------- lucro ----------
     {
-      tipo: 'abertura',
-      parte: 'Lucro',
-      icone: 'moedas',
-      titulo: 'Lucro',
-      texto: 'O que sobra de verdade, e para que ele serve',
-      icones: ['cofre', 'crescer', 'alvo'],
-      notas:
-        'Retome a pergunta do começo: qual dos três dá mais lucro em cada venda, e qual dá mais lucro no mês? Deixe a turma votar antes de mostrar os números.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Lucro',
       icone: 'moedas',
@@ -480,7 +464,7 @@ export const AULA_BELEZA: Aula = {
       ],
       lembre: 'Se você atende, receba pelo trabalho. O lucro vem depois.',
       notas:
-        'Quem trabalha por conta própria mistura as duas coisas. Faça a separação: os R$\u00a024,00 da hora pagam a profissional; os R$\u00a016,00 são do negócio. É o lucro que troca o secador, reforma a sala, paga um curso e cobre o mês fraco.',
+        'Retome a pergunta do começo: qual dos três dá mais lucro em cada venda, e qual dá mais lucro no mês? Deixe a turma votar antes de mostrar os números. Quem trabalha por conta própria mistura as duas coisas. Faça a separação: os R$\u00a024,00 da hora pagam a profissional; os R$\u00a016,00 são do negócio. É o lucro que troca o secador, reforma a sala, paga um curso e cobre o mês fraco.',
     },
     {
       tipo: 'conta',
@@ -521,16 +505,6 @@ export const AULA_BELEZA: Aula = {
     },
 
     // ---------- a conta ----------
-    {
-      tipo: 'abertura',
-      parte: 'A conta do preço',
-      icone: 'calculadora',
-      titulo: 'A conta do preço',
-      texto: 'Juntando tudo: o custo dividido pelo markup divisor',
-      icones: ['porcentagem', 'etiqueta', 'certo'],
-      notas:
-        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão.',
-    },
     {
       tipo: 'passos',
       parte: 'A conta do preço',
@@ -580,7 +554,7 @@ export const AULA_BELEZA: Aula = {
         resultado: { nome: 'Preço', valor: 'R$\u00a080,00' },
       },
       notas:
-        'Explique o divisor assim: se 30% do preço já tem dono, sobram 70% para pagar custo e estrutura. Então R$\u00a056,00 são 70% do preço. Se 70% são R$\u00a056,00, 10% são R$\u00a08,00 e 100% são R$\u00a080,00. Faça a conta no quadro com a turma antes de mostrar a divisão.',
+        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão. Explique o divisor assim: se 30% do preço já tem dono, sobram 70% para pagar custo e estrutura. Então R$\u00a056,00 são 70% do preço. Se 70% são R$\u00a056,00, 10% são R$\u00a08,00 e 100% são R$\u00a080,00. Faça a conta no quadro com a turma antes de mostrar a divisão.',
     },
     {
       tipo: 'quadro',
@@ -721,16 +695,6 @@ export const AULA_BELEZA: Aula = {
 
     // ---------- decisões ----------
     {
-      tipo: 'abertura',
-      parte: 'Decisões',
-      icone: 'balanca',
-      titulo: 'Decisões',
-      texto: 'Desconto, pacote e cliente que atrasa',
-      icones: ['porcentagem', 'calendario', 'relogio'],
-      notas:
-        'Última parte. Com o preço calculado, o salão precisa decidir: dar desconto, vender pacote, o que fazer com o atraso? Cada slide mostra a conta antes da decisão.',
-    },
-    {
       tipo: 'tabela',
       parte: 'Decisões',
       icone: 'porcentagem',
@@ -745,7 +709,7 @@ export const AULA_BELEZA: Aula = {
       ],
       lembre: 'Um desconto de 10% levou quase metade do lucro.',
       notas:
-        'Peça que a turma chute antes: quanto o lucro cai com 10% de desconto? O custo e a estrutura não mudam, então o desconto sai quase todo do lucro. O preço mínimo é R$\u00a056,00 ÷ 0,90 = R$\u00a062,22. A R$\u00a056,00 parece empatar, mas ainda faltam os impostos e as taxas.',
+        'Última parte. Com o preço calculado, o salão precisa decidir: dar desconto, vender pacote, o que fazer com o atraso? Cada slide mostra a conta antes da decisão. Peça que a turma chute antes: quanto o lucro cai com 10% de desconto? O custo e a estrutura não mudam, então o desconto sai quase todo do lucro. O preço mínimo é R$\u00a056,00 ÷ 0,90 = R$\u00a062,22. A R$\u00a056,00 parece empatar, mas ainda faltam os impostos e as taxas.',
     },
     {
       tipo: 'cartoes',
@@ -819,6 +783,14 @@ export const AULA_BELEZA: Aula = {
         sinal: '÷',
         b: { nome: 'Cada uma deixa', valor: 'R$\u00a036,00' },
         resultado: { nome: 'Ponto de equilíbrio', valor: '147 clientes' },
+      },
+      duvida: {
+        pergunta: 'O que é margem de contribuição?',
+        resposta: [
+          'É o que sobra de cada atendimento depois de pagar o custo e os impostos e taxas: R$\u00a080,00 − R$\u00a036,00 − R$\u00a08,00 = R$\u00a036,00.',
+          'Esse valor ainda não é lucro: primeiro ele paga as contas do mês. Com R$\u00a05.280,00 de custo fixo, são necessários 147 atendimentos para empatar.',
+          'Depois disso, cada hidratação a mais deixa R$\u00a036,00 de lucro.',
+        ],
       },
       notas:
         'R$\u00a05.280,00 ÷ R$\u00a036,00 = 146,67, então são 147 atendimentos. Em 22 dias, dá quase 7 por dia para as duas profissionais. O salão tem 264 horas para vender, então é possível. A conta considera que o trabalho é pago por atendimento; se houver salário fixo, ele entra no custo fixo e o número sobe.',

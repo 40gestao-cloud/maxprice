@@ -178,8 +178,13 @@ export function Treino({ id, semente }: { id: string; semente?: number }) {
     )
   }
   return (
-    <Vazio icone="treinar" titulo="Caso não encontrado">
-      <a href={enderecos.casos} className={classesBotao()}>
+    <Vazio
+      icone="treinar"
+      titulo="Caso não encontrado"
+      selo="Não encontrado"
+      texto="O link pode ter chegado cortado. Escolha o caso na lista."
+    >
+      <a href={enderecos.casos} className={classesBotao('claro')}>
         Ver os casos
       </a>
     </Vazio>

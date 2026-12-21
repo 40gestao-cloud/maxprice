@@ -78,16 +78,6 @@ export const AULA_GASTRONOMIA: Aula = {
 
     // ---------- custo da porção ----------
     {
-      tipo: 'abertura',
-      parte: 'Custo da porção',
-      icone: 'panela',
-      titulo: 'Custo da porção',
-      texto: 'A ficha técnica: o que vai no prato e quanto rende',
-      icones: ['fruta', 'lixo', 'talheres'],
-      notas:
-        'Primeira parte. Pergunte o que entra no custo de um hambúrguer além da carne e do pão. Anote: molho, embalagem, o que se perde ao limpar. A ficha técnica organiza tudo isso.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Custo da porção',
       icone: 'panela',
@@ -112,7 +102,7 @@ export const AULA_GASTRONOMIA: Aula = {
       ],
       lembre: 'Óleo, tempero e guardanapo também são custo.',
       notas:
-        'Dê o contraexemplo: o aluguel da cozinha não é custo do hambúrguer, porque é pago mesmo que nenhum seja vendido. Aqui, o preparo é o tempo de quem cozinha aquele prato. Peça que a turma liste tudo o que entra em um cachorro-quente: alguém sempre esquece o gás, o molho ou o saquinho.',
+        'Primeira parte. Pergunte o que entra no custo de um hambúrguer além da carne e do pão. Anote: molho, embalagem, o que se perde ao limpar. A ficha técnica organiza tudo isso. Dê o contraexemplo: o aluguel da cozinha não é custo do hambúrguer, porque é pago mesmo que nenhum seja vendido. Aqui, o preparo é o tempo de quem cozinha aquele prato. Peça que a turma liste tudo o que entra em um cachorro-quente: alguém sempre esquece o gás, o molho ou o saquinho.',
     },
     {
       tipo: 'conceito',
@@ -179,6 +169,14 @@ export const AULA_GASTRONOMIA: Aula = {
         { icone: 'peixe', titulo: 'Peixe inteiro', texto: '1 kg vira 400 g de filé: fator 2,50.' },
       ],
       lembre: 'Fator = peso comprado ÷ peso limpo.',
+      duvida: {
+        pergunta: 'Como o fator de correção entra na conta?',
+        resposta: [
+          'O fator diz quanto é preciso comprar para ter 1 kg limpo. Tomate com fator 1,25: para ter 1 kg sem miolo e pontas, compra-se 1,25 kg.',
+          'Na ficha técnica, multiplique o preço do quilo pelo fator. Tomate a R$\u00a08,00 o quilo: R$\u00a08,00 × 1,25 = R$\u00a010,00 o quilo limpo.',
+          'Sem o fator, você paga pelo que vai para o lixo e não cobra do cliente.',
+        ],
+      },
       notas:
         'Os fatores são exemplos: cada cozinha mede o seu, porque depende do fornecedor e de quem corta. Alimento que não perde nada tem fator 1,00. Se houver cozinha, pese um abacaxi inteiro e depois limpo. Pergunte: vale a pena comprar o filé já limpo? Depende do preço por quilo limpo.',
     },
@@ -271,16 +269,6 @@ export const AULA_GASTRONOMIA: Aula = {
 
     // ---------- impostos e taxas ----------
     {
-      tipo: 'abertura',
-      parte: 'Impostos e taxas',
-      icone: 'cartao',
-      titulo: 'Impostos e taxas',
-      texto: 'O que a cozinha paga a cada venda, no balcão ou no aplicativo',
-      icones: ['recibo', 'porcentagem', 'moto'],
-      notas:
-        'Segunda parte. Pergunte quem já pediu comida pelo aplicativo e se o preço era o mesmo do balcão. Estes gastos só existem quando a venda acontece e crescem junto com o preço.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Impostos e taxas',
       icone: 'cartao',
@@ -305,8 +293,16 @@ export const AULA_GASTRONOMIA: Aula = {
         },
       ],
       lembre: 'Vendeu mais caro, paga mais. Não vendeu, não paga.',
+      duvida: {
+        pergunta: 'Por que o imposto é calculado sobre o preço, e não sobre o custo?',
+        resposta: [
+          'O governo e a maquininha cobram sobre o valor que o cliente paga, porque esse é o valor da venda. Ninguém pergunta quanto o hambúrguer custou para a casa.',
+          'A R$\u00a030,00, 4% de imposto são R$\u00a01,20 e 3% de cartão são R$\u00a00,90. Cobrando R$\u00a040,00, a casa pagaria mais: R$\u00a01,60 e R$\u00a01,20.',
+          'Por isso esses percentuais entram no markup divisor, e não somados ao custo.',
+        ],
+      },
       notas:
-        'Os percentuais são didáticos: o imposto real depende do regime da empresa e quem confirma é o contador. No MEI, o imposto é um valor fixo por mês (DAS) e entra no custo fixo. No balcão, os exemplos usam 4% de imposto e 3% de cartão: 7% no total.',
+        'Segunda parte. Pergunte quem já pediu comida pelo aplicativo e se o preço era o mesmo do balcão. Estes gastos só existem quando a venda acontece e crescem junto com o preço. Os percentuais são didáticos: o imposto real depende do regime da empresa e quem confirma é o contador. No MEI, o imposto é um valor fixo por mês (DAS) e entra no custo fixo. No balcão, os exemplos usam 4% de imposto e 3% de cartão: 7% no total.',
     },
     {
       tipo: 'quadro',
@@ -326,16 +322,6 @@ export const AULA_GASTRONOMIA: Aula = {
     },
 
     // ---------- custo fixo ----------
-    {
-      tipo: 'abertura',
-      parte: 'Custo fixo',
-      icone: 'casa',
-      titulo: 'Custo fixo',
-      texto: 'As contas que chegam todo mês, com o fogão aceso ou não',
-      icones: ['energia', 'internet', 'calendario'],
-      notas:
-        'Terceira parte. Peça que a turma liste as contas de uma cozinha que chegam mesmo num mês sem pedidos: aluguel, gás, energia do freezer, salários, contador.',
-    },
     {
       tipo: 'conceito',
       parte: 'Custo fixo',
@@ -360,8 +346,16 @@ export const AULA_GASTRONOMIA: Aula = {
         },
       ],
       lembre: 'R$\u00a05.400,00 por mês são R$\u00a0180,00 por dia, até fechado.',
+      duvida: {
+        pergunta: 'Qual a diferença entre custo e custo fixo?',
+        resposta: [
+          'Custo é o que a cozinha gasta por causa de cada prato: os ingredientes, o preparo e a embalagem. Vendeu mais hambúrgueres, gastou mais.',
+          'Custo fixo é o que chega todo mês, com muito ou pouco movimento: aluguel, atendente, sistema de pedidos. No MaxChef, são R$\u00a05.400,00 por mês, com ou sem pedido.',
+          'Teste rápido: se a cozinha não vendesse nenhum prato no mês, esse gasto continuaria? Se continua, é custo fixo.',
+        ],
+      },
       notas:
-        'Cuidado para não contar duas vezes: o tempo de quem cozinha o prato já entrou no custo da porção. No custo fixo ficam as pessoas que não preparam o prato, como o atendente e a limpeza. O gás pode entrar aqui, porque é difícil medir por prato.',
+        'Terceira parte. Peça que a turma liste as contas de uma cozinha que chegam mesmo num mês sem pedidos: aluguel, gás, energia do freezer, salários, contador. Cuidado para não contar duas vezes: o tempo de quem cozinha o prato já entrou no custo da porção. No custo fixo ficam as pessoas que não preparam o prato, como o atendente e a limpeza. O gás pode entrar aqui, porque é difícil medir por prato.',
     },
     {
       tipo: 'conta',
@@ -422,16 +416,6 @@ export const AULA_GASTRONOMIA: Aula = {
 
     // ---------- lucro ----------
     {
-      tipo: 'abertura',
-      parte: 'Lucro',
-      icone: 'moedas',
-      titulo: 'Lucro',
-      texto: 'O que sobra de verdade, e para que ele serve',
-      icones: ['cofre', 'crescer', 'alvo'],
-      notas:
-        'Retome a pergunta do começo: qual dos três dá mais lucro em cada venda, e qual dá mais lucro no mês? Deixe a turma votar antes de mostrar os números.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Lucro',
       icone: 'moedas',
@@ -456,7 +440,7 @@ export const AULA_GASTRONOMIA: Aula = {
       ],
       lembre: 'Lucro não é o salário do dono nem o dinheiro do caixa.',
       notas:
-        'Se o dono cozinha, o trabalho dele está no preparo; se administra, o pró-labore entra no custo fixo. O lucro vem depois. Ele serve para trocar a geladeira que quebrou, atravessar o mês fraco e pagar quem investiu. O percentual é uma decisão: a lasanha usa 10% porque o almoço tem muita concorrência.',
+        'Retome a pergunta do começo: qual dos três dá mais lucro em cada venda, e qual dá mais lucro no mês? Deixe a turma votar antes de mostrar os números. Se o dono cozinha, o trabalho dele está no preparo; se administra, o pró-labore entra no custo fixo. O lucro vem depois. Ele serve para trocar a geladeira que quebrou, atravessar o mês fraco e pagar quem investiu. O percentual é uma decisão: a lasanha usa 10% porque o almoço tem muita concorrência.',
     },
     {
       tipo: 'conta',
@@ -497,16 +481,6 @@ export const AULA_GASTRONOMIA: Aula = {
     },
 
     // ---------- a conta ----------
-    {
-      tipo: 'abertura',
-      parte: 'A conta do preço',
-      icone: 'calculadora',
-      titulo: 'A conta do preço',
-      texto: 'Juntando tudo: o custo dividido pelo markup divisor',
-      icones: ['porcentagem', 'etiqueta', 'certo'],
-      notas:
-        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão.',
-    },
     {
       tipo: 'passos',
       parte: 'A conta do preço',
@@ -556,7 +530,7 @@ export const AULA_GASTRONOMIA: Aula = {
         resultado: { nome: 'Preço', valor: 'R$\u00a030,00' },
       },
       notas:
-        'Explique o divisor assim: se 40% do preço já tem dono, sobram 60% para pagar o custo. Então R$\u00a018,00 são 60% do preço. Se 60% são R$\u00a018,00, 10% são R$\u00a03,00 e 100% são R$\u00a030,00. Faça a conta no quadro com a turma antes de mostrar a divisão.',
+        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão. Explique o divisor assim: se 40% do preço já tem dono, sobram 60% para pagar o custo. Então R$\u00a018,00 são 60% do preço. Se 60% são R$\u00a018,00, 10% são R$\u00a03,00 e 100% são R$\u00a030,00. Faça a conta no quadro com a turma antes de mostrar a divisão.',
     },
     {
       tipo: 'quadro',
@@ -732,16 +706,6 @@ export const AULA_GASTRONOMIA: Aula = {
 
     // ---------- decisões ----------
     {
-      tipo: 'abertura',
-      parte: 'Decisões',
-      icone: 'balanca',
-      titulo: 'Decisões',
-      texto: 'Desconto, tamanho da porção e entrega',
-      icones: ['porcentagem', 'moto', 'alvo'],
-      notas:
-        'Última parte. Com o preço calculado, a cozinha precisa decidir: dar desconto, mudar a porção, vender no aplicativo? Cada slide mostra a conta antes da decisão.',
-    },
-    {
       tipo: 'tabela',
       parte: 'Decisões',
       icone: 'porcentagem',
@@ -756,7 +720,7 @@ export const AULA_GASTRONOMIA: Aula = {
       ],
       lembre: 'Um desconto de 10% levou mais da metade do lucro.',
       notas:
-        'Peça que a turma chute antes: quanto o lucro cai com 10% de desconto? O custo de R$\u00a018,00 e o custo fixo de R$\u00a05,40 não mudam, então o desconto sai quase todo do lucro. O preço mínimo é R$\u00a025,16: (R$\u00a018,00 + R$\u00a05,40) ÷ 0,93. Os 18% de custo fixo valem para o preço de R$\u00a030,00: com desconto, o aluguel não fica mais barato. Cite o "dia do hambúrguer" e o "compre 1, leve 2".',
+        'Última parte. Com o preço calculado, a cozinha precisa decidir: dar desconto, mudar a porção, vender no aplicativo? Cada slide mostra a conta antes da decisão. Peça que a turma chute antes: quanto o lucro cai com 10% de desconto? O custo de R$\u00a018,00 e o custo fixo de R$\u00a05,40 não mudam, então o desconto sai quase todo do lucro. O preço mínimo é R$\u00a025,16: (R$\u00a018,00 + R$\u00a05,40) ÷ 0,93. Os 18% de custo fixo valem para o preço de R$\u00a030,00: com desconto, o aluguel não fica mais barato. Cite o "dia do hambúrguer" e o "compre 1, leve 2".',
     },
     {
       tipo: 'cartoes',
@@ -856,6 +820,14 @@ export const AULA_GASTRONOMIA: Aula = {
         sinal: '÷',
         b: { nome: 'Cada venda deixa', valor: 'R$\u00a09,90' },
         resultado: { nome: 'Ponto de equilíbrio', valor: '546 vendas' },
+      },
+      duvida: {
+        pergunta: 'O que é margem de contribuição?',
+        resposta: [
+          'É o que sobra de cada venda depois de pagar o custo e os impostos e taxas: R$\u00a030,00 − R$\u00a018,00 − R$\u00a02,10 = R$\u00a09,90.',
+          'Esse valor ainda não é lucro: primeiro ele paga as contas do mês. Com R$\u00a05.400,00 de custo fixo, são necessárias 546 vendas para empatar.',
+          'Depois disso, cada hambúrguer a mais deixa R$\u00a09,90 de lucro.',
+        ],
       },
       notas:
         'R$\u00a05.400,00 ÷ R$\u00a09,90 = 545,45. Como não se vende meio hambúrguer, arredonda-se para cima: 546. São 21 por dia em 26 dias de casa aberta. A conta supõe que a casa só venda esse lanche e que o preparo seja pago por lanche feito; com cozinheiro de salário fixo, o salário entra no custo fixo e o número sobe. A partir daí, os R$\u00a09,90 de cada venda viram lucro.',

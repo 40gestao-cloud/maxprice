@@ -130,19 +130,60 @@ export const SubTitulo = ({ children }: { children: ReactNode }) => (
   <h2 className="text-lg font-extrabold">{children}</h2>
 )
 
-type PropsVazio = { icone: NomeIcone; titulo?: string; texto?: string; children: ReactNode }
+type PropsVazio = {
+  icone: NomeIcone
+  titulo?: string
+  texto?: string
+  /** o selo amarelo em cima do título: diz o caso em duas palavras */
+  selo?: string
+  children: ReactNode
+}
 
 /** Tela ou lista sem nada para mostrar: diz por quê e o que fazer. */
-export const Vazio = ({ icone, titulo, texto, children }: PropsVazio) => (
-  <Painel className="mt-5 grid justify-items-center gap-4 text-center sm:py-12">
-    <span className="rounded-2xl bg-marca-clara p-4 text-marca">
-      <Icone nome={icone} className="size-10" />
-    </span>
-    {titulo && <Titulo>{titulo}</Titulo>}
-    {texto && <p className="text-lg font-semibold">{texto}</p>}
-    {children}
-  </Painel>
-)
+/**
+ * Quando não há o que mostrar (link cortado, simulação apagada, faltam dados):
+ * um painel na cor da área, com o desenho do caso ao fundo, em vez de um quadro
+ * branco. Os botões dentro dele usam o estilo "claro".
+ */
+export function Vazio({ icone, titulo, texto, selo, children }: PropsVazio) {
+  // a tela inteira é este aviso: o título recebe o foco, como o Titulo das outras telas
+  const ref = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    ref.current?.focus({ preventScroll: true })
+  }, [])
+  return (
+    <section className="visor relative mt-5 overflow-hidden rounded-3xl bg-marca p-5 text-white sm:p-8 lg:p-10">
+      <Icone
+        nome={icone}
+        className="absolute -right-10 -bottom-14 size-48 text-marca-escura sm:size-72"
+      />
+      <div className="relative flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-8">
+        <span className="rounded-2xl bg-white p-4 text-marca shadow-[0_4px_0_var(--color-marca-escura)] sm:p-5">
+          <Icone nome={icone} className="size-10 sm:size-14" />
+        </span>
+        <div className="min-w-0">
+          {selo && (
+            <p className="inline-flex rounded-full bg-marca-escura px-3 py-1 text-sm font-extrabold tracking-wide text-lucro uppercase">
+              {selo}
+            </p>
+          )}
+          {titulo && (
+            <h1
+              ref={ref}
+              tabIndex={-1}
+              className="mt-2 text-3xl leading-tight font-extrabold break-words sm:text-4xl"
+            >
+              {titulo}
+            </h1>
+          )}
+          {texto && <p className="mt-2 max-w-2xl text-lg text-marca-clara sm:text-xl">{texto}</p>}
+          <div className="mt-5 flex flex-wrap gap-3">{children}</div>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 /**
  * O que toda janela (dialog) do app precisa para abrir e fechar direito:

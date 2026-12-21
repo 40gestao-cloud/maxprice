@@ -47,9 +47,10 @@ export function Receber({ nicho, pacote }: { nicho: Nicho; pacote: string }) {
     <Vazio
       icone="simulacoes"
       titulo="Link incompleto"
+      selo="Link cortado"
       texto="Este link de simulação chegou cortado. Peça para mandarem de novo."
     >
-      <a href={enderecos.inicio} className={classesBotao()}>
+      <a href={enderecos.inicio} className={classesBotao('claro')}>
         Ir para o início
       </a>
     </Vazio>
@@ -80,9 +81,10 @@ export function Simulador({ id, etapa }: Props) {
       <Vazio
         icone="simulacoes"
         titulo="Simulação não encontrada"
+        selo="Não encontrada"
         texto="Ela foi apagada ou está salva em outro aparelho."
       >
-        <a href={enderecos.inicio} className={classesBotao()}>
+        <a href={enderecos.inicio} className={classesBotao('claro')}>
           Nova simulação
         </a>
       </Vazio>

@@ -45,10 +45,8 @@ type Base = {
 export type Slide = Base &
   (
     | { tipo: 'capa'; destaque: string }
-    /** abre uma parte do roteiro: o número sai da ordem do roteiro, os ícones rodeiam o principal */
-    | { tipo: 'abertura'; parte: string; icones: [IconeAula, IconeAula, IconeAula] }
     | { tipo: 'partes'; partes: (Linha & { parte: Parte; percentual: number })[] }
-    | { tipo: 'conta'; linhas: Linha[]; total: Linha; formula?: Formula }
+    | { tipo: 'conta'; linhas: Linha[]; total: Linha; formula?: Formula; duvida?: Duvida }
     | { tipo: 'cartoes'; cartoes: Cartao[]; formula?: Formula }
     | {
         tipo: 'classificar'
@@ -57,7 +55,7 @@ export type Slide = Base &
       }
     /** cada parte leva ao primeiro slide que tem o mesmo nome em `parte` */
     | { tipo: 'roteiro'; partes: Cartao[] }
-    | { tipo: 'conceito'; definicao: string; exemplos: Cartao[] }
+    | { tipo: 'conceito'; definicao: string; exemplos: Cartao[]; duvida?: Duvida }
     | {
         tipo: 'quadro'
         colunas: [string, string, string]

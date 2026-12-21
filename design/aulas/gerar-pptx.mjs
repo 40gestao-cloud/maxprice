@@ -54,7 +54,7 @@ function coresDe(nicho) {
 
 /** O roteiro do docente e, embaixo, as dúvidas que no app abrem com "Clique aqui". */
 function notasDoSlide(slide) {
-  const duvidas = [...(slide.passos ?? []), ...(slide.lados ?? [])]
+  const duvidas = [...(slide.passos ?? []), ...(slide.lados ?? []), slide]
     .map((c) => c.duvida)
     .filter(Boolean)
   if (duvidas.length === 0) return slide.notas
@@ -543,7 +543,7 @@ function desenhar(aula) {
 
   folhas.forEach((slide, i) => {
     s = pres.addSlide()
-    const escuro = ['capa', 'fim', 'abertura'].includes(slide.tipo)
+    const escuro = ['capa', 'fim'].includes(slide.tipo)
     s.background = { color: escuro ? C.marca : FUNDO }
     s.addNotes(notasDoSlide(slide))
     if (slide.tipo === 'capa') {
@@ -559,44 +559,6 @@ function desenhar(aula) {
       T(slide.titulo, 80, 226, 900, 114, { t: 100, cor: BRANCO })
       T(slide.destaque, 80, 340, 900, 114, { t: 100, cor: C.suave })
       T(slide.texto, 80, 482, 660, 100, { t: 34, cor: BRANCO, v: 'top', leve: true, l: 1.1 })
-      return
-    }
-    if (slide.tipo === 'abertura') {
-      const { numero, total } = numeroDaParte(aula, slide.parte)
-      // título longo quebra em duas linhas, como na tela
-      const longo = slide.titulo.length > 11
-      const yp = longo ? 168 : 216
-      ret(80, yp, 250, 54, BRANCO, 27)
-      T(`Parte ${numero} de ${total}`, 80, yp, 250, 54, { t: 26, a: 'center', cor: C.marca })
-      T(slide.titulo, 80, yp + 74, 640, longo ? 196 : 112, {
-        t: longo ? 84 : 96,
-        cor: BRANCO,
-        l: 0.95,
-      })
-      T(slide.texto, 80, yp + (longo ? 290 : 198), 640, 110, {
-        t: 34,
-        cor: C.clara,
-        v: 'top',
-        leve: true,
-        l: 1.1,
-      })
-      // o mesmo desenho da tela: o ícone principal no círculo, rodeado por outros três
-      const x0 = 760
-      const y0 = 140
-      bola(x0 + 40, y0 + 40, 360, C.escura)
-      icone(slide.icone, x0 + 124, y0 + 124, 192, BRANCO)
-      const volta = [
-        [x0 + 440 - 48 - 112, y0],
-        [x0 + 440 - 112, y0 + 440 - 96 - 112],
-        [x0 + 80, y0 + 440 - 112],
-      ]
-      slide.icones.forEach((nome, k) => {
-        const [x, y] = volta[k]
-        bola(x, y, 112, BRANCO, C.marca, 6)
-        icone(nome, x + 28, y + 28, 56, C.marca)
-      })
-      bola(x0 + 16, y0 + 8, 128, C.suave, C.marca, 6)
-      T(String(numero), x0 + 16, y0 + 8, 128, 128, { t: 72, a: 'center', cor: C.escura })
       return
     }
     if (slide.tipo === 'fim') {
@@ -623,8 +585,24 @@ function desenhar(aula) {
     ret(64, 32, 84, 84, BRANCO, 16)
     icone(slide.icone, 78, 46, 56, C.marca)
     const texto = SEM_TOQUE[slide.tipo] ?? slide.texto
-    T(slide.titulo, 176, texto ? 26 : 44, 1060, 60, { t: 42, cor: BRANCO })
-    if (texto) T(texto, 176, 86, 900, 38, { t: 25, cor: BRANCO, leve: true })
+    // a parte da aula em cima do título, no lugar dos antigos slides de abertura
+    const sobe = slide.parte ? 12 : 0
+    if (slide.parte) {
+      const { numero, total } = numeroDaParte(aula, slide.parte)
+      T(
+        `PARTE ${numero} DE ${total} · ${slide.parte.toUpperCase()}`,
+        176,
+        (texto ? 26 : 44) - 16,
+        900,
+        26,
+        {
+          t: 18,
+          cor: C.clara,
+        },
+      )
+    }
+    T(slide.titulo, 176, (texto ? 26 : 44) + sobe, 1060, 60, { t: 42, cor: BRANCO })
+    if (texto) T(texto, 176, 86 + sobe, 900, 38, { t: 25, cor: BRANCO, leve: true })
     corpo[slide.tipo](slide, 148, slide.lembre ? 612 : 700)
     if (slide.lembre) {
       etiqueta(64, 608, 1152, 78, LUCRO, C.escura, 22, {

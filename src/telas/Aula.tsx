@@ -255,7 +255,6 @@ function Desenho({ slide: s, aula }: { slide: Slide; aula: TAula }) {
     )
   }
   if (s.tipo === 'fim') return <Fim slide={s} aula={aula} />
-  if (s.tipo === 'abertura') return <Abertura slide={s} aula={aula} />
   return (
     <>
       <header className="relative flex items-center gap-4 overflow-hidden bg-marca px-4 py-5 text-white sm:h-[148px] sm:shrink-0 sm:gap-7 sm:px-16 sm:py-0">
@@ -266,7 +265,8 @@ function Desenho({ slide: s, aula }: { slide: Slide; aula: TAula }) {
         <span className="rounded-xl bg-white p-2 text-marca sm:rounded-2xl sm:p-3.5">
           <Figura nome={s.icone} className="size-8 sm:size-14" />
         </span>
-        <div className="relative">
+        <div className="relative min-w-0 flex-1">
+          {s.parte && <SeloDaParte aula={aula} parte={s.parte} />}
           <h2 className="text-2xl leading-tight font-extrabold sm:text-[42px]">{s.titulo}</h2>
           {s.texto && <p className="mt-1 sm:text-[25px]">{s.texto}</p>}
         </div>
@@ -291,7 +291,17 @@ function Desenho({ slide: s, aula }: { slide: Slide; aula: TAula }) {
   )
 }
 
-type Conteudo = Exclude<Slide, { tipo: 'capa' | 'fim' | 'abertura' }>
+/** Em que parte da aula o slide está: faz o papel dos antigos slides de abertura, sem gastar páginas. */
+function SeloDaParte({ aula, parte }: { aula: TAula; parte: string }) {
+  const { numero, total } = numeroDaParte(aula, parte)
+  return (
+    <p className="text-xs font-extrabold tracking-wide text-marca-clara uppercase sm:text-[19px]">
+      Parte {numero} de {total} · {parte}
+    </p>
+  )
+}
+
+type Conteudo = Exclude<Slide, { tipo: 'capa' | 'fim' }>
 
 function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
   switch (s.tipo) {
@@ -337,9 +347,10 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
     case 'conceito':
       return (
         <div className="grid gap-3 sm:grid-cols-[392px_1fr] sm:gap-6">
-          <p className="flex items-center rounded-2xl bg-lucro p-5 text-xl leading-snug font-extrabold text-tinta [box-shadow:0_4px_0_var(--color-lucro-escuro)] sm:p-8 sm:text-[33px]">
-            {s.definicao}
-          </p>
+          <div className="relative flex flex-col items-start justify-center gap-4 rounded-2xl bg-lucro p-5 text-tinta [box-shadow:0_4px_0_var(--color-lucro-escuro)] sm:gap-6 sm:p-8">
+            <p className="text-xl leading-snug font-extrabold sm:text-[33px]">{s.definicao}</p>
+            {s.duvida && <CliqueAqui duvida={s.duvida} icone={s.icone} tom="branco" />}
+          </div>
           <ul className="grid gap-3 sm:gap-4">
             {s.exemplos.map((e) => (
               <li
@@ -411,7 +422,7 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
         <>
           <div className="cartao rounded-2xl bg-white p-4 sm:px-10 sm:py-7">
             <Linhas linhas={s.linhas} />
-            <Total linha={s.total} />
+            <Total linha={s.total} duvida={s.duvida} icone={s.icone} />
           </div>
           {s.formula && <Blocos formula={s.formula} />}
         </>
@@ -535,15 +546,19 @@ const CORES_PLACA: Record<string, string> = {
   Prejuízo: 'bg-erro text-white',
 }
 
-const Total = ({ linha }: { linha: Linha }) => (
-  <p
-    className={`mt-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 font-extrabold sm:mt-6 sm:px-6 sm:py-4 sm:text-[30px] ${corDoTotal(
+const Total = ({ linha, duvida, icone }: { linha: Linha; duvida?: Duvida; icone?: IconeAula }) => (
+  <div
+    className={`relative mt-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 font-extrabold sm:mt-6 sm:px-6 sm:text-[30px] ${duvida ? 'sm:py-2' : 'sm:py-4'} ${corDoTotal(
       linha.rotulo,
     )}`}
   >
-    <span>{linha.rotulo}</span>
+    {/* o nome do total é o termo novo da conta: a dúvida fica ao lado dele */}
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {linha.rotulo}
+      {duvida && icone && <CliqueAqui duvida={duvida} icone={icone} tom="branco" />}
+    </span>
     <span className="text-2xl whitespace-nowrap sm:text-[42px] sm:leading-none">{linha.valor}</span>
-  </p>
+  </div>
 )
 
 /**
@@ -803,10 +818,13 @@ function CliqueAqui({
   duvida,
   icone,
   className = '',
+  tom = 'lucro',
 }: {
   duvida: Duvida
   icone: IconeAula
   className?: string
+  /** branco sobre fundo amarelo ou colorido, para o selo não sumir no fundo */
+  tom?: 'lucro' | 'branco'
 }) {
   const [aberto, setAberto] = useState(false)
   const botao = useRef<HTMLButtonElement>(null)
@@ -826,8 +844,18 @@ function CliqueAqui({
         onClick={() => setAberto(true)}
         className={`group rounded-full outline-offset-4 after:absolute after:inset-0 after:cursor-pointer after:rounded-2xl ${className}`}
       >
-        <span className="flex min-h-11 items-center gap-2 rounded-full bg-lucro py-1.5 pr-4 pl-2 text-base font-extrabold whitespace-nowrap text-tinta shadow-[0_3px_0_#a88600] transition-transform group-hover:-translate-y-0.5 group-active:translate-y-0.5 motion-reduce:transition-none sm:min-h-[52px] sm:gap-3 sm:pr-6 sm:pl-3 sm:text-[22px]">
-          <span className="flex size-7 items-center justify-center rounded-full bg-white sm:size-9">
+        <span
+          className={`flex min-h-11 items-center gap-2 rounded-full py-1.5 pr-4 pl-2 text-base font-extrabold whitespace-nowrap text-tinta transition-transform ${
+            tom === 'branco'
+              ? 'bg-white shadow-[0_3px_0_var(--color-marca-escura)]'
+              : 'bg-lucro shadow-[0_3px_0_#a88600]'
+          } group-hover:-translate-y-0.5 group-active:translate-y-0.5 motion-reduce:transition-none sm:min-h-[52px] sm:gap-3 sm:pr-6 sm:pl-3 sm:text-[22px]`}
+        >
+          <span
+            className={`flex size-7 items-center justify-center rounded-full sm:size-9 ${
+              tom === 'branco' ? 'bg-lucro' : 'bg-white'
+            }`}
+          >
             <Figura nome="pergunta" className="size-5 text-marca sm:size-7" />
           </span>
           Clique aqui
@@ -937,59 +965,6 @@ function JanelaDuvida({
         </div>
       </div>
     </dialog>
-  )
-}
-
-/** Abre uma parte da aula: cor cheia, o número da parte e o desenho dela. */
-function Abertura({
-  slide: s,
-  aula,
-}: {
-  slide: Extract<Slide, { tipo: 'abertura' }>
-  aula: TAula
-}) {
-  const { numero, total } = numeroDaParte(aula, s.parte)
-  // os três ícones rodeiam o principal, como figurinhas
-  const volta = [
-    'top-0 right-6 sm:right-12',
-    'right-0 bottom-12 sm:bottom-24',
-    'bottom-0 left-10 sm:left-20',
-  ]
-  return (
-    <div className="relative flex flex-1 flex-col justify-center gap-6 overflow-hidden bg-marca p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-20">
-      <div className="relative sm:max-w-[640px]">
-        <p className="inline-block rounded-full bg-white px-4 py-1.5 font-extrabold text-marca sm:px-6 sm:py-2 sm:text-[26px]">
-          Parte {numero} de {total}
-        </p>
-        <h2 className="mt-4 text-5xl leading-[1.05] font-extrabold sm:mt-6 sm:text-[96px]">
-          {s.titulo}
-        </h2>
-        {s.texto && (
-          <p className="mt-4 text-xl text-marca-clara sm:mt-6 sm:text-[34px] sm:leading-snug">
-            {s.texto}
-          </p>
-        )}
-      </div>
-      <div
-        aria-hidden
-        className="relative size-[220px] shrink-0 self-center sm:size-[440px] max-sm:order-first"
-      >
-        <span className="absolute inset-5 flex items-center justify-center rounded-full bg-marca-escura sm:inset-10">
-          <Figura nome={s.icone} className="size-24 text-white sm:size-48" />
-        </span>
-        <span className="absolute top-1 left-2 flex size-16 items-center justify-center rounded-full bg-marca-suave text-4xl font-extrabold text-marca-escura ring-4 ring-marca sm:top-2 sm:left-4 sm:size-32 sm:text-[72px] sm:ring-8">
-          {numero}
-        </span>
-        {s.icones.map((icone, i) => (
-          <span
-            key={icone}
-            className={`absolute ${volta[i]} flex size-14 items-center justify-center rounded-full bg-white text-marca ring-4 ring-marca sm:size-28 sm:ring-8`}
-          >
-            <Figura nome={icone} className="size-7 sm:size-14" />
-          </span>
-        ))}
-      </div>
-    </div>
   )
 }
 

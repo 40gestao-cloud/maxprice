@@ -73,15 +73,15 @@ test('acessível: resultado, janelas, lista, comparar e aula', async ({ page }) 
 
   await page.goto('/#/aula/comercio_varejo/1')
   await conferir(page, 'aula')
-  // os desenhos novos da aula: lojas, abertura de parte, etiqueta do resultado e classificar
+  // os desenhos novos da aula: lojas, etiqueta do resultado, dúvida no conceito e classificar
   for (const [nome, slide] of [
     ['aula: três lojas', 4],
-    ['aula: abertura de parte', 5],
-    ['aula: etiqueta do resultado', 7],
-    ['aula: classificar', 19],
+    ['aula: etiqueta do resultado', 6],
+    ['aula: dúvida no conceito', 11],
+    ['aula: classificar', 16],
   ] as const) {
     await page.goto(`/#/aula/comercio_varejo/${slide}`)
-    await expect(page.getByText(`${slide} de 36`, { exact: true })).toBeVisible()
+    await expect(page.getByText(`${slide} de 30`, { exact: true })).toBeVisible()
     await conferir(page, nome)
   }
   await page.getByRole('button', { name: /^Internet/ }).click()
@@ -89,13 +89,13 @@ test('acessível: resultado, janelas, lista, comparar e aula', async ({ page }) 
   await conferir(page, 'aula: classificar com resposta')
 
   // o cartão com "Clique aqui" e a explicação que ele abre
-  await page.goto('/#/aula/comercio_varejo/28')
-  await expect(page.getByText('28 de 36', { exact: true })).toBeVisible()
+  await page.goto('/#/aula/comercio_varejo/23')
+  await expect(page.getByText('23 de 30', { exact: true })).toBeVisible()
   await conferir(page, 'aula: cartões com Clique aqui')
   await page.getByRole('button', { name: /O que é markup\?/ }).click()
   await expect(page.getByRole('dialog', { name: 'O que é markup?' })).toBeVisible()
   await conferir(page, 'aula: dúvida comum')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByText('28 de 36', { exact: true })).toBeVisible()
+  await expect(page.getByText('23 de 30', { exact: true })).toBeVisible()
 })

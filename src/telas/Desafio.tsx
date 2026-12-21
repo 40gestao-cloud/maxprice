@@ -38,9 +38,10 @@ export function Desafio({ nicho, pacote }: Props) {
       <Vazio
         icone="corrigir"
         titulo="Link incompleto"
+        selo="Link cortado"
         texto="Este link de desafio chegou cortado. Peça para o professor mandar de novo."
       >
-        <a href={enderecos.inicio} className={classesBotao()}>
+        <a href={enderecos.inicio} className={classesBotao('claro')}>
           Ir para o início
         </a>
       </Vazio>

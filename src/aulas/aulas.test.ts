@@ -244,13 +244,33 @@ describe('todas as aulas', () => {
     expect(new Set(perguntas).size).toBe(perguntas.length)
   })
 
-  it.each(Object.values(AULAS))('$titulo: cada abertura abre a sua parte', (aula) => {
-    for (const [i, s] of aula.slides.entries()) {
-      if (s.tipo !== 'abertura') continue
-      // é o primeiro slide da parte: o roteiro leva direto a ela
-      expect(aula.slides.findIndex((x) => x.parte === s.parte)).toBe(i)
-      expect(numeroDaParte(aula, s.parte).numero).toBeGreaterThan(0)
-      expect(new Set(s.icones).size).toBe(3)
+  it.each(Object.values(AULAS))('$titulo: as partes vêm na ordem do roteiro', (aula) => {
+    // o selo do topo conta "Parte N de 6": a parte de cada slide está no roteiro,
+    // e as partes não se misturam nem voltam
+    const ordem = aula.slides
+      .filter((s) => s.parte)
+      .map((s) => numeroDaParte(aula, s.parte!).numero)
+    expect(ordem).toEqual([...ordem].sort((x, y) => x - y))
+    expect(new Set(ordem).size).toBe(
+      numeroDaParte(aula, aula.slides.find((s) => s.parte)!.parte!).total,
+    )
+  })
+
+  it.each(Object.values(AULAS))('$titulo: as dúvidas comuns não se repetem', (aula) => {
+    const duvidas = aula.slides
+      .flatMap((s) => [
+        ...(s.tipo === 'passos' ? s.passos.map((p) => p.duvida) : []),
+        ...(s.tipo === 'comparar' ? s.lados.map((l) => l.duvida) : []),
+        ...(s.tipo === 'conta' || s.tipo === 'conceito' ? [s.duvida] : []),
+      ])
+      .filter((d) => d !== undefined)
+    // custo fixo, impostos, margem de contribuição e as de markup e margem
+    expect(duvidas.length).toBeGreaterThanOrEqual(10)
+    for (const d of duvidas) {
+      expect(d.pergunta).toMatch(/^[A-ZÁÉÍÓÚ].*\?$/)
+      for (const r of d.resposta) expect(r).toMatch(/[.!?]$/)
     }
+    const perguntas = duvidas.map((d) => d.pergunta)
+    expect(new Set(perguntas).size).toBe(perguntas.length)
   })
 })

@@ -253,7 +253,8 @@
   }
   .aula :focus-visible,
   .visor .caixa:focus-within,
-  .visor button:focus-visible {
+  .visor button:focus-visible,
+  .visor a:focus-visible {
     outline-color: white;
   }
   header :focus-visible {

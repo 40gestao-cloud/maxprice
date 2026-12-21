@@ -76,9 +76,10 @@ export function Resultado({ sim, aoMudar }: Props) {
       <Vazio
         icone={nicho}
         titulo="Ainda não há preço"
+        selo="Quase lá"
         texto="Faltam dados ou algum valor precisa de correção."
       >
-        <a href={enderecos.dados(id)} className={classesBotao()}>
+        <a href={enderecos.dados(id)} className={classesBotao('claro')}>
           Voltar aos dados
         </a>
       </Vazio>

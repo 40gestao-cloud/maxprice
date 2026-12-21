@@ -80,16 +80,6 @@ export const AULA_COMERCIO: Aula = {
 
     // ---------- custo ----------
     {
-      tipo: 'abertura',
-      parte: 'Custo',
-      icone: 'caixa',
-      titulo: 'Custo',
-      texto: 'Tudo o que a loja gasta para ter a mercadoria pronta',
-      icones: ['caminhao', 'recibo', 'alerta'],
-      notas:
-        'Começa a primeira parte. Pergunte o que a turma acha que entra no custo de uma camiseta além do preço que a loja pagou ao fornecedor. Anote as respostas: frete, etiqueta, sacola e peças perdidas vão aparecer nos próximos slides.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Custo',
       icone: 'caixa',
@@ -114,7 +104,7 @@ export const AULA_COMERCIO: Aula = {
       ],
       lembre: 'Gastou por causa daquela mercadoria? É custo.',
       notas:
-        'Dê o contraexemplo: o aluguel da loja não é custo da camiseta, porque a loja paga o aluguel mesmo que não compre nenhuma camiseta. Na contabilidade, esse custo aparece como CMV, custo da mercadoria vendida. Peça que cada aluno escolha um objeto da mochila e liste o que entrou no custo dele.',
+        'Começa a primeira parte. Pergunte o que a turma acha que entra no custo de uma camiseta além do preço que a loja pagou ao fornecedor. Anote as respostas: frete, etiqueta, sacola e peças perdidas vão aparecer nos próximos slides. Dê o contraexemplo: o aluguel da loja não é custo da camiseta, porque a loja paga o aluguel mesmo que não compre nenhuma camiseta. Na contabilidade, esse custo aparece como CMV, custo da mercadoria vendida. Peça que cada aluno escolha um objeto da mochila e liste o que entrou no custo dele.',
     },
     {
       tipo: 'conta',
@@ -228,16 +218,6 @@ export const AULA_COMERCIO: Aula = {
 
     // ---------- impostos e taxas ----------
     {
-      tipo: 'abertura',
-      parte: 'Impostos e taxas',
-      icone: 'cartao',
-      titulo: 'Impostos e taxas',
-      texto: 'O que a loja paga a cada venda, em percentual do preço',
-      icones: ['recibo', 'porcentagem', 'pessoas'],
-      notas:
-        'Segunda parte. Pergunte quem já viu a loja cobrar mais caro no cartão parcelado e por quê. A ideia central: estes gastos só existem quando a venda acontece e crescem junto com o preço.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Impostos e taxas',
       icone: 'cartao',
@@ -262,8 +242,16 @@ export const AULA_COMERCIO: Aula = {
         },
       ],
       lembre: 'Vendeu mais caro, paga mais. Não vendeu, não paga.',
+      duvida: {
+        pergunta: 'Por que o imposto é calculado sobre o preço, e não sobre o custo?',
+        resposta: [
+          'O governo e a maquininha cobram sobre o valor que o cliente paga, porque esse é o valor da venda. Ninguém pergunta quanto a camiseta custou para a loja.',
+          'A R$\u00a060,00, 6% de imposto são R$\u00a03,60 e 4% de cartão são R$\u00a02,40. Cobrando R$\u00a080,00, a loja pagaria mais: R$\u00a04,80 e R$\u00a03,20.',
+          'Por isso esses percentuais entram no markup divisor, e não somados ao custo.',
+        ],
+      },
       notas:
-        'Também se chamam despesas variáveis. Os percentuais são didáticos: o imposto real depende do regime da empresa e quem confirma é o contador. No MEI, o imposto é um valor fixo por mês (DAS) e entra no custo fixo. A MaxLook não paga comissão nos próximos exemplos: imposto de 6% e cartão de 4%, 10% no total.',
+        'Segunda parte. Pergunte quem já viu a loja cobrar mais caro no cartão parcelado e por quê. A ideia central: estes gastos só existem quando a venda acontece e crescem junto com o preço. Também se chamam despesas variáveis. Os percentuais são didáticos: o imposto real depende do regime da empresa e quem confirma é o contador. No MEI, o imposto é um valor fixo por mês (DAS) e entra no custo fixo. A MaxLook não paga comissão nos próximos exemplos: imposto de 6% e cartão de 4%, 10% no total.',
     },
     {
       tipo: 'quadro',
@@ -284,16 +272,6 @@ export const AULA_COMERCIO: Aula = {
     },
 
     // ---------- custo fixo ----------
-    {
-      tipo: 'abertura',
-      parte: 'Custo fixo',
-      icone: 'casa',
-      titulo: 'Custo fixo',
-      texto: 'As contas que chegam todo mês, vendendo ou não',
-      icones: ['energia', 'internet', 'calendario'],
-      notas:
-        'Terceira parte. Peça que a turma liste as contas de uma loja que chegam mesmo num mês sem vendas: aluguel, salários, energia, internet, sistema, contador. Guarde a lista para comparar com o próximo slide.',
-    },
     {
       tipo: 'conceito',
       parte: 'Custo fixo',
@@ -318,8 +296,16 @@ export const AULA_COMERCIO: Aula = {
         },
       ],
       lembre: 'R$\u00a06.000,00 por mês são R$\u00a0200,00 por dia, até no domingo.',
+      duvida: {
+        pergunta: 'Qual a diferença entre custo e custo fixo?',
+        resposta: [
+          'Custo é o que a loja gasta por causa de cada mercadoria: a camiseta, o frete dela, a embalagem. Vendeu mais camisetas, gastou mais.',
+          'Custo fixo é o que chega todo mês, venda a loja muito ou pouco: aluguel, salários, sistema. Na MaxLook, são R$\u00a06.000,00 por mês, com ou sem cliente.',
+          'Teste rápido: se a loja não vendesse nada no mês, esse gasto continuaria? Se continua, é custo fixo.',
+        ],
+      },
       notas:
-        'Fixo não quer dizer que o valor nunca muda: a energia varia um pouco. Quer dizer que a conta não depende de cada venda. O salário do dono (pró-labore) também entra aqui. Quem não coloca trabalha de graça e acha que teve lucro.',
+        'Terceira parte. Peça que a turma liste as contas de uma loja que chegam mesmo num mês sem vendas: aluguel, salários, energia, internet, sistema, contador. Guarde a lista para comparar com o próximo slide. Fixo não quer dizer que o valor nunca muda: a energia varia um pouco. Quer dizer que a conta não depende de cada venda. O salário do dono (pró-labore) também entra aqui. Quem não coloca trabalha de graça e acha que teve lucro.',
     },
     {
       tipo: 'conta',
@@ -380,16 +366,6 @@ export const AULA_COMERCIO: Aula = {
 
     // ---------- lucro ----------
     {
-      tipo: 'abertura',
-      parte: 'Lucro',
-      icone: 'moedas',
-      titulo: 'Lucro',
-      texto: 'O que sobra de verdade, e para que ele serve',
-      icones: ['cofre', 'crescer', 'alvo'],
-      notas:
-        'Quarta parte. Retome a pergunta do começo: em qual das três lojas se ganha mais por unidade, e em qual se ganha mais no mês? Deixe a turma votar antes de mostrar os números.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Lucro',
       icone: 'moedas',
@@ -414,7 +390,7 @@ export const AULA_COMERCIO: Aula = {
       ],
       lembre: 'Lucro não é o salário do dono nem o dinheiro do caixa.',
       notas:
-        'O salário do dono já entrou no custo fixo. O dinheiro do caixa ainda vai pagar fornecedor, imposto e aluguel. O lucro serve para três coisas: reserva para meses fracos, crescimento (mais estoque, reforma) e retorno de quem investiu. O percentual é uma decisão: depende do produto, da concorrência e da velocidade de venda.',
+        'Quarta parte. Retome a pergunta do começo: em qual das três lojas se ganha mais por unidade, e em qual se ganha mais no mês? Deixe a turma votar antes de mostrar os números. O salário do dono já entrou no custo fixo. O dinheiro do caixa ainda vai pagar fornecedor, imposto e aluguel. O lucro serve para três coisas: reserva para meses fracos, crescimento (mais estoque, reforma) e retorno de quem investiu. O percentual é uma decisão: depende do produto, da concorrência e da velocidade de venda.',
     },
     {
       tipo: 'conta',
@@ -455,16 +431,6 @@ export const AULA_COMERCIO: Aula = {
     },
 
     // ---------- a conta ----------
-    {
-      tipo: 'abertura',
-      parte: 'A conta do preço',
-      icone: 'calculadora',
-      titulo: 'A conta do preço',
-      texto: 'Juntando tudo: o custo dividido pelo markup divisor',
-      icones: ['porcentagem', 'etiqueta', 'certo'],
-      notas:
-        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão.',
-    },
     {
       tipo: 'passos',
       parte: 'A conta do preço',
@@ -514,7 +480,7 @@ export const AULA_COMERCIO: Aula = {
         resultado: { nome: 'Preço', valor: 'R$\u00a060,00' },
       },
       notas:
-        'Explique o divisor assim: se 40% do preço já tem dono, sobram 60% para pagar o custo. Então R$\u00a036,00 são 60% do preço. Se 60% são R$\u00a036,00, 10% são R$\u00a06,00 e 100% são R$\u00a060,00. Faça a conta no quadro com a turma antes de mostrar a divisão.',
+        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão. Explique o divisor assim: se 40% do preço já tem dono, sobram 60% para pagar o custo. Então R$\u00a036,00 são 60% do preço. Se 60% são R$\u00a036,00, 10% são R$\u00a06,00 e 100% são R$\u00a060,00. Faça a conta no quadro com a turma antes de mostrar a divisão.',
     },
     {
       tipo: 'quadro',
@@ -654,16 +620,6 @@ export const AULA_COMERCIO: Aula = {
 
     // ---------- decisões ----------
     {
-      tipo: 'abertura',
-      parte: 'Decisões',
-      icone: 'balanca',
-      titulo: 'Decisões',
-      texto: 'Desconto, promoção, concorrente e marketplace',
-      icones: ['porcentagem', 'carrinho', 'alvo'],
-      notas:
-        'Última parte. Com o preço calculado, a loja precisa decidir: dar desconto, fazer promoção, copiar o vizinho, vender no marketplace? Cada slide mostra a conta antes da decisão.',
-    },
-    {
       tipo: 'tabela',
       parte: 'Decisões',
       icone: 'porcentagem',
@@ -682,7 +638,7 @@ export const AULA_COMERCIO: Aula = {
       ],
       lembre: 'Um desconto de 10% levou mais da metade do lucro.',
       notas:
-        'Peça que a turma chute antes: quanto o lucro cai com 10% de desconto? O custo de R$\u00a036,00 e o custo fixo de R$\u00a09,00 não mudam, então o desconto sai quase todo do lucro. O preço mínimo é R$\u00a050,00: (R$\u00a036,00 + R$\u00a09,00) ÷ 0,90. Os 15% de custo fixo valem para o preço de R$\u00a060,00: com desconto, o aluguel não fica mais barato. A conta supõe vender a mesma quantidade; o próximo slide mostra o que muda quando se vende mais. Sobre o vizinho: ele pode ter outro custo, porque comprou mais peças, paga menos aluguel ou está queimando estoque. Copiar o preço sem fazer a conta é copiar o problema dele. Peça alternativas à turma: negociar com o fornecedor, vender um kit, oferecer troca fácil ou mostrar que a malha é melhor.',
+        'Última parte. Com o preço calculado, a loja precisa decidir: dar desconto, fazer promoção, copiar o vizinho, vender no marketplace? Cada slide mostra a conta antes da decisão. Peça que a turma chute antes: quanto o lucro cai com 10% de desconto? O custo de R$\u00a036,00 e o custo fixo de R$\u00a09,00 não mudam, então o desconto sai quase todo do lucro. O preço mínimo é R$\u00a050,00: (R$\u00a036,00 + R$\u00a09,00) ÷ 0,90. Os 15% de custo fixo valem para o preço de R$\u00a060,00: com desconto, o aluguel não fica mais barato. A conta supõe vender a mesma quantidade; o próximo slide mostra o que muda quando se vende mais. Sobre o vizinho: ele pode ter outro custo, porque comprou mais peças, paga menos aluguel ou está queimando estoque. Copiar o preço sem fazer a conta é copiar o problema dele. Peça alternativas à turma: negociar com o fornecedor, vender um kit, oferecer troca fácil ou mostrar que a malha é melhor.',
     },
     {
       tipo: 'comparar',
@@ -761,6 +717,14 @@ export const AULA_COMERCIO: Aula = {
         sinal: '÷',
         b: { nome: 'Cada venda deixa', valor: 'R$\u00a018,00' },
         resultado: { nome: 'Ponto de equilíbrio', valor: '334 vendas' },
+      },
+      duvida: {
+        pergunta: 'O que é margem de contribuição?',
+        resposta: [
+          'É o que sobra de cada venda depois de pagar o custo e os impostos e taxas: R$\u00a060,00 − R$\u00a036,00 − R$\u00a06,00 = R$\u00a018,00.',
+          'Esse valor ainda não é lucro: primeiro ele paga as contas do mês. Com R$\u00a06.000,00 de custo fixo, são necessárias 334 vendas para empatar.',
+          'Depois disso, cada camiseta a mais deixa R$\u00a018,00 de lucro.',
+        ],
       },
       notas:
         'R$\u00a06.000,00 ÷ R$\u00a018,00 = 333,33. Como não se vende um terço de camiseta, arredonda-se para cima: 334. São cerca de 13 por dia em 26 dias de loja aberta. A conta supõe que a loja só venda essa camiseta. A partir daí, os R$\u00a018,00 de cada venda viram lucro.',

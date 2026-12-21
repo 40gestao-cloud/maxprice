@@ -79,16 +79,6 @@ export const AULA_SERVICOS: Aula = {
 
     // ---------- custo do serviço ----------
     {
-      tipo: 'abertura',
-      parte: 'Custo do serviço',
-      icone: 'relogio',
-      titulo: 'Custo do serviço',
-      texto: 'O tempo, o material e o caminho até o cliente',
-      icones: ['ferramenta', 'carro', 'maleta'],
-      notas:
-        'Primeira parte. Pergunte o que entra no custo de uma instalação além do material. Anote: as horas de trabalho, o combustível, o estacionamento. Em serviço, tempo é custo.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Custo do serviço',
       icone: 'relogio',
@@ -113,7 +103,7 @@ export const AULA_SERVICOS: Aula = {
       ],
       lembre: 'O cliente vê a hora do serviço. Você paga todas as horas.',
       notas:
-        'Dê o contraexemplo: a furadeira e o computador não são custo de um serviço, porque são usados em muitos. Peça que a turma liste todo o tempo gasto em uma aula particular: escolher o exercício, corrigir, responder mensagem. Tudo isso é trabalho daquele cliente.',
+        'Primeira parte. Pergunte o que entra no custo de uma instalação além do material. Anote: as horas de trabalho, o combustível, o estacionamento. Em serviço, tempo é custo. Dê o contraexemplo: a furadeira e o computador não são custo de um serviço, porque são usados em muitos. Peça que a turma liste todo o tempo gasto em uma aula particular: escolher o exercício, corrigir, responder mensagem. Tudo isso é trabalho daquele cliente.',
     },
     {
       tipo: 'conceito',
@@ -139,6 +129,14 @@ export const AULA_SERVICOS: Aula = {
         },
       ],
       lembre: 'De 8 horas por dia, o Max Group vende 6: são 75%.',
+      duvida: {
+        pergunta: 'Por que dividir só pelas horas vendidas?',
+        resposta: [
+          'Orçamento, trânsito e administração também são trabalho, mas nenhum cliente paga por essas horas. Quem paga é a hora vendida.',
+          'O técnico trabalha 160 horas no mês e vende 120. Para receber R$\u00a04.800,00, cada hora vendida vale R$\u00a04.800,00 ÷ 120 = R$\u00a040,00.',
+          'Dividindo pelas 160 horas, daria R$\u00a030,00, e o mês fecharia em R$\u00a03.600,00.',
+        ],
+      },
       notas:
         'Esse percentual se chama aproveitamento. Para descobrir o próprio, anote durante um mês as horas pagas por clientes e divida pelas horas trabalhadas. Quem está começando costuma vender menos da metade. Pergunte: quem paga as horas que nenhum cliente comprou? A resposta é a conta do próximo slide.',
     },
@@ -256,16 +254,6 @@ export const AULA_SERVICOS: Aula = {
 
     // ---------- custo fixo por hora ----------
     {
-      tipo: 'abertura',
-      parte: 'Custo fixo por hora',
-      icone: 'casa',
-      titulo: 'Custo fixo por hora',
-      texto: 'Quanto custa manter o negócio de pé por uma hora',
-      icones: ['internet', 'energia', 'calendario'],
-      notas:
-        'Segunda parte. Pergunte: quais contas chegam todo mês mesmo sem nenhum serviço vendido? Internet, programas, celular, contador. Elas viram um valor por hora trabalhada.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Custo fixo por hora',
       icone: 'casa',
@@ -289,8 +277,16 @@ export const AULA_SERVICOS: Aula = {
         },
       ],
       lembre: 'Trabalhar em casa também tem custo fixo.',
+      duvida: {
+        pergunta: 'Qual a diferença entre custo e custo fixo?',
+        resposta: [
+          'Custo é o que você gasta por causa de cada serviço: o trabalho, o material e o deslocamento até o cliente. Fez mais serviços, gastou mais.',
+          'Custo fixo é o que chega todo mês, com muito ou pouco serviço: sala, internet, programas, contador. No Max Group, são R$\u00a03.600,00 por mês.',
+          'Teste rápido: se nenhum cliente chamasse no mês, esse gasto continuaria? Se continua, é custo fixo.',
+        ],
+      },
       notas:
-        'Quem trabalha em casa acha que não tem custo fixo. Pergunte: a internet, a energia, a cadeira e o computador são de graça? Uma parte deles é do negócio. Quem vende tempo divide o custo fixo pelas horas vendidas, e cada serviço paga pelo tempo que usa.',
+        'Segunda parte. Pergunte: quais contas chegam todo mês mesmo sem nenhum serviço vendido? Internet, programas, celular, contador. Elas viram um valor por hora trabalhada. Quem trabalha em casa acha que não tem custo fixo. Pergunte: a internet, a energia, a cadeira e o computador são de graça? Uma parte deles é do negócio. Quem vende tempo divide o custo fixo pelas horas vendidas, e cada serviço paga pelo tempo que usa.',
     },
     {
       tipo: 'conta',
@@ -351,16 +347,6 @@ export const AULA_SERVICOS: Aula = {
 
     // ---------- impostos e taxas ----------
     {
-      tipo: 'abertura',
-      parte: 'Impostos e taxas',
-      icone: 'cartao',
-      titulo: 'Impostos e taxas',
-      texto: 'O que cada venda paga, em percentual do preço',
-      icones: ['recibo', 'porcentagem', 'pessoas'],
-      notas:
-        'Terceira parte. Estes gastos só existem quando o serviço é vendido e crescem junto com o preço: imposto da nota, cartão, comissão de quem indicou.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Impostos e taxas',
       icone: 'cartao',
@@ -385,8 +371,16 @@ export const AULA_SERVICOS: Aula = {
         },
       ],
       lembre: 'Vai emitir nota? Coloque o imposto antes de dar o preço.',
+      duvida: {
+        pergunta: 'Por que o imposto é calculado sobre o preço, e não sobre o custo?',
+        resposta: [
+          'O governo e a maquininha cobram sobre o valor que o cliente paga, porque esse é o valor da venda. Ninguém pergunta quanto a instalação custou para a empresa.',
+          'A R$\u00a0600,00, 6% de imposto são R$\u00a036,00 e 4% de cartão são R$\u00a024,00. Cobrando R$\u00a0800,00, a empresa pagaria mais: R$\u00a048,00 e R$\u00a032,00.',
+          'Por isso esses percentuais entram no markup divisor, e não somados ao custo.',
+        ],
+      },
       notas:
-        'Os percentuais são didáticos: o imposto real depende da atividade e do regime da empresa, e quem confirma é o contador. No MEI, o imposto é um valor fixo por mês (DAS) e entra no custo fixo. Os exemplos usam 6% de imposto e 4% de cartão, sem indicação: 10%. Dizer "com nota é mais caro" depois de fechar o preço passa má impressão.',
+        'Terceira parte. Estes gastos só existem quando o serviço é vendido e crescem junto com o preço: imposto da nota, cartão, comissão de quem indicou. Os percentuais são didáticos: o imposto real depende da atividade e do regime da empresa, e quem confirma é o contador. No MEI, o imposto é um valor fixo por mês (DAS) e entra no custo fixo. Os exemplos usam 6% de imposto e 4% de cartão, sem indicação: 10%. Dizer "com nota é mais caro" depois de fechar o preço passa má impressão.',
     },
     {
       tipo: 'quadro',
@@ -407,16 +401,6 @@ export const AULA_SERVICOS: Aula = {
     },
 
     // ---------- lucro ----------
-    {
-      tipo: 'abertura',
-      parte: 'Lucro',
-      icone: 'moedas',
-      titulo: 'Lucro',
-      texto: 'O que sobra de verdade, e não é o seu salário',
-      icones: ['cofre', 'crescer', 'alvo'],
-      notas:
-        'Quarta parte. Pergunte: quem trabalha sozinho e cobra pelas horas já tem lucro? Ainda não: as horas pagam o trabalho. O lucro é o que sobra depois disso.',
-    },
     {
       tipo: 'conceito',
       parte: 'Lucro',
@@ -442,7 +426,7 @@ export const AULA_SERVICOS: Aula = {
       ],
       lembre: 'Sem separar os dois, parece que tudo é ganho.',
       notas:
-        'Teste simples: se o dono ficasse doente e contratasse alguém para o serviço, ainda sobraria dinheiro? O que sobra é o lucro. Ele compra ferramenta nova, paga um curso, cobre o mês fraco e um conserto em garantia. O percentual é uma decisão: depende da experiência, da procura e do risco.',
+        'Quarta parte. Pergunte: quem trabalha sozinho e cobra pelas horas já tem lucro? Ainda não: as horas pagam o trabalho. O lucro é o que sobra depois disso. Teste simples: se o dono ficasse doente e contratasse alguém para o serviço, ainda sobraria dinheiro? O que sobra é o lucro. Ele compra ferramenta nova, paga um curso, cobre o mês fraco e um conserto em garantia. O percentual é uma decisão: depende da experiência, da procura e do risco.',
     },
     {
       tipo: 'conta',
@@ -483,16 +467,6 @@ export const AULA_SERVICOS: Aula = {
     },
 
     // ---------- a conta ----------
-    {
-      tipo: 'abertura',
-      parte: 'A conta do preço',
-      icone: 'calculadora',
-      titulo: 'A conta do preço',
-      texto: 'Juntando tudo: o custo dividido pelo markup divisor',
-      icones: ['porcentagem', 'etiqueta', 'certo'],
-      notas:
-        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão.',
-    },
     {
       tipo: 'passos',
       parte: 'A conta do preço',
@@ -542,7 +516,7 @@ export const AULA_SERVICOS: Aula = {
         resultado: { nome: 'Preço', valor: 'R$\u00a0600,00' },
       },
       notas:
-        'Explique o divisor assim: se 25% do preço já tem dono, sobram 75% para pagar custo e estrutura. Então R$\u00a0450,00 são 75% do preço. Se 75% são R$\u00a0450,00, 25% são R$\u00a0150,00 e 100% são R$\u00a0600,00. Faça a conta no quadro com a turma antes de mostrar a divisão.',
+        'Quinta parte, o centro da aula. Até aqui a turma viu cada pedaço do preço separado. Agora eles se juntam numa conta só. Peça que tenham papel e calculadora à mão. Explique o divisor assim: se 25% do preço já tem dono, sobram 75% para pagar custo e estrutura. Então R$\u00a0450,00 são 75% do preço. Se 75% são R$\u00a0450,00, 25% são R$\u00a0150,00 e 100% são R$\u00a0600,00. Faça a conta no quadro com a turma antes de mostrar a divisão.',
     },
     {
       tipo: 'quadro',
@@ -683,16 +657,6 @@ export const AULA_SERVICOS: Aula = {
 
     // ---------- decisões ----------
     {
-      tipo: 'abertura',
-      parte: 'Decisões',
-      icone: 'balanca',
-      titulo: 'Decisões',
-      texto: 'Orçamento, negociação e "só mais uma alteração"',
-      icones: ['conversa', 'porcentagem', 'alvo'],
-      notas:
-        'Última parte. Com o preço calculado, é hora de decidir: como fazer o orçamento, até onde negociar, o que fazer com o pedido de ajuste? Cada slide mostra a conta antes da decisão.',
-    },
-    {
       tipo: 'conceito',
       parte: 'Decisões',
       icone: 'recibo',
@@ -717,7 +681,7 @@ export const AULA_SERVICOS: Aula = {
       ],
       lembre: 'No preço fechado, a hora a mais sai do seu lucro.',
       notas:
-        'Por hora, o cliente assume o risco de demorar. Por projeto, quem assume é o profissional: se terminar antes, ganha mais; se atrasar, ganha menos. Por mês, o valor costuma ser um pouco menor, em troca de agenda garantida. Pergunte como a turma cobraria: edição de vídeo, faxina, aula de reforço, formatação de computador.',
+        'Última parte. Com o preço calculado, é hora de decidir: como fazer o orçamento, até onde negociar, o que fazer com o pedido de ajuste? Cada slide mostra a conta antes da decisão. Por hora, o cliente assume o risco de demorar. Por projeto, quem assume é o profissional: se terminar antes, ganha mais; se atrasar, ganha menos. Por mês, o valor costuma ser um pouco menor, em troca de agenda garantida. Pergunte como a turma cobraria: edição de vídeo, faxina, aula de reforço, formatação de computador.',
     },
     {
       tipo: 'tabela',
@@ -808,6 +772,14 @@ export const AULA_SERVICOS: Aula = {
         sinal: '÷',
         b: { nome: 'Cada uma deixa', valor: 'R$\u00a0210,00' },
         resultado: { nome: 'Ponto de equilíbrio', valor: '18 serviços' },
+      },
+      duvida: {
+        pergunta: 'O que é margem de contribuição?',
+        resposta: [
+          'É o que sobra de cada instalação depois de pagar o custo e os impostos e taxas: R$\u00a0600,00 − R$\u00a0330,00 − R$\u00a060,00 = R$\u00a0210,00.',
+          'Esse valor ainda não é lucro: primeiro ele paga as contas do mês. Com R$\u00a03.600,00 de custo fixo, são necessárias 18 instalações para empatar.',
+          'Depois disso, cada instalação a mais deixa R$\u00a0210,00 de lucro.',
+        ],
       },
       notas:
         'R$\u00a03.600,00 ÷ R$\u00a0210,00 = 17,14, então são 18 instalações. A 4 horas cada, ocupam 72 das 120 horas vendidas: é possível. A conta considera que o técnico recebe por serviço feito; se houver salário fixo, ele entra no custo fixo e o número sobe.',

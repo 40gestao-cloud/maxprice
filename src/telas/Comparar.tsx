@@ -41,9 +41,10 @@ export function Comparar({ a, b }: Props) {
       <Vazio
         icone="simulacoes"
         titulo="Simulação não encontrada"
+        selo="Não encontrada"
         texto="Ela foi apagada ou está salva em outro aparelho."
       >
-        <a href={enderecos.simulacoes} className={classesBotao()}>
+        <a href={enderecos.simulacoes} className={classesBotao('claro')}>
           Minhas simulações
         </a>
       </Vazio>
@@ -130,9 +131,10 @@ function LadoALado({ simA, simB }: { simA: Simulacao; simB: Simulacao }) {
       <Vazio
         icone="comparar"
         titulo="Faltam dados"
+        selo="Quase lá"
         texto={`“${nomeDe(falta)}” ainda não tem preço.`}
       >
-        <a href={enderecos.dados(falta.id)} className={classesBotao()}>
+        <a href={enderecos.dados(falta.id)} className={classesBotao('claro')}>
           Completar os dados
         </a>
       </Vazio>
