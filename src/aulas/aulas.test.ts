@@ -201,7 +201,9 @@ describe('as três lojas', () => {
     const fraco = valor(baseDoComercio({ ...CAMISETA, rateio: pct(6000 / 20000) }))
     expect(valor(analisarPreco(fraco, 60)).memoria.lucro.toString()).toBe('0')
     expect(rs(noPreco(52).lucro)).toBe('R$ 1,80')
-    expect(slide('O vizinho')).toContain('R$ 1,80')
+    expect(slide('Quanto custa dar desconto')).toContain(
+      'Igualar o vizinho","R$ 52,00","Lucro de R$ 1,80',
+    )
     const deixa = noPreco(54).margemContribuicao
     expect(rs(deixa)).toBe('R$ 12,60')
     const vendas = loja.memoria.margemContribuicao.times(100).dividedBy(deixa).ceil()
@@ -223,6 +225,23 @@ describe('todas as aulas', () => {
       for (const p of s.partes) expect(aula.slides.some((x) => x.parte === p.titulo)).toBe(true)
     }
     for (const s of aula.slides) expect(s.notas.length).toBeGreaterThan(40)
+  })
+
+  it.each(Object.values(AULAS))('$titulo: markup e margem têm "Clique aqui"', (aula) => {
+    const achar = (titulo: string) => aula.slides.find((s) => s.titulo === titulo)
+    const passos = achar('O preço em três passos')
+    const erro = achar('O erro mais comum: somar no custo')
+    const margem = achar('Margem e markup são diferentes')
+    if (passos?.tipo !== 'passos' || erro?.tipo !== 'comparar' || margem?.tipo !== 'comparar')
+      throw new Error(aula.titulo)
+    const cartoes = [...passos.passos, ...erro.lados, ...margem.lados]
+    for (const c of cartoes) {
+      expect(c.duvida?.pergunta).toMatch(/\?$/)
+      expect(c.duvida?.resposta.length).toBeGreaterThan(0)
+    }
+    // na mesma aula, cada pergunta aparece uma vez
+    const perguntas = cartoes.map((c) => c.duvida?.pergunta)
+    expect(new Set(perguntas).size).toBe(perguntas.length)
   })
 
   it.each(Object.values(AULAS))('$titulo: cada abertura abre a sua parte', (aula) => {

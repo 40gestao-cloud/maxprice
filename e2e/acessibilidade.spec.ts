@@ -81,10 +81,21 @@ test('acessível: resultado, janelas, lista, comparar e aula', async ({ page }) 
     ['aula: classificar', 19],
   ] as const) {
     await page.goto(`/#/aula/comercio_varejo/${slide}`)
-    await expect(page.getByText(`${slide} de 38`, { exact: true })).toBeVisible()
+    await expect(page.getByText(`${slide} de 36`, { exact: true })).toBeVisible()
     await conferir(page, nome)
   }
   await page.getByRole('button', { name: /^Internet/ }).click()
   await expect(page.getByRole('button', { name: /^Internet\s*Custo fixo/ })).toBeVisible()
   await conferir(page, 'aula: classificar com resposta')
+
+  // o cartão com "Clique aqui" e a explicação que ele abre
+  await page.goto('/#/aula/comercio_varejo/28')
+  await expect(page.getByText('28 de 36', { exact: true })).toBeVisible()
+  await conferir(page, 'aula: cartões com Clique aqui')
+  await page.getByRole('button', { name: /O que é markup\?/ }).click()
+  await expect(page.getByRole('dialog', { name: 'O que é markup?' })).toBeVisible()
+  await conferir(page, 'aula: dúvida comum')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText('28 de 36', { exact: true })).toBeVisible()
 })

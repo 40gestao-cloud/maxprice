@@ -20,7 +20,7 @@ import {
   pontoDeEquilibrio,
   type Resultado,
 } from '../core'
-import { reais } from '../lib/numeros'
+import { porcento, reais } from '../lib/numeros'
 import { AULA_BELEZA } from './beleza'
 import { AULA_GASTRONOMIA } from './gastronomia'
 import { AULAS } from './index'
@@ -122,6 +122,14 @@ describe('aula da Gastronomia', () => {
       return rs(r.memoria.preco)
     })
     expect(precos).toEqual(['R$ 30,00', 'R$ 3,00', 'R$ 20,00'])
+  })
+
+  it('margem e markup do hambúrguer', () => {
+    const { preco, lucro } = hamburguer.memoria
+    const texto = slide('Margem e markup')
+    expect(texto).toContain(`${rs(lucro)} ÷ ${rs(preco)}`)
+    expect(texto).toContain(porcento(lucro.dividedBy(preco)))
+    expect(texto).toContain(porcento(preco.minus(18).dividedBy(18)))
   })
 
   it('o tomate tem fator 1,25', () => {

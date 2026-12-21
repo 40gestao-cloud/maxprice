@@ -19,6 +19,11 @@
   --color-erro-escuro: #8c1d17;
   --color-erro-claro: #fdeceb;
   --color-aviso-claro: #fff3cd;
+  /* O que sai do preço é vermelho, como o prejuízo; o lucro é o amarelo. Do mais forte ao
+     mais claro: custo, impostos e taxas, custo fixo. Não muda com o nicho. */
+  --color-custo: #b3261e;
+  --color-custo-medio: #e8776d;
+  --color-custo-suave: #f6b8b2;
 }
 
 /* Cada nicho troca a cor principal dentro das telas dele. O comércio usa a da logo.

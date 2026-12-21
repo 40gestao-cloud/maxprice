@@ -5,9 +5,10 @@ import type { Decimal } from '../core'
 
 /** A mesma cor para a mesma parte, em todas as telas. */
 export const CORES_FATIA = {
-  custo: 'bg-marca',
-  taxas: 'bg-marca-media',
-  custo_fixo: 'bg-marca-suave',
+  // o que sai do preço é vermelho, do mais forte ao mais claro
+  custo: 'bg-custo',
+  taxas: 'bg-custo-medio',
+  custo_fixo: 'bg-custo-suave',
   // contorno de amarelo escuro: o lucro não se perde no branco
   lucro: 'bg-lucro shadow-[inset_0_0_0_1.5px_#a88600]',
 }

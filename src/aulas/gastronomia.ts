@@ -514,9 +514,40 @@ export const AULA_GASTRONOMIA: Aula = {
       titulo: 'O preço em três passos',
       texto: 'Hambúrguer: imposto 4%, cartão 3%, custo fixo 18%, lucro 15%',
       passos: [
-        { rotulo: 'Some os percentuais', valor: '4% + 3% + 18% + 15% = 40%' },
-        { rotulo: 'Tire de 1: é o markup divisor', valor: '1 − 0,40 = 0,60' },
-        { rotulo: 'Divida o custo pelo divisor', valor: 'R$\u00a018,00 ÷ 0,60' },
+        {
+          rotulo: 'Some os percentuais',
+          valor: '4% + 3% + 18% + 15% = 40%',
+          duvida: {
+            pergunta: 'Por que somar os percentuais?',
+            resposta: [
+              'Cada percentual é uma fatia do preço de venda que já tem dono: 4% vão para o imposto, 3% para a maquininha, 18% pagam as contas do mês e 15% são o seu lucro.',
+              'Somando, 40% de cada venda já estão comprometidos antes de pagar o lanche. De cada R$\u00a0100,00 vendidos, R$\u00a040,00 têm destino certo.',
+            ],
+          },
+        },
+        {
+          rotulo: 'Tire de 1: é o markup divisor',
+          valor: '1 − 0,40 = 0,60',
+          duvida: {
+            pergunta: 'O que é o markup divisor? E por que 1?',
+            resposta: [
+              'O 1 é o preço inteiro, os 100%. Para fazer a conta, o percentual vira número com vírgula: 40% é 40 ÷ 100 = 0,40.',
+              '1 − 0,40 = 0,60. Ou seja, só 60% do preço sobram para pagar o hambúrguer. Esse 0,60 é o markup divisor.',
+            ],
+          },
+        },
+        {
+          rotulo: 'Divida o custo pelo divisor',
+          valor: 'R$\u00a018,00 ÷ 0,60',
+          duvida: {
+            pergunta: 'Por que dividir, e não multiplicar?',
+            resposta: [
+              'Os R$\u00a018,00 do hambúrguer precisam caber nos 60% que sobram. Então R$\u00a018,00 são 60% do preço.',
+              'Pela regra de três: se 60% são R$\u00a018,00, 10% são R$\u00a03,00 e 100% são R$\u00a030,00. Dividir por 0,60 faz essa conta de uma vez.',
+              'Na calculadora: 18 ÷ 0,6 = 30.',
+            ],
+          },
+        },
       ],
       formula: {
         a: { nome: 'Custo', valor: 'R$\u00a018,00' },
@@ -550,23 +581,6 @@ export const AULA_GASTRONOMIA: Aula = {
         'Divida a turma em três grupos, um por receita. Cada grupo calcula o divisor e o preço antes de você mostrar. Os impostos, as taxas e o custo fixo são iguais porque é a mesma cozinha. O lucro muda porque o dono decide onde dá para ganhar mais.',
     },
     {
-      tipo: 'conta',
-      parte: 'A conta do preço',
-      icone: 'panela',
-      titulo: 'A prova real: o preço fecha?',
-      texto: 'Lasanha a R$\u00a020,00. O lucro prometido era 10%.',
-      linhas: [
-        { rotulo: 'Preço', valor: 'R$\u00a020,00' },
-        { rotulo: 'Custo', valor: '− R$\u00a013,00' },
-        { rotulo: 'Impostos e taxas: 7% de R$\u00a020,00', valor: '− R$\u00a01,40' },
-        { rotulo: 'Custo fixo: 18% de R$\u00a020,00', valor: '− R$\u00a03,60' },
-      ],
-      total: { rotulo: 'Lucro', valor: 'R$\u00a02,00' },
-      lembre: 'R$\u00a02,00 são 10% de R$\u00a020,00: a conta está certa.',
-      notas:
-        'Ensine o hábito: calculou o preço, faça o caminho de volta. Se o lucro que sobra não é o percentual escolhido, há erro na conta. Peça a prova do brigadeiro: R$\u00a03,00 − R$\u00a01,50 − R$\u00a00,21 − R$\u00a00,54 = R$\u00a00,75, que são 25% de R$\u00a03,00.',
-    },
-    {
       tipo: 'comparar',
       parte: 'A conta do preço',
       icone: 'alerta',
@@ -581,6 +595,13 @@ export const AULA_GASTRONOMIA: Aula = {
             { rotulo: 'Custo fixo', valor: 'R$\u00a05,40' },
           ],
           total: { rotulo: 'Lucro', valor: 'R$\u00a00,04' },
+          duvida: {
+            pergunta: 'Por que somar 40% ao custo dá errado?',
+            resposta: [
+              'R$\u00a018,00 + 40% = R$\u00a025,20. Parece certo, mas os 40% foram calculados sobre o custo, e quem paga imposto, taxa e lucro é o preço de venda.',
+              'Vendendo a R$\u00a025,20, saem R$\u00a01,76 de impostos e taxas e os mesmos R$\u00a05,40 de custo fixo (as contas do mês não diminuem porque o preço caiu). Do lucro de R$\u00a04,50 que você queria, sobram R$\u00a00,04.',
+            ],
+          },
         },
         {
           titulo: 'Custo ÷ 0,60',
@@ -591,11 +612,62 @@ export const AULA_GASTRONOMIA: Aula = {
             { rotulo: 'Custo fixo', valor: 'R$\u00a05,40' },
           ],
           total: { rotulo: 'Lucro', valor: 'R$\u00a04,50' },
+          duvida: {
+            pergunta: 'Como saber que R$\u00a030,00 está certo?',
+            resposta: [
+              'Faça a prova real, que é a conta de volta, sempre sobre o preço: 7% de R$\u00a030,00 são R$\u00a02,10 de impostos e taxas, e 18% são R$\u00a05,40 de custo fixo.',
+              'R$\u00a030,00 − R$\u00a018,00 − R$\u00a02,10 − R$\u00a05,40 = R$\u00a04,50 de lucro, que são exatamente os 15% de R$\u00a030,00.',
+            ],
+          },
         },
       ],
       lembre: 'Os percentuais são cobrados sobre o preço, não sobre o custo.',
       notas:
-        'R$\u00a018,00 + 40% = R$\u00a025,20. Parece certo, mas os percentuais são cobrados sobre R$\u00a025,20, e não sobre R$\u00a018,00. O custo fixo continua o mesmo: R$\u00a05,40 por lanche. O lucro esperado era R$\u00a04,50 e sobram R$\u00a00,04. Este é o ponto central da aula. Repita com outra receita.',
+        'R$\u00a018,00 + 40% = R$\u00a025,20. Parece certo, mas os percentuais são cobrados sobre R$\u00a025,20, e não sobre R$\u00a018,00. O custo fixo continua o mesmo: R$\u00a05,40 por lanche. O lucro esperado era R$\u00a04,50 e sobram R$\u00a00,04. Este é o ponto central da aula. Repita com outra receita. O lado certo é a prova real: calculou o preço, faça o caminho de volta. Se o lucro que sobra não é o percentual escolhido, há erro na conta. Peça a prova da lasanha: R$\u00a020,00 − R$\u00a013,00 − R$\u00a01,40 − R$\u00a03,60 = R$\u00a02,00, que são 10% de R$\u00a020,00.',
+    },
+    {
+      tipo: 'comparar',
+      parte: 'A conta do preço',
+      icone: 'balanca',
+      titulo: 'Margem e markup são diferentes',
+      texto: 'O mesmo hambúrguer, visto de dois lados',
+      lados: [
+        {
+          titulo: 'Margem',
+          linhas: [
+            { rotulo: 'Compara', valor: 'lucro com preço' },
+            { rotulo: 'Conta', valor: 'R$\u00a04,50 ÷ R$\u00a030,00' },
+          ],
+          total: { rotulo: 'Do preço, é lucro', valor: '15%' },
+          duvida: {
+            pergunta: 'O que é margem?',
+            resposta: [
+              'Margem é a parte do preço de venda que fica com você como lucro. A conta é lucro ÷ preço.',
+              'R$\u00a04,50 ÷ R$\u00a030,00 = 0,15, ou seja, 15%. De cada R$\u00a0100,00 que entram no caixa, R$\u00a015,00 são lucro.',
+              'É a margem que responde à pergunta "quanto eu ganho?".',
+            ],
+          },
+        },
+        {
+          titulo: 'Markup',
+          linhas: [
+            { rotulo: 'Compara', valor: 'preço com custo' },
+            { rotulo: 'Conta', valor: 'R$\u00a012,00 ÷ R$\u00a018,00' },
+          ],
+          total: { rotulo: 'Acima do custo', valor: '66,67%' },
+          duvida: {
+            pergunta: 'O que é markup?',
+            resposta: [
+              'Markup é quanto o preço está acima do custo. A conta é (preço − custo) ÷ custo.',
+              'R$\u00a030,00 − R$\u00a018,00 = R$\u00a012,00 acima do custo, e R$\u00a012,00 ÷ R$\u00a018,00 = 66,67%. Mas desses R$\u00a012,00 ainda saem R$\u00a02,10 de impostos e taxas e R$\u00a05,40 de custo fixo: não é tudo lucro.',
+              'Há quem fale em markup multiplicador: 1 ÷ 0,60 ≈ 1,67. Multiplicar o custo por ele ou dividir por 0,60 leva ao mesmo preço.',
+            ],
+          },
+        },
+      ],
+      lembre: 'Quem diz "ganho 66%" ganha, na verdade, 15% do preço.',
+      notas:
+        'R$\u00a012,00 é a diferença entre o preço e o custo (R$\u00a030,00 − R$\u00a018,00). Dela ainda saem R$\u00a02,10 de impostos e taxas e R$\u00a05,40 de custo fixo. Na cozinha, muita gente chama de margem o que é markup: pergunte sempre se o percentual é sobre o custo ou sobre o preço.',
     },
     {
       tipo: 'quadro',

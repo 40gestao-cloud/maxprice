@@ -541,9 +541,37 @@ export const AULA_BELEZA: Aula = {
         {
           rotulo: 'Some custo e hora da estrutura',
           valor: 'R$\u00a036,00 + R$\u00a020,00 = R$\u00a056,00',
+          duvida: {
+            pergunta: 'Por que a estrutura entra em reais, e não em percentual?',
+            resposta: [
+              'Manter a cadeira funcionando (aluguel, luz, água) custa ao salão R$\u00a020,00 por hora: é a hora da estrutura. A hidratação ocupa o salão por uma hora, então usa R$\u00a020,00 de estrutura.',
+              'Por isso ela se soma aos produtos e ao trabalho: R$\u00a036,00 + R$\u00a020,00 = R$\u00a056,00. Serviço mais demorado leva mais estrutura.',
+            ],
+          },
         },
-        { rotulo: 'Some os percentuais e tire de 1', valor: '1 − 0,30 = 0,70' },
-        { rotulo: 'Divida pelo markup divisor', valor: 'R$\u00a056,00 ÷ 0,70' },
+        {
+          rotulo: 'Some os percentuais e tire de 1',
+          valor: '1 − 0,30 = 0,70',
+          duvida: {
+            pergunta: 'O que é o markup divisor? E por que 1?',
+            resposta: [
+              'Imposto 6%, cartão 4% e lucro 20% somam 30%: de cada atendimento, 30% já têm dono. Para fazer a conta, 30% vira 30 ÷ 100 = 0,30.',
+              'O 1 é o preço inteiro, os 100%. 1 − 0,30 = 0,70: só 70% do preço sobram para pagar custo e estrutura. Esse 0,70 é o markup divisor.',
+            ],
+          },
+        },
+        {
+          rotulo: 'Divida pelo markup divisor',
+          valor: 'R$\u00a056,00 ÷ 0,70',
+          duvida: {
+            pergunta: 'Por que dividir, e não multiplicar?',
+            resposta: [
+              'Os R$\u00a056,00 precisam caber nos 70% que sobram. Então R$\u00a056,00 são 70% do preço.',
+              'Pela regra de três: se 70% são R$\u00a056,00, 10% são R$\u00a08,00 e 100% são R$\u00a080,00. Dividir por 0,70 faz essa conta de uma vez.',
+              'Na calculadora: 56 ÷ 0,7 = 80.',
+            ],
+          },
+        },
       ],
       formula: {
         a: { nome: 'Custo com estrutura', valor: 'R$\u00a056,00' },
@@ -577,23 +605,6 @@ export const AULA_BELEZA: Aula = {
         'Divida a turma em três grupos, um por serviço. Cada grupo calcula a estrutura, o divisor e o preço antes de você mostrar. A hora da estrutura é sempre R$\u00a020,00; o que muda é quanto tempo o cliente ocupa a cadeira.',
     },
     {
-      tipo: 'conta',
-      parte: 'A conta do preço',
-      icone: 'flor',
-      titulo: 'A prova real: o preço fecha?',
-      texto: 'Limpeza de pele a R$\u00a0120,00. O lucro prometido era 15%.',
-      linhas: [
-        { rotulo: 'Preço', valor: 'R$\u00a0120,00' },
-        { rotulo: 'Produtos e trabalho', valor: '− R$\u00a060,00' },
-        { rotulo: 'Estrutura: 1 hora e meia', valor: '− R$\u00a030,00' },
-        { rotulo: 'Impostos e taxas: 10% de R$\u00a0120,00', valor: '− R$\u00a012,00' },
-      ],
-      total: { rotulo: 'Lucro', valor: 'R$\u00a018,00' },
-      lembre: 'R$\u00a018,00 são 15% de R$\u00a0120,00: a conta está certa.',
-      notas:
-        'Ensine o hábito: calculou o preço, faça o caminho de volta. Se o lucro que sobra não é o percentual escolhido, há erro na conta. Peça a prova da barba: R$\u00a040,00 − R$\u00a018,00 − R$\u00a010,00 − R$\u00a04,00 = R$\u00a08,00, que são 20% de R$\u00a040,00.',
-    },
-    {
       tipo: 'comparar',
       parte: 'A conta do preço',
       icone: 'alerta',
@@ -608,6 +619,13 @@ export const AULA_BELEZA: Aula = {
             { rotulo: 'Impostos e taxas', valor: 'R$\u00a07,28' },
           ],
           total: { rotulo: 'Lucro', valor: 'R$\u00a09,52' },
+          duvida: {
+            pergunta: 'Por que somar 30% ao custo dá errado?',
+            resposta: [
+              'R$\u00a056,00 + 30% = R$\u00a072,80. Parece certo, mas os 30% foram calculados sobre o custo, e quem paga imposto, taxa e lucro é o preço cobrado do cliente.',
+              'Cobrando R$\u00a072,80, saem R$\u00a07,28 de impostos e taxas. Do lucro de R$\u00a016,00 que você queria, sobram R$\u00a09,52.',
+            ],
+          },
         },
         {
           titulo: 'R$\u00a056,00 ÷ 0,70',
@@ -618,11 +636,18 @@ export const AULA_BELEZA: Aula = {
             { rotulo: 'Impostos e taxas', valor: 'R$\u00a08,00' },
           ],
           total: { rotulo: 'Lucro', valor: 'R$\u00a016,00' },
+          duvida: {
+            pergunta: 'Como saber que R$\u00a080,00 está certo?',
+            resposta: [
+              'Faça a prova real, que é a conta de volta, sempre sobre o preço: 10% de R$\u00a080,00 são R$\u00a08,00 de impostos e taxas.',
+              'R$\u00a080,00 − R$\u00a056,00 − R$\u00a08,00 = R$\u00a016,00 de lucro, que são exatamente os 20% de R$\u00a080,00.',
+            ],
+          },
         },
       ],
       lembre: 'Os percentuais são cobrados sobre o preço, não sobre o custo.',
       notas:
-        'R$\u00a056,00 + 30% = R$\u00a072,80. Parece certo, mas os percentuais são calculados sobre o preço. O lucro esperado era R$\u00a016,00 e sobram R$\u00a09,52. Este é o ponto central da aula. Repita com a barba: R$\u00a028,00 + 30% = R$\u00a036,40, e o lucro cai de R$\u00a08,00 para R$\u00a04,76.',
+        'R$\u00a056,00 + 30% = R$\u00a072,80. Parece certo, mas os percentuais são calculados sobre o preço. O lucro esperado era R$\u00a016,00 e sobram R$\u00a09,52. Este é o ponto central da aula. Repita com a barba: R$\u00a028,00 + 30% = R$\u00a036,40, e o lucro cai de R$\u00a08,00 para R$\u00a04,76. O lado certo é a prova real: calculou o preço, faça o caminho de volta. Se o lucro que sobra não é o percentual escolhido, há erro na conta. Peça a prova da limpeza de pele: R$\u00a0120,00 − R$\u00a060,00 − R$\u00a030,00 − R$\u00a012,00 = R$\u00a018,00, que são 15% de R$\u00a0120,00.',
     },
     {
       tipo: 'comparar',
@@ -638,6 +663,14 @@ export const AULA_BELEZA: Aula = {
             { rotulo: 'Conta', valor: 'R$\u00a016,00 ÷ R$\u00a080,00' },
           ],
           total: { rotulo: 'Do preço, é lucro', valor: '20%' },
+          duvida: {
+            pergunta: 'O que é margem?',
+            resposta: [
+              'Margem é a parte do preço cobrado que fica com você como lucro. A conta é lucro ÷ preço.',
+              'R$\u00a016,00 ÷ R$\u00a080,00 = 0,20, ou seja, 20%. De cada R$\u00a0100,00 que entram no caixa, R$\u00a020,00 são lucro.',
+              'É a margem que responde à pergunta "quanto eu ganho?".',
+            ],
+          },
         },
         {
           titulo: 'Markup',
@@ -646,6 +679,14 @@ export const AULA_BELEZA: Aula = {
             { rotulo: 'Conta', valor: 'R$\u00a024,00 ÷ R$\u00a056,00' },
           ],
           total: { rotulo: 'Acima do custo', valor: '42,86%' },
+          duvida: {
+            pergunta: 'O que é markup?',
+            resposta: [
+              'Markup é quanto o preço está acima do custo. A conta é (preço − custo) ÷ custo.',
+              'R$\u00a080,00 − R$\u00a056,00 = R$\u00a024,00 acima do custo com estrutura, e R$\u00a024,00 ÷ R$\u00a056,00 = 42,86%. Mas desses R$\u00a024,00 ainda saem R$\u00a08,00 de impostos e taxas: não é tudo lucro.',
+              'Há quem fale em markup multiplicador: 1 ÷ 0,70 ≈ 1,43. Multiplicar o custo por ele ou dividir por 0,70 leva ao mesmo preço.',
+            ],
+          },
         },
       ],
       lembre: 'Quem diz "ganho 42%" ganha, na verdade, 20% do preço.',

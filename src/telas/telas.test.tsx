@@ -293,3 +293,30 @@ describe('Início do professor', () => {
     expect(within(continuar).queryByText('Corte masculino')).toBeNull()
   })
 })
+
+describe('Dúvida comum na aula', () => {
+  it('o cartão abre a explicação e o foco volta a ele ao fechar', async () => {
+    // o jsdom não mede a tela: o palco do slide fica no tamanho padrão
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const { AULA_COMERCIO } = await import('../aulas/comercio')
+    const { Aula } = await import('./Aula')
+    const n = AULA_COMERCIO.slides.findIndex((s) => s.titulo.startsWith('Margem e markup'))
+    render(<Aula aula={AULA_COMERCIO} numero={n} />)
+    const markup = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent === 'Clique aqui para entender: O que é markup?')!
+    fireEvent.click(markup)
+    const janela = screen.getByRole('dialog', { name: 'O que é markup?' })
+    expect(janela.textContent).toContain('(preço − custo) ÷ custo')
+    fireEvent.click(within(janela).getByRole('button', { name: /Entendi/ }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(markup))
+    vi.unstubAllGlobals()
+  })
+})

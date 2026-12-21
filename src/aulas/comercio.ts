@@ -472,9 +472,40 @@ export const AULA_COMERCIO: Aula = {
       titulo: 'O preço em três passos',
       texto: 'Camiseta: imposto 6%, cartão 4%, custo fixo 15%, lucro 15%',
       passos: [
-        { rotulo: 'Some os percentuais', valor: '6% + 4% + 15% + 15% = 40%' },
-        { rotulo: 'Tire de 1: é o markup divisor', valor: '1 − 0,40 = 0,60' },
-        { rotulo: 'Divida o custo pelo divisor', valor: 'R$\u00a036,00 ÷ 0,60' },
+        {
+          rotulo: 'Some os percentuais',
+          valor: '6% + 4% + 15% + 15% = 40%',
+          duvida: {
+            pergunta: 'Por que somar os percentuais?',
+            resposta: [
+              'Cada percentual é uma fatia do preço de venda que já tem dono: 6% vão para o imposto, 4% para a maquininha, 15% pagam as contas do mês e 15% são o seu lucro.',
+              'Somando, 40% de cada venda já estão comprometidos antes de pagar a mercadoria. De cada R$\u00a0100,00 vendidos, R$\u00a040,00 têm destino certo.',
+            ],
+          },
+        },
+        {
+          rotulo: 'Tire de 1: é o markup divisor',
+          valor: '1 − 0,40 = 0,60',
+          duvida: {
+            pergunta: 'O que é o markup divisor? E por que 1?',
+            resposta: [
+              'O 1 é o preço inteiro, os 100%. Para fazer a conta, o percentual vira número com vírgula: 40% é 40 ÷ 100 = 0,40.',
+              '1 − 0,40 = 0,60. Ou seja, só 60% do preço sobram para pagar a camiseta. Esse 0,60 é o markup divisor.',
+            ],
+          },
+        },
+        {
+          rotulo: 'Divida o custo pelo divisor',
+          valor: 'R$\u00a036,00 ÷ 0,60',
+          duvida: {
+            pergunta: 'Por que dividir, e não multiplicar?',
+            resposta: [
+              'Os R$\u00a036,00 da camiseta precisam caber nos 60% que sobram. Então R$\u00a036,00 são 60% do preço.',
+              'Pela regra de três: se 60% são R$\u00a036,00, 10% são R$\u00a06,00 e 100% são R$\u00a060,00. Dividir por 0,60 faz essa conta de uma vez.',
+              'Na calculadora: 36 ÷ 0,6 = 60.',
+            ],
+          },
+        },
       ],
       formula: {
         a: { nome: 'Custo', valor: 'R$\u00a036,00' },
@@ -508,23 +539,6 @@ export const AULA_COMERCIO: Aula = {
         'Divida a turma em três grupos, um por loja. Cada grupo calcula o divisor e o preço antes de você mostrar. Arroz: 8% + 8% + 4% = 20%, divisor 0,80. Camiseta: 40%, divisor 0,60. Caixa de som: 35%, divisor 0,65. Pergunte por que o mercado usa custo fixo e lucro menores: vende muito, então dilui as contas.',
     },
     {
-      tipo: 'conta',
-      parte: 'A conta do preço',
-      icone: 'som',
-      titulo: 'A prova real: o preço fecha?',
-      texto: 'Caixa de som a R$\u00a0200,00. O lucro prometido era 10%.',
-      linhas: [
-        { rotulo: 'Preço', valor: 'R$\u00a0200,00' },
-        { rotulo: 'Custo', valor: '− R$\u00a0130,00' },
-        { rotulo: 'Impostos e taxas: 10% de R$\u00a0200,00', valor: '− R$\u00a020,00' },
-        { rotulo: 'Custo fixo: 15% de R$\u00a0200,00', valor: '− R$\u00a030,00' },
-      ],
-      total: { rotulo: 'Lucro', valor: 'R$\u00a020,00' },
-      lembre: 'R$\u00a020,00 são 10% de R$\u00a0200,00: a conta está certa.',
-      notas:
-        'Ensine o hábito: calculou o preço, faça o caminho de volta. Se o lucro que sobra não é o percentual escolhido, há erro na conta. Peça que façam a prova do arroz: R$\u00a027,50 − R$\u00a022,00 − R$\u00a02,20 − R$\u00a02,20 = R$\u00a01,10, que são 4% de R$\u00a027,50.',
-    },
-    {
       tipo: 'comparar',
       parte: 'A conta do preço',
       icone: 'alerta',
@@ -539,6 +553,13 @@ export const AULA_COMERCIO: Aula = {
             { rotulo: 'Custo fixo', valor: 'R$\u00a09,00' },
           ],
           total: { rotulo: 'Lucro', valor: 'R$\u00a00,36' },
+          duvida: {
+            pergunta: 'Por que somar 40% ao custo dá errado?',
+            resposta: [
+              'R$\u00a036,00 + 40% = R$\u00a050,40. Parece certo, mas os 40% foram calculados sobre o custo, e quem paga imposto, taxa e lucro é o preço de venda.',
+              'Vendendo a R$\u00a050,40, saem R$\u00a05,04 de impostos e taxas e os mesmos R$\u00a09,00 de custo fixo (as contas do mês não diminuem porque o preço caiu). Do lucro de R$\u00a09,00 que você queria, sobram R$\u00a00,36.',
+            ],
+          },
         },
         {
           titulo: 'Custo ÷ 0,60',
@@ -549,11 +570,18 @@ export const AULA_COMERCIO: Aula = {
             { rotulo: 'Custo fixo', valor: 'R$\u00a09,00' },
           ],
           total: { rotulo: 'Lucro', valor: 'R$\u00a09,00' },
+          duvida: {
+            pergunta: 'Como saber que R$\u00a060,00 está certo?',
+            resposta: [
+              'Faça a prova real, que é a conta de volta, sempre sobre o preço: 10% de R$\u00a060,00 são R$\u00a06,00 de impostos e taxas, e 15% são R$\u00a09,00 de custo fixo.',
+              'R$\u00a060,00 − R$\u00a036,00 − R$\u00a06,00 − R$\u00a09,00 = R$\u00a09,00 de lucro, que são exatamente os 15% de R$\u00a060,00.',
+            ],
+          },
         },
       ],
       lembre: 'Os percentuais são cobrados sobre o preço, não sobre o custo.',
       notas:
-        'R$\u00a036,00 + 40% = R$\u00a050,40. Parece certo, mas os 40% são cobrados sobre R$\u00a050,40, e não sobre R$\u00a036,00. O aluguel continua o mesmo: R$\u00a09,00 por camiseta. O lucro esperado era R$\u00a09,00 e sobra R$\u00a00,36. Este é o ponto central da aula. Repita com o arroz: R$\u00a022,00 + 20% = R$\u00a026,40, e o lucro cai de R$\u00a01,10 para R$\u00a00,09.',
+        'R$\u00a036,00 + 40% = R$\u00a050,40. Parece certo, mas os 40% são cobrados sobre R$\u00a050,40, e não sobre R$\u00a036,00. O aluguel continua o mesmo: R$\u00a09,00 por camiseta. O lucro esperado era R$\u00a09,00 e sobra R$\u00a00,36. Este é o ponto central da aula. Repita com o arroz: R$\u00a022,00 + 20% = R$\u00a026,40, e o lucro cai de R$\u00a01,10 para R$\u00a00,09. O lado certo é a prova real: calculou o preço, faça o caminho de volta. Se o lucro que sobra não é o percentual escolhido, há erro na conta. Peça a prova da caixa de som: R$\u00a0200,00 − R$\u00a0130,00 − R$\u00a020,00 − R$\u00a030,00 = R$\u00a020,00, que são 10% de R$\u00a0200,00.',
     },
     {
       tipo: 'comparar',
@@ -569,6 +597,14 @@ export const AULA_COMERCIO: Aula = {
             { rotulo: 'Conta', valor: 'R$\u00a09,00 ÷ R$\u00a060,00' },
           ],
           total: { rotulo: 'Do preço, é lucro', valor: '15%' },
+          duvida: {
+            pergunta: 'O que é margem?',
+            resposta: [
+              'Margem é a parte do preço de venda que fica com você como lucro. A conta é lucro ÷ preço.',
+              'R$\u00a09,00 ÷ R$\u00a060,00 = 0,15, ou seja, 15%. De cada R$\u00a0100,00 que entram no caixa, R$\u00a015,00 são lucro.',
+              'É a margem que responde à pergunta "quanto eu ganho?".',
+            ],
+          },
         },
         {
           titulo: 'Markup',
@@ -577,9 +613,17 @@ export const AULA_COMERCIO: Aula = {
             { rotulo: 'Conta', valor: 'R$\u00a024,00 ÷ R$\u00a036,00' },
           ],
           total: { rotulo: 'Acima do custo', valor: '66,67%' },
+          duvida: {
+            pergunta: 'O que é markup?',
+            resposta: [
+              'Markup é quanto o preço está acima do custo. A conta é (preço − custo) ÷ custo.',
+              'R$\u00a060,00 − R$\u00a036,00 = R$\u00a024,00 acima do custo, e R$\u00a024,00 ÷ R$\u00a036,00 = 66,67%. Mas desses R$\u00a024,00 ainda saem R$\u00a06,00 de impostos e taxas e R$\u00a09,00 de custo fixo: não é tudo lucro.',
+              'Há quem fale em markup multiplicador: 1 ÷ 0,60 ≈ 1,67. Multiplicar o custo por ele ou dividir por 0,60 leva ao mesmo preço.',
+            ],
+          },
         },
       ],
-      lembre: 'Markup alto não garante lucro alto.',
+      lembre: 'Quem diz "ganho 66%" ganha, na verdade, 15% do preço.',
       notas:
         'R$\u00a024,00 é a diferença entre o preço e o custo (R$\u00a060,00 − R$\u00a036,00). Desse valor ainda saem impostos, taxas e custo fixo. Por isso, quem diz "ganho 66% em cima" ganha, na verdade, 15% do preço. No arroz, o markup é 25% e a margem, 4%.',
     },
@@ -624,17 +668,21 @@ export const AULA_COMERCIO: Aula = {
       parte: 'Decisões',
       icone: 'porcentagem',
       titulo: 'Quanto custa dar desconto',
-      texto: 'Na camiseta de R$\u00a060,00',
+      texto: 'Na camiseta de R$\u00a060,00. O vizinho vende por R$\u00a052,00.',
       colunas: ['Desconto', 'Preço', 'Resultado'],
       linhas: [
         { celulas: ['Sem desconto', 'R$\u00a060,00', 'Lucro de R$\u00a09,00'], situacao: 'lucro' },
         { celulas: ['10%', 'R$\u00a054,00', 'Lucro de R$\u00a03,60'], situacao: 'lucro' },
+        {
+          celulas: ['Igualar o vizinho', 'R$\u00a052,00', 'Lucro de R$\u00a01,80'],
+          situacao: 'lucro',
+        },
         { celulas: ['15%', 'R$\u00a051,00', 'Lucro de R$\u00a00,90'], situacao: 'lucro' },
         { celulas: ['20%', 'R$\u00a048,00', 'Prejuízo de R$\u00a01,80'], situacao: 'prejuizo' },
       ],
       lembre: 'Um desconto de 10% levou mais da metade do lucro.',
       notas:
-        'Peça que a turma chute antes: quanto o lucro cai com 10% de desconto? O custo de R$\u00a036,00 e o custo fixo de R$\u00a09,00 não mudam, então o desconto sai quase todo do lucro. O preço mínimo é R$\u00a050,00: (R$\u00a036,00 + R$\u00a09,00) ÷ 0,90. Os 15% de custo fixo valem para o preço de R$\u00a060,00: com desconto, o aluguel não fica mais barato. A conta supõe vender a mesma quantidade; o próximo slide mostra o que muda quando se vende mais.',
+        'Peça que a turma chute antes: quanto o lucro cai com 10% de desconto? O custo de R$\u00a036,00 e o custo fixo de R$\u00a09,00 não mudam, então o desconto sai quase todo do lucro. O preço mínimo é R$\u00a050,00: (R$\u00a036,00 + R$\u00a09,00) ÷ 0,90. Os 15% de custo fixo valem para o preço de R$\u00a060,00: com desconto, o aluguel não fica mais barato. A conta supõe vender a mesma quantidade; o próximo slide mostra o que muda quando se vende mais. Sobre o vizinho: ele pode ter outro custo, porque comprou mais peças, paga menos aluguel ou está queimando estoque. Copiar o preço sem fazer a conta é copiar o problema dele. Peça alternativas à turma: negociar com o fornecedor, vender um kit, oferecer troca fácil ou mostrar que a malha é melhor.',
     },
     {
       tipo: 'comparar',
@@ -665,23 +713,6 @@ export const AULA_COMERCIO: Aula = {
       lembre: 'Com 10% de desconto, só empata se vender 43% a mais.',
       notas:
         'O que cada venda deixa para pagar o custo fixo e formar o lucro se chama margem de contribuição: preço menos custo, impostos e taxas. R$\u00a01.800,00 ÷ R$\u00a012,60 = 142,86, então são 143 camisetas. Discuta quando a promoção vale: para girar estoque parado, trazer cliente novo ou liberar espaço para a próxima coleção.',
-    },
-    {
-      tipo: 'conta',
-      parte: 'Decisões',
-      icone: 'loja',
-      titulo: 'O vizinho vende por R$\u00a052,00',
-      texto: 'Se a MaxLook copiar o preço dele, o que acontece?',
-      linhas: [
-        { rotulo: 'Preço do concorrente', valor: 'R$\u00a052,00' },
-        { rotulo: 'Custo', valor: '− R$\u00a036,00' },
-        { rotulo: 'Impostos e taxas', valor: '− R$\u00a05,20' },
-        { rotulo: 'Custo fixo', valor: '− R$\u00a09,00' },
-      ],
-      total: { rotulo: 'Lucro', valor: 'R$\u00a01,80' },
-      lembre: 'Dá para copiar, mas o lucro cai de R$\u00a09,00 para R$\u00a01,80.',
-      notas:
-        'O vizinho pode ter outro custo: comprou mais peças, paga menos aluguel ou está queimando estoque. Copiar sem fazer a conta é copiar o problema dele. Peça alternativas à turma: negociar com o fornecedor, vender um kit, oferecer troca fácil ou mostrar que a malha é melhor.',
     },
     {
       tipo: 'comparar',

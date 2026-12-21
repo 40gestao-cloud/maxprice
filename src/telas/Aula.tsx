@@ -3,6 +3,7 @@ import {
   type CSSProperties,
   type ReactNode,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -11,9 +12,10 @@ import {
 import { ALTURA_CENA, CENAS, type CorCena, LARGURA_CENA, type NomeCena } from '../aulas/cenas'
 import { ICONES_AULA, type IconeAula } from '../aulas/icones'
 import { numeroDaParte } from '../aulas/roteiro'
-import type { Aula as TAula, Cartao, Formula, Lado, Linha, Slide } from '../aulas/tipos'
+import type { Aula as TAula, Cartao, Duvida, Formula, Lado, Linha, Slide } from '../aulas/tipos'
 import { casosDoNicho } from '../casos/casos'
 import { BaixarPptx } from '../componentes/BaixarPptx'
+import { useJanela } from '../componentes/base'
 import { CORES_FATIA } from '../componentes/BarraPreco'
 import { Icone } from '../componentes/Icone'
 import { enderecos, trocarPor } from '../lib/rota'
@@ -39,6 +41,8 @@ export function Aula({ aula, numero }: { aula: TAula; numero: number }) {
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return
+      // com uma explicação aberta, as setas não trocam o slide por trás dela
+      if (document.querySelector('dialog[open]')) return
       // espaço em cima de um botão é clique nele
       if (e.key === ' ' && (e.target as HTMLElement).closest('a, button')) return
       const alvo = {
@@ -78,7 +82,10 @@ export function Aula({ aula, numero }: { aula: TAula; numero: number }) {
       className="aula flex h-dvh flex-col bg-marca-escura text-white"
       onTouchStart={(e) => {
         const t = e.touches[0]
-        toque.current = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+        // arrastar dentro de uma explicação aberta rola o texto, não troca o slide
+        const naJanela = (e.target as HTMLElement).closest('dialog') !== null
+        toque.current =
+          t && e.touches.length === 1 && !naJanela ? { x: t.clientX, y: t.clientY } : null
       }}
       onTouchEnd={(e) => {
         const t = e.changedTouches[0]
@@ -368,7 +375,7 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
               <span
                 key={p.parte}
                 className={`flex items-center justify-center font-extrabold sm:text-4xl ${CORES_FATIA[p.parte]} ${
-                  p.parte === 'custo' || p.parte === 'taxas' ? 'text-white' : 'text-tinta'
+                  p.parte === 'custo' ? 'text-white' : 'text-tinta'
                 }`}
                 style={{ width: `${p.percentual}%` }}
               >
@@ -425,17 +432,24 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
             {s.passos.map((p, i) => (
               <li
                 key={p.rotulo}
-                className="cartao flex items-center gap-3 rounded-2xl bg-white p-3 sm:gap-6 sm:px-6 sm:py-4"
+                className="cartao relative grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-2xl bg-white p-3 sm:grid-cols-[auto_1fr_auto] sm:gap-x-6 sm:px-6 sm:py-4"
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-marca font-extrabold text-white sm:size-14 sm:text-3xl">
                   {i + 1}
                 </span>
-                <span className="flex-1 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:text-[28px]">
+                <span className="sm:flex sm:items-center sm:justify-between sm:gap-6 sm:text-[28px]">
                   <span className="block font-semibold">{p.rotulo}</span>
                   <span className="block font-extrabold text-marca sm:whitespace-nowrap">
                     {p.valor}
                   </span>
                 </span>
+                {p.duvida && (
+                  <CliqueAqui
+                    duvida={p.duvida}
+                    icone={s.icone}
+                    className="col-start-2 justify-self-start sm:col-start-3"
+                  />
+                )}
               </li>
             ))}
           </ol>
@@ -446,13 +460,17 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
       return (
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-8">
           {s.lados.map((l) => (
-            <CartaoLado key={l.titulo} lado={l} />
+            <CartaoLado key={l.titulo} lado={l} icone={s.icone} />
           ))}
         </div>
       )
-    case 'tabela':
+    case 'tabela': {
+      // mais de quatro linhas: mais justas, para a frase de baixo caber no slide
+      const justa = s.linhas.length > 4
       return (
-        <table className="w-full border-separate border-spacing-y-2 text-left sm:border-spacing-y-3 sm:text-[30px]">
+        <table
+          className={`w-full border-separate border-spacing-y-2 text-left sm:text-[30px] ${justa ? 'sm:border-spacing-y-2' : 'sm:border-spacing-y-3'}`}
+        >
           <thead>
             <tr>
               {s.colunas.map((c) => (
@@ -465,7 +483,10 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
           <tbody>
             {s.linhas.map(({ celulas: [a, b, c], situacao }) => (
               <tr key={a} className="font-extrabold">
-                <th scope="row" className="rounded-l-xl bg-white px-3 py-3 sm:px-8 sm:py-3">
+                <th
+                  scope="row"
+                  className={`rounded-l-xl bg-white px-3 py-3 sm:px-8 ${justa ? 'sm:py-2' : 'sm:py-3'}`}
+                >
                   {a}
                 </th>
                 <td className="bg-white px-3 whitespace-nowrap sm:px-8">{b}</td>
@@ -477,6 +498,7 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
           </tbody>
         </table>
       )
+    }
   }
 }
 
@@ -492,28 +514,46 @@ const Linhas = ({ linhas }: { linhas: Linha[] }) => (
       <div key={l.rotulo} className="flex items-baseline gap-2 sm:gap-4">
         <dt>{l.rotulo}</dt>
         <span aria-hidden className="min-w-3 flex-1 border-b-3 border-dotted border-linha" />
-        <dd className="text-right font-bold whitespace-nowrap">{l.valor}</dd>
+        {/* o que se tira do preço sai em vermelho, como o custo */}
+        <dd
+          className={`text-right font-bold whitespace-nowrap ${l.valor.startsWith('−') ? 'text-custo' : ''}`}
+        >
+          {l.valor}
+        </dd>
       </div>
     ))}
   </dl>
 )
 
+// Mesma regra em toda a aula: custo e prejuízo em vermelho, lucro em amarelo, o resto na cor da área.
+const ehCusto = (rotulo: string) => rotulo.startsWith('Custo')
 const CORES_TOTAL: Record<string, string> = { Lucro: 'bg-lucro', Prejuízo: 'bg-erro text-white' }
+const corDoTotal = (rotulo: string) =>
+  CORES_TOTAL[rotulo] ?? (ehCusto(rotulo) ? 'bg-erro-claro text-custo' : 'bg-marca-clara')
+const CORES_PLACA: Record<string, string> = {
+  Lucro: 'bg-lucro text-tinta',
+  Prejuízo: 'bg-erro text-white',
+}
 
 const Total = ({ linha }: { linha: Linha }) => (
   <p
-    className={`mt-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 font-extrabold sm:mt-6 sm:px-6 sm:py-4 sm:text-[30px] ${
-      CORES_TOTAL[linha.rotulo] ?? 'bg-marca-clara'
-    }`}
+    className={`mt-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 font-extrabold sm:mt-6 sm:px-6 sm:py-4 sm:text-[30px] ${corDoTotal(
+      linha.rotulo,
+    )}`}
   >
     <span>{linha.rotulo}</span>
     <span className="text-2xl whitespace-nowrap sm:text-[42px] sm:leading-none">{linha.valor}</span>
   </p>
 )
 
-/** O resultado da conta numa etiqueta de preço pendurada, na cor da área; vermelha se é prejuízo. */
+/**
+ * O resultado da conta numa etiqueta de preço pendurada: amarela se é lucro, vermelha se é
+ * custo ou prejuízo e, no resto (o preço), na cor da área.
+ */
 function Placa({ linha }: { linha: Linha }) {
-  const cor = linha.rotulo === 'Prejuízo' ? 'bg-erro text-white' : 'bg-marca text-white'
+  const cor =
+    CORES_PLACA[linha.rotulo] ??
+    (ehCusto(linha.rotulo) ? 'bg-custo text-white' : 'bg-marca text-white')
   return (
     <div className="etiqueta-base">
       <p
@@ -540,7 +580,9 @@ function Blocos({ formula: f }: { formula: Formula }) {
       {[f.a, f.b].map((t, i) => (
         <span key={t.nome} className="contents">
           {i === 1 && <span className={sinal}>{f.sinal}</span>}
-          <span className={`${bloco} bg-marca-clara`}>
+          <span
+            className={`${bloco} ${t.nome.startsWith('Custo') ? 'bg-erro-claro text-custo' : 'bg-marca-clara'}`}
+          >
             <span className="block sm:text-2xl">{t.nome}</span>
             <span className="block text-2xl font-extrabold sm:text-[40px]">{t.valor}</span>
           </span>
@@ -718,26 +760,183 @@ function Classificar({ slide: s }: { slide: Extract<Slide, { tipo: 'classificar'
   )
 }
 
-function CartaoLado({ lado: l }: { lado: Omit<Lado, 'total'> & { total?: Linha } }) {
+function CartaoLado({
+  lado: l,
+  icone = 'pergunta',
+}: {
+  lado: Omit<Lado, 'total'> & { total?: Linha }
+  /** o desenho do slide, que vai para a janela da dúvida */
+  icone?: IconeAula
+}) {
   const errado = l.marca === 'errado'
   return (
-    <section className="recibo-base">
+    <section className="recibo-base relative">
       <div className="recibo overflow-hidden rounded-t-2xl bg-white pb-5 sm:pb-8">
-        <h3
-          className={`flex items-center gap-3 px-4 py-3 text-xl font-extrabold text-white sm:px-8 sm:py-4 sm:text-[32px] ${
+        <div
+          className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-white sm:px-8 sm:py-4 ${
             errado ? 'bg-erro' : 'bg-marca'
           }`}
         >
-          {l.marca && <Icone nome={errado ? 'fechar' : 'certo'} className="size-6 sm:size-9" />}
-          {l.titulo}
-          {l.marca && <span className="sr-only">, {l.marca}</span>}
-        </h3>
+          <h3 className="flex items-center gap-3 text-xl font-extrabold sm:text-[32px]">
+            {l.marca && <Icone nome={errado ? 'fechar' : 'certo'} className="size-6 sm:size-9" />}
+            {l.titulo}
+            {l.marca && <span className="sr-only">, {l.marca}</span>}
+          </h3>
+          {l.duvida && <CliqueAqui duvida={l.duvida} icone={icone} className="ml-auto" />}
+        </div>
         <div className="p-4 sm:px-8 sm:pt-6 sm:pb-3">
           <Linhas linhas={l.linhas} />
           {l.total && <Total linha={l.total} />}
         </div>
       </div>
     </section>
+  )
+}
+
+/**
+ * O selo "Clique aqui" de um cartão com dúvida comum. O botão cobre o cartão inteiro
+ * (o ::after vai até o pai com `relative`), então tocar em qualquer parte abre a
+ * explicação. Nada de transform no botão: ele viraria a caixa do ::after e a área
+ * de toque encolheria para o tamanho do selo.
+ */
+function CliqueAqui({
+  duvida,
+  icone,
+  className = '',
+}: {
+  duvida: Duvida
+  icone: IconeAula
+  className?: string
+}) {
+  const [aberto, setAberto] = useState(false)
+  const botao = useRef<HTMLButtonElement>(null)
+  const jaAbriu = useRef(false)
+  useEffect(() => {
+    // a janela sai da página ao fechar: o foco volta ao cartão, para o teclado seguir dali
+    if (aberto) jaAbriu.current = true
+    else if (jaAbriu.current) botao.current?.focus()
+  }, [aberto])
+  const fechar = () => setAberto(false)
+  return (
+    <>
+      <button
+        ref={botao}
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setAberto(true)}
+        className={`group rounded-full outline-offset-4 after:absolute after:inset-0 after:cursor-pointer after:rounded-2xl ${className}`}
+      >
+        <span className="flex min-h-11 items-center gap-2 rounded-full bg-lucro py-1.5 pr-4 pl-2 text-base font-extrabold whitespace-nowrap text-tinta shadow-[0_3px_0_#a88600] transition-transform group-hover:-translate-y-0.5 group-active:translate-y-0.5 motion-reduce:transition-none sm:min-h-[52px] sm:gap-3 sm:pr-6 sm:pl-3 sm:text-[22px]">
+          <span className="flex size-7 items-center justify-center rounded-full bg-white sm:size-9">
+            <Figura nome="pergunta" className="size-5 text-marca sm:size-7" />
+          </span>
+          Clique aqui
+          <span className="sr-only"> para entender: {duvida.pergunta}</span>
+        </span>
+      </button>
+      {aberto && <JanelaDuvida duvida={duvida} icone={icone} aoFechar={fechar} />}
+    </>
+  )
+}
+
+/** Valores em reais, percentuais e números com vírgula: o que o aluno precisa achar no texto. */
+const NUMERO = /(R\$\s?[\d.]+,\d{2}|\d+(?:,\d+)?%|\d+,\d+)/
+
+const Destacar = ({ texto }: { texto: string }) =>
+  texto.split(NUMERO).map((parte, i) =>
+    i % 2 ? (
+      <strong key={i} className="font-extrabold whitespace-nowrap text-marca">
+        {parte}
+      </strong>
+    ) : (
+      parte
+    ),
+  )
+
+/**
+ * A explicação de uma dúvida comum, como uma nota que sai da máquina: topo na cor
+ * da área com o desenho do slide e o picote embaixo, cada parte da resposta num
+ * cartão numerado e os valores em destaque. Fica fora da escala do slide (a janela
+ * vai para a camada de cima), então o texto tem o tamanho da tela.
+ */
+function JanelaDuvida({
+  duvida,
+  icone,
+  aoFechar,
+}: {
+  duvida: Duvida
+  icone: IconeAula
+  aoFechar: () => void
+}) {
+  const janela = useJanela(aoFechar)
+  const titulo = useId()
+  return (
+    <dialog
+      {...janela}
+      aria-labelledby={titulo}
+      className="surgir m-auto max-h-[calc(100dvh-1.5rem)] w-[min(46rem,calc(100vw-1.5rem))] overflow-y-auto rounded-3xl bg-transparent p-0 text-tinta backdrop:bg-marca-escura/85 xl:w-[min(64rem,calc(100vw-3rem))]"
+    >
+      <div className="overflow-hidden rounded-3xl bg-fundo shadow-[0_6px_0_var(--color-marca-escura)]">
+        <div className="recibo relative overflow-hidden bg-marca px-5 pt-5 pr-16 pb-10 text-white sm:px-9 sm:pt-8 sm:pr-24 sm:pb-12">
+          <Figura
+            nome={icone}
+            className="absolute -right-8 -bottom-12 size-44 text-marca-escura sm:-right-10 sm:-bottom-16 sm:size-64"
+          />
+          <button
+            type="button"
+            onClick={aoFechar}
+            aria-label="Fechar"
+            className="absolute top-3 right-3 z-[1] flex size-11 items-center justify-center rounded-xl bg-marca-escura hover:bg-white hover:text-marca sm:top-5 sm:right-5"
+          >
+            <Icone nome="fechar" className="size-5" />
+          </button>
+          <div className="relative flex items-start gap-4 sm:gap-6">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-lucro text-tinta shadow-[0_4px_0_#a88600] max-sm:hidden xl:size-20">
+              <Figura nome="pergunta" className="size-9 xl:size-12" />
+            </span>
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-full bg-marca-escura px-3 py-1 text-sm font-extrabold tracking-wide text-lucro uppercase sm:text-base">
+                Dúvida comum
+              </p>
+              <h2
+                id={titulo}
+                className="mt-2 text-2xl leading-tight font-extrabold sm:mt-3 sm:text-[34px] xl:text-[46px]"
+              >
+                {duvida.pergunta}
+              </h2>
+            </div>
+          </div>
+        </div>
+        <ol className="grid gap-3 px-4 pt-2 pb-5 sm:gap-4 sm:px-9 sm:pb-7 xl:gap-5">
+          {duvida.resposta.map((p, i) => (
+            <li
+              key={p}
+              className="cartao flex items-start gap-3 rounded-2xl bg-white p-3.5 leading-relaxed sm:gap-5 sm:p-5 sm:text-[22px] xl:p-6 xl:text-[30px]"
+            >
+              <span
+                aria-hidden
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-marca-clara font-extrabold text-marca sm:size-10 xl:size-12"
+              >
+                {i + 1}
+              </span>
+              <p>
+                <Destacar texto={p} />
+              </p>
+            </li>
+          ))}
+        </ol>
+        <div className="px-4 pb-6 sm:px-9 sm:pb-8">
+          <button
+            type="button"
+            onClick={aoFechar}
+            className="relevo flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl bg-lucro px-8 text-lg font-extrabold text-tinta [--relevo:#a88600] sm:min-h-14 sm:w-auto sm:text-xl xl:min-h-16 xl:px-10 xl:text-2xl"
+          >
+            <Icone nome="certo" className="size-5 xl:size-7" />
+            Entendi
+          </button>
+        </div>
+      </div>
+    </dialog>
   )
 }
 

@@ -9,6 +9,11 @@ export type Termo = { nome: string; valor: string }
 /** a ÷ b = resultado, em blocos. */
 export type Formula = { a: Termo; sinal: '÷' | '×' | '+'; b: Termo; resultado: Termo }
 export type Linha = { rotulo: string; valor: string }
+/**
+ * Uma dúvida que a turma sempre tem. Na tela, o cartão ganha "Clique aqui" e abre a
+ * explicação; no PPTX, ela vai para as anotações do docente.
+ */
+export type Duvida = { pergunta: string; resposta: string[] }
 export type Cartao = {
   icone: IconeAula
   titulo: string
@@ -22,6 +27,7 @@ export type Lado = {
   marca?: 'certo' | 'errado'
   linhas: Linha[]
   total: Linha
+  duvida?: Duvida
 }
 
 type Base = {
@@ -68,7 +74,7 @@ export type Slide = Base &
         pergunta: string
         resposta: { linhas: Linha[]; total: Linha }
       }
-    | { tipo: 'passos'; passos: Linha[]; formula: Formula }
+    | { tipo: 'passos'; passos: (Linha & { duvida?: Duvida })[]; formula: Formula }
     | { tipo: 'comparar'; lados: [Lado, Lado] }
     | {
         tipo: 'tabela'

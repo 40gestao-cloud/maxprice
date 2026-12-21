@@ -52,9 +52,20 @@ function coresDe(nicho) {
   }
 }
 
+/** O roteiro do docente e, embaixo, as dúvidas que no app abrem com "Clique aqui". */
+function notasDoSlide(slide) {
+  const duvidas = [...(slide.passos ?? []), ...(slide.lados ?? [])]
+    .map((c) => c.duvida)
+    .filter(Boolean)
+  if (duvidas.length === 0) return slide.notas
+  const lista = duvidas.map((d) => `• ${d.pergunta}\n${d.resposta.join(' ')}`).join('\n\n')
+  return `${slide.notas}\n\nDúvidas comuns (no app, o aluno abre com "Clique aqui"):\n\n${lista}`
+}
+
 function desenhar(aula) {
   const C = coresDe(aula.nicho)
-  const CORES = { custo: C.marca, taxas: C.media, custo_fixo: C.suave, lucro: LUCRO }
+  // o que sai do preço é vermelho, como na tela (src/index.css)
+  const CORES = { custo: ERRO, taxas: 'E8776D', custo_fixo: 'F6B8B2', lucro: LUCRO }
   const pres = new pptxgen()
   pres.defineLayout({ name: 'AULA', width: 20, height: 11.25 })
   pres.layout = 'AULA'
@@ -217,18 +228,29 @@ function desenhar(aula) {
         line: { color: LINHA, width: 1.5, dashType: 'sysDot' },
       })
       T(l.rotulo, x, yy, w * rotulo, alto - 14, { t, leve: true })
-      T(l.valor, x + w * 0.35, yy, w * 0.65, alto - 14, { t, a: 'right' })
+      // o que se tira do preço sai em vermelho, como o custo
+      T(l.valor, x + w * 0.35, yy, w * 0.65, alto - 14, {
+        t,
+        a: 'right',
+        cor: l.valor.startsWith('−') ? ERRO : TINTA,
+      })
     })
   const total = (l, x, y, w) => {
     const ruim = l.rotulo === 'Prejuízo'
     const cor = ruim ? BRANCO : TINTA
-    ret(x, y, w, 74, ruim ? ERRO : l.rotulo === 'Lucro' ? LUCRO : C.clara, 12)
-    T(l.rotulo, x + 24, y, w * 0.55, 74, { t: l.rotulo.length > 18 ? 27 : 30, cor })
-    T(l.valor, x + w * 0.4, y, w * 0.6 - 24, 74, { t: 42, a: 'right', cor })
+    // custo em vermelho claro, como na tela
+    const custo = !ruim && l.rotulo.startsWith('Custo')
+    ret(x, y, w, 74, ruim ? ERRO : l.rotulo === 'Lucro' ? LUCRO : custo ? 'FDECEB' : C.clara, 12)
+    const letra = custo ? ERRO : cor
+    T(l.rotulo, x + 24, y, w * 0.55, 74, { t: l.rotulo.length > 18 ? 27 : 30, cor: letra })
+    T(l.valor, x + w * 0.4, y, w * 0.6 - 24, 74, { t: 42, a: 'right', cor: letra })
   }
   /** O resultado numa etiqueta pendurada pelo furo de cima, na cor da área, como na tela. */
   const placa = (l, x, y, w, h) => {
-    const [fundo, letra] = l.rotulo === 'Prejuízo' ? [ERRO, BRANCO] : [C.marca, BRANCO]
+    // amarela se é lucro, vermelha se é prejuízo, como na tela
+    const [fundo, letra] =
+      { Lucro: [LUCRO, TINTA], Prejuízo: [ERRO, BRANCO] }[l.rotulo] ??
+      (l.rotulo.startsWith('Custo') ? [ERRO, BRANCO] : [C.marca, BRANCO])
     const c = 56
     const r = 16
     const pontos = [
@@ -242,7 +264,7 @@ function desenhar(aula) {
       ponto(0, c),
       { close: true },
     ]
-    livre(x, y + 5, w, h, C.escura, pontos)
+    livre(x, y + 5, w, h, l.rotulo === 'Lucro' ? LUCRO_BASE : C.escura, pontos)
     livre(x, y, w, h, fundo, pontos)
     bola(x + w / 2 - 16, y + 36, 32, FUNDO)
     T(l.rotulo, x + 20, y + 88, w - 40, 76, {
@@ -261,8 +283,9 @@ function desenhar(aula) {
       T(t.nome, x, y + 18, w, 34, { t: 24, a: 'center', leve: true, cor: texto })
       T(t.valor, x, y + 54, w, 52, { t: 40, a: 'center', cor: texto })
     }
-    termo(f.a, 64, C.clara, TINTA)
-    termo(f.b, 471.5, C.clara, TINTA)
+    const corDe = (t) => (t.nome.startsWith('Custo') ? ['FDECEB', ERRO] : [C.clara, TINTA])
+    termo(f.a, 64, ...corDe(f.a))
+    termo(f.b, 471.5, ...corDe(f.b))
     termo(f.resultado, 879, C.marca, BRANCO)
     T(f.sinal, 401, y, 70.5, 124, { t: 48, a: 'center', cor: C.marca })
     T('=', 808.5, y, 70.5, 124, { t: 48, a: 'center', cor: C.marca })
@@ -282,7 +305,7 @@ function desenhar(aula) {
       for (const p of partes) {
         const w = (util * p.percentual) / 100
         ret(x, y, w, 128, CORES[p.parte])
-        const claro = p.parte === 'custo' || p.parte === 'taxas'
+        const claro = p.parte === 'custo'
         T(`${p.percentual}%`, x, y, w, 128, { t: 36, a: 'center', cor: claro ? BRANCO : TINTA })
         x += w + vao
       }
@@ -490,7 +513,8 @@ function desenhar(aula) {
         { type: 'solid', pt: 8, color: FUNDO },
         { type: 'none' },
       ]
-      const alto = 78
+      // mais de quatro linhas ficam mais justas, como na tela
+      const alto = c.linhas.length > 4 ? 66 : 78
       const y = y0 + (y1 - y0 - 50 - alto * c.linhas.length) / 2
       s.addTable(
         [
@@ -521,7 +545,7 @@ function desenhar(aula) {
     s = pres.addSlide()
     const escuro = ['capa', 'fim', 'abertura'].includes(slide.tipo)
     s.background = { color: escuro ? C.marca : FUNDO }
-    s.addNotes(slide.notas)
+    s.addNotes(notasDoSlide(slide))
     if (slide.tipo === 'capa') {
       icone(slide.icone, 736, 240, 640, C.escura)
       etiqueta(816, 452, 384, 168, BRANCO, null, 44, {
