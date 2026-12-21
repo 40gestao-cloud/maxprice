@@ -3,12 +3,13 @@
 import { useState } from 'react'
 
 import { LIMITE_DO_ENUNCIADO, linkDoDesafio, novoCodigo } from '../lib/compartilhar'
-import type { Simulacao } from '../lib/simulacoes'
+import { foiRecebida, type Simulacao } from '../lib/simulacoes'
 import { MandarAoProfessor } from './Compartilhar'
 import { Icone } from './Icone'
 
 /** Só nas do professor: as respostas dos alunos e as recebidas não viram desafio. */
-export const podeVirarDesafio = (s: Simulacao) => !s.autor && (!s.desafio || s.gabarito === true)
+export const podeVirarDesafio = (s: Simulacao) =>
+  !foiRecebida(s) && (!s.desafio || s.gabarito === true)
 
 type Props = { sim: Simulacao; aoMudar: (s: Simulacao) => void }
 

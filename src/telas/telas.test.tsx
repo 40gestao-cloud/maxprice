@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Os caminhos principais de quem usa o app, do jeito que a pessoa faz: tocando.
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { clear, createStore } from 'idb-keyval'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { clear, createStore, set } from 'idb-keyval'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { casoPorId } from '../casos/casos'
@@ -15,6 +15,7 @@ import { Simulacoes } from './Simulacoes'
 import { useState } from 'react'
 
 import { Entrada } from '../componentes/Campo'
+import { ErroNaTela } from '../componentes/ErroNaTela'
 import { Receber } from './Simulador'
 import { Treino } from './Treino'
 
@@ -318,5 +319,67 @@ describe('Dúvida comum na aula', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     await waitFor(() => expect(document.activeElement).toBe(markup))
     vi.unstubAllGlobals()
+  })
+})
+
+describe('Conta recebida sem nome', () => {
+  it('vai para a caixa do professor e não vira desafio', async () => {
+    render(<Receber nicho={cafe.nicho} pacote={empacotar(cafe.nicho, cafe.campos)} />)
+    await waitFor(() => expect(window.location.hash).toMatch(/^#\/resultado\/recebida-/))
+    cleanup()
+    const [s] = await listar()
+    render(<Resultado sim={s!} aoMudar={() => {}} />)
+    expect(screen.getByText('Recebida sem nome')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Mandar como desafio' })).toBeNull()
+    cleanup()
+    render(<Simulacoes />)
+    expect(await screen.findByText('Recebidas da turma')).toBeTruthy()
+    expect(screen.getByText('Sem nome')).toBeTruthy()
+    expect(screen.getByText('Confere com o gabarito')).toBeTruthy()
+  })
+})
+
+describe('Limpar este aparelho', () => {
+  it('apaga também o nome, e aparece para quem só treinou', async () => {
+    localStorage.setItem('maxprice:nome', 'Ana')
+    localStorage.setItem('maxprice:treino', JSON.stringify({ cafe: { acertos: 3, total: 5 } }))
+    render(<Simulacoes />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Limpar este aparelho' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Apagar tudo' }))
+    await waitFor(() => expect(localStorage.getItem('maxprice:nome')).toBeNull())
+    expect(localStorage.getItem('maxprice:treino')).toBeNull()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Limpar este aparelho' })).toBeNull(),
+    )
+  })
+})
+
+describe('Registro estragado', () => {
+  it('fica de fora da lista, sem derrubar a tela', async () => {
+    await guardada(cafe)
+    const guarda = createStore('maxprice', 'simulacoes')
+    await set(
+      'z',
+      { id: 'z', dono: 'visitante', nicho: 'antigo', campos: {}, atualizadaEm: 1 },
+      guarda,
+    )
+    await set('y', null, guarda)
+    render(<Simulacoes />)
+    expect(await screen.findByText('Café 500 g')).toBeTruthy()
+    expect(await listar()).toHaveLength(1)
+  })
+
+  it('erro inesperado mostra um aviso com saída', () => {
+    const calar = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const Quebra = () => {
+      throw new Error('teste')
+    }
+    render(
+      <ErroNaTela>
+        <Quebra />
+      </ErroNaTela>,
+    )
+    expect(screen.getByText('Algo deu errado nesta tela')).toBeTruthy()
+    calar.mockRestore()
   })
 })

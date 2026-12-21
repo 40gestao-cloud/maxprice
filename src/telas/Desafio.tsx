@@ -6,8 +6,9 @@ import { Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../compon
 import { Icone } from '../componentes/Icone'
 import { lerDesafio } from '../lib/compartilhar'
 import { enderecos, irPara } from '../lib/rota'
-import { listar, novaSimulacao, salvar, type Simulacao } from '../lib/simulacoes'
+import { foiRecebida, listar, novaSimulacao, salvar, type Simulacao } from '../lib/simulacoes'
 import { camposIniciais } from '../simulacao/campos'
+import { precoDosCampos } from '../simulacao/interpretar'
 import type { Nicho } from '../simulacao/nichos'
 
 type Props = { nicho: Nicho; pacote: string }
@@ -25,7 +26,9 @@ export function Desafio({ nicho, pacote }: Props) {
     if (!d) return
     listar().then(
       (todas) => {
-        const deste = todas.filter((s) => s.desafio === d.codigo && s.nicho === nicho && !s.autor)
+        const deste = todas.filter(
+          (s) => s.desafio === d.codigo && s.nicho === nicho && !foiRecebida(s),
+        )
         setGabarito(deste.find((s) => s.gabarito) ?? null)
         setMinha(deste.find((s) => !s.gabarito) ?? null)
       },
@@ -101,7 +104,15 @@ export function Desafio({ nicho, pacote }: Props) {
           </a>
         )}
         {minha ? (
-          <a href={enderecos.resultado(minha.id)} className={classesBotao()}>
+          // pela metade, volta aos dados; pronta, abre no preço
+          <a
+            href={
+              precoDosCampos(minha.nicho, minha.campos).ok
+                ? enderecos.resultado(minha.id)
+                : enderecos.dados(minha.id)
+            }
+            className={classesBotao()}
+          >
             Continuar a minha resposta
             <Icone nome="seta" className="size-5" />
           </a>

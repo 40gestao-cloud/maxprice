@@ -6,7 +6,7 @@ import { Icone } from '../componentes/Icone'
 import { LinhaSimulacao } from '../componentes/LinhaSimulacao'
 import { useInstalar } from '../lib/instalar'
 import { enderecos } from '../lib/rota'
-import { listar, type Simulacao } from '../lib/simulacoes'
+import { foiRecebida, listar, type Simulacao } from '../lib/simulacoes'
 import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
 
 const RECENTES = 3
@@ -17,7 +17,7 @@ export function Inicio() {
     // sem acesso aos dados salvos, a tela só não mostra o "Continuar"
     listar().then(
       // as que chegaram dos alunos ficam na caixa do professor, não no Continuar
-      (todas) => setRecentes(todas.filter((s) => !s.autor).slice(0, RECENTES)),
+      (todas) => setRecentes(todas.filter((s) => !foiRecebida(s)).slice(0, RECENTES)),
       () => undefined,
     )
   }, [])

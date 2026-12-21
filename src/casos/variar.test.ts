@@ -1,11 +1,28 @@
 import { describe, expect, it } from 'vitest'
 
+import { Decimal } from '../core'
 import { lerBR } from '../lib/numeros'
 import { CASOS, casoPorId } from './casos'
 import { passosDoCaso } from './diagnostico'
 import { casoDoTreino, casoSorteado, lerSemente, novaSemente, servePraTreino } from './variar'
 
 const SEMENTES = Array.from({ length: 150 }, (_, i) => 1000 + i * 59)
+
+describe('explicação do preço', () => {
+  // no 2652, o custo do vestido precisa de mais de quatro casas
+  const amostra = [undefined, 2652, ...SEMENTES.filter((_, i) => i % 6 === 0)]
+  it('a divisão escrita na tela bate com o preço, em todo caso e sorteio', () => {
+    for (const caso of CASOS) {
+      for (const semente of amostra) {
+        const c = casoSorteado(caso, semente)
+        const preco = passosDoCaso(c.nicho, c.campos)[3]!
+        const [, custo, divisor] = /^R\$\s([\d.,]+) ÷ ([\d,]+) = /.exec(preco.explicacao)!
+        const conta = new Decimal(lerBR(custo!)!).dividedBy(lerBR(divisor!)!)
+        expect(conta.toFixed(2), `${c.id} ${semente}`).toBe(preco.certo.toFixed(2))
+      }
+    }
+  })
+})
 
 /** O que define o tema do caso e não pode mudar no sorteio. */
 const ESTRUTURA = [

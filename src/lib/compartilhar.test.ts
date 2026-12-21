@@ -11,6 +11,7 @@ import {
   lerDesafio,
   novoCodigo,
   resumoDaSimulacao,
+  limparCampos,
 } from './compartilhar'
 
 const cafe = casoPorId('cafe')!
@@ -134,5 +135,14 @@ describe('link do desafio', () => {
     const codigo = novoCodigo()
     expect(ehCodigoDeDesafio(codigo)).toBe(true)
     expect(novoCodigo()).not.toBe(codigo)
+  })
+})
+
+describe('escolhas vindas de fora', () => {
+  it('opção que não existe, ou canal onde a área não pergunta, é deixada de lado', () => {
+    const beleza = limparCampos('beleza_estetica', { regime: 'xyz', canal: 'marketplace' }, null)
+    expect(beleza).toMatchObject({ regime: 'percentual', canal: 'proprio' })
+    const comercio = limparCampos('comercio_varejo', { regime: 'mei', canal: 'marketplace' }, null)
+    expect(comercio).toMatchObject({ regime: 'mei', canal: 'marketplace' })
   })
 })

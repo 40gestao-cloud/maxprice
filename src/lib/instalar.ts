@@ -23,6 +23,11 @@ const assinar = (f: () => void) => {
   }
 }
 
+/** O iPad se apresenta como Mac; só ele tem tela de toque. */
+const ehIOS = () =>
+  /iPhone|iPad/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+
 const instalado = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as { standalone?: boolean }).standalone === true
@@ -32,7 +37,7 @@ export function useInstalar() {
   return {
     podeInstalar: atual !== null,
     /** iPhone e iPad não têm o botão: a pessoa instala pelo menu do Safari */
-    mostrarPassosIOS: /iPhone|iPad/.test(navigator.userAgent) && !instalado(),
+    mostrarPassosIOS: ehIOS() && !instalado(),
     instalar: async () => {
       await atual?.prompt()
       mudar(null)

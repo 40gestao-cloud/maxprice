@@ -3,7 +3,7 @@
 // Os erros do custo são simulados refazendo a conta com os dados que o aluno
 // teria esquecido. Assim a causa sai do mesmo motor, sem fórmula repetida.
 import { centavos, Decimal, UM } from '../core'
-import { enxuto, lerBR, porcento, reais } from '../lib/numeros'
+import { custoDaConta, enxuto, lerBR, porcento, reais } from '../lib/numeros'
 import type { Campos, Item } from '../simulacao/campos'
 import { precoDosCampos } from '../simulacao/interpretar'
 import type { Nicho } from '../simulacao/nichos'
@@ -150,6 +150,9 @@ export function passosDoCaso(nicho: Nicho, campos: Campos): Passo[] {
   const fixoPct = percentuais.minus(lucroPct).minus(somarTaxas(campos))
   const preco = memoria.precoAoCliente
   const custo = centavos(custoTotal)
+  // o custo com as casas que o aluno precisa para a divisão bater na calculadora
+  const custoExato = custoDaConta(custoTotal, divisor)
+  const lucroExato = centavos(preco.times(lucroPct))
   const porHora = campos.metodo_fixo === 'hora' || campos.metodo_fixo === 'hora_mes'
 
   const errosDeCusto = enganosDeCusto(nicho, campos).flatMap((e) => {
@@ -226,7 +229,7 @@ export function passosDoCaso(nicho: Nicho, campos: Campos): Passo[] {
       // o custo arredondado em centavos, dividido pelo divisor, desvia até isto
       tolerancia: CENTAVO.plus(new Decimal('0.005').dividedBy(divisor)),
       resposta: reais(preco),
-      explicacao: `${reais(custo)} ÷ ${enxuto(divisor, 6)} = ${reais(preco)}`,
+      explicacao: `${custoExato} ÷ ${enxuto(divisor, 6)} = ${reais(preco)}.${custoTotal.equals(custo) ? '' : ' O custo entra sem arredondar.'}`,
       erros: [
         {
           codigo: 'percentual_sobre_o_custo',
@@ -259,7 +262,11 @@ export function passosDoCaso(nicho: Nicho, campos: Campos): Passo[] {
       certo: memoria.lucro,
       tolerancia: new Decimal('0.03'),
       resposta: reais(memoria.lucro),
-      explicacao: `${campos.lucro}% de ${reais(preco)}. A margem é sempre sobre o preço.`,
+      explicacao: `${campos.lucro}% de ${reais(preco)}. A margem é sempre sobre o preço.${
+        lucroExato.equals(memoria.lucro)
+          ? ''
+          : ' A diferença de centavos vem do arredondamento das outras partes.'
+      }`,
       erros: [
         {
           codigo: 'margem_como_markup',

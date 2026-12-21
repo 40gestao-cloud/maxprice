@@ -4,13 +4,14 @@ import { Decimal } from '../core'
 /**
  * "1.234,56" → "1234.56". Devolve null quando não dá para entender.
  * Sem vírgula, ponto seguido de 3 algarismos é milhar ("1.500" = mil e quinhentos);
- * "0.125" e "1.5" são decimais.
+ * "0.125" e "1.5" são decimais. Sem nada antes da vírgula ou do ponto, é zero: ",5" = 0,5.
  */
 export function lerBR(texto: string): string | null {
   const t = texto.replace(/R\$|%|\s/g, '')
   if (/^-?\d+(,\d+)?$/.test(t)) return t.replace(',', '.')
   if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) return t.replaceAll('.', '').replace(',', '.')
   if (/^-?\d+\.\d+$/.test(t)) return t
+  if (/^[.,]\d+$/.test(t)) return `0.${t.slice(1)}`
   return null
 }
 
@@ -26,6 +27,21 @@ export function decimalBR(valor: Decimal, casas: number): string {
 export function reais(valor: Decimal, casas = 2): string {
   const t = decimalBR(valor, casas)
   return t.startsWith('−') ? `−R$ ${t.slice(1)}` : `R$ ${t}`
+}
+
+/**
+ * O custo com as casas que bastam para "custo ÷ divisor" dar o preço na calculadora
+ * do aluno: em centavos quando ele é exato, mais casas só quando fazem falta.
+ */
+export function custoDaConta(custo: Decimal, divisor: Decimal): string {
+  const visto = divisor.toDecimalPlaces(6)
+  const preco = custo.dividedBy(divisor).toFixed(2)
+  const casas = [2, 4, 6].find(
+    (n) =>
+      (n > 2 || custo.equals(custo.toDecimalPlaces(2))) &&
+      custo.toDecimalPlaces(n).dividedBy(visto).toFixed(2) === preco,
+  )
+  return reais(custo, casas ?? 6)
 }
 
 /** Até `casas` casas, sem zeros sobrando: 0,51 · 0,44272 */
@@ -55,6 +71,12 @@ export function digitarReais(texto: string): string {
   if (centavos !== null && inteiro === '') inteiro = '0'
   return `${milhares(inteiro)}${centavos === null ? '' : `,${centavos}`}`
 }
+
+/** Até R$ 999.999.999,99: mais que isso é engano de digitação, e não cabe na tela. */
+const MAXIMO_DE_ALGARISMOS = 9
+export const algarismosInteiros = (texto: string) =>
+  (texto.split(',')[0] ?? '').replace(/\D/g, '').length
+export const cabeEmReais = (texto: string) => algarismosInteiros(texto) <= MAXIMO_DE_ALGARISMOS
 
 /** Ao sair do campo: "45.000" → "45.000,00". Texto que não é número fica como está, para o erro aparecer. */
 export function completarReais(texto: string): string {

@@ -175,21 +175,13 @@ export function comCustoFixoEmReais(base: BasePreco, { linhas }: Memoria): BaseP
 
 /**
  * O menor preço que não dá prejuízo, com o custo fixo em reais do preço calculado.
- * Cada parcela é arredondada, então o preço exato ainda pode faltar um centavo:
- * sobe de centavo em centavo até o lucro deixar de ser negativo.
+ * É o preço com lucro zero: o centavo que o arredondamento criaria sai na memória.
  */
 export function precoMinimo(base: BasePreco, referencia: Memoria): Resultado<Decimal> {
   const presa = comCustoFixoEmReais(base, referencia)
   const formado = formarPreco({ ...presa, lucro: 0 })
   if (!formado.ok) return formado
-  let preco = formado.valor.memoria.precoAoCliente
-  let teste = analisarPreco(presa, preco)
-  // o limite só importa com percentuais colados em 100%
-  for (let i = 0; i < 500 && teste.ok && teste.valor.memoria.lucro.isNegative(); i++) {
-    preco = preco.plus('0.01')
-    teste = analisarPreco(presa, preco)
-  }
-  return { ok: true, valor: preco }
+  return { ok: true, valor: formado.valor.memoria.precoAoCliente }
 }
 
 const precoZero: Problema = {

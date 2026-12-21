@@ -24,8 +24,10 @@ describe('leitura', () => {
     ['R$ 60', '60'],
     ['6,73%', '6.73'],
     ['-5', '-5'],
+    [',5', '0.5'],
+    ['.5', '0.5'],
   ])('%s → %s', (entrada, saida) => expect(lerBR(entrada)).toBe(saida))
-  it.each(['', 'abc', '1,2,3', '12.34,5', '1e5', ',5', '--1'])('recusa %j', (t) =>
+  it.each(['', 'abc', '1,2,3', '12.34,5', '1e5', ',', '.', '--1'])('recusa %j', (t) =>
     expect(lerBR(t)).toBeNull(),
   )
 })

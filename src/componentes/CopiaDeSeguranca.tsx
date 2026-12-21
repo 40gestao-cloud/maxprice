@@ -79,7 +79,7 @@ export function CopiaDeSeguranca({ aoTrazer }: { aoTrazer: () => void }) {
           Para trocar de aparelho ou guardar antes de limpar. Leva as simulações e o Treinar.
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-3 max-sm:w-full">
+      <div className="grid gap-3 max-sm:w-full min-[360px]:grid-cols-2">
         <Botao estilo="secundario" className="px-3 whitespace-nowrap" onClick={() => void baixar()}>
           <Icone nome="baixar" className="size-5" />
           Baixar cópia

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CASOS, casoPorId } from '../casos/casos'
+import { casoDoTreino } from '../casos/variar'
 import { corrigir } from './correcao'
 import { novaSimulacao, type Simulacao } from './simulacoes'
 
@@ -45,6 +46,37 @@ describe('correção pelo gabarito', () => {
     const itens = batata.campos.itens.map((i, n) => (n === 0 ? { ...i, preco: '99' } : i))
     const c = corrigir(novaSimulacao(batata.nicho, { ...batata.campos, itens }))!
     expect(c.diferencas[0]).toBe('Ingredientes')
+  })
+
+  it('zero no campo opcional e nome de ingrediente não são diferença', () => {
+    const s = novaSimulacao(cafe.nicho, {
+      ...cafe.campos,
+      perda: '0',
+      comissao: '0,0',
+      lucro: '16',
+    })
+    expect(corrigir(s)!.diferencas).toEqual(['Lucro desejado sobre o preço'])
+    const itens = batata.campos.itens.map((i) => ({
+      ...i,
+      nome: `${i.nome} da feira`,
+      liquido: i.liquido || i.bruto,
+    }))
+    expect(corrigir(novaSimulacao(batata.nicho, { ...batata.campos, itens }))!.diferencas).toEqual(
+      [],
+    )
+  })
+
+  it('caso com números sorteados é corrigido pelos números daquele sorteio', () => {
+    const { campos } = casoDoTreino('cafe', 4821)!
+    expect(corrigir(novaSimulacao(cafe.nicho, campos))).toMatchObject({
+      confere: true,
+      diferencas: [],
+    })
+    const errada = corrigir(novaSimulacao(cafe.nicho, { ...campos, frete_pedido: '' }))!
+    expect(errada.diferencas).toEqual(['Frete do pedido inteiro'])
+    // número que não é de sorteio
+    const outra = { ...campos, produto: 'Café 500 g nº 0' }
+    expect(corrigir(novaSimulacao(cafe.nicho, outra))).toBeNull()
   })
 
   it('sem preço, diz o gabarito e não confere', () => {

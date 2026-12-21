@@ -140,6 +140,17 @@ export function Aula({ aula, numero }: { aula: TAula; numero: number }) {
         <span className="font-bold whitespace-nowrap">
           {n + 1} de {total}
         </span>
+        {/* lousa e tablet não têm a tecla Esc */}
+        {cheia && (
+          <button
+            type="button"
+            onClick={alternarCheia}
+            aria-label="Sair da tela cheia"
+            className={`${botao} order-last min-w-11 justify-center`}
+          >
+            <Icone nome="fechar" className="size-5" />
+          </button>
+        )}
         <button
           type="button"
           disabled={n === total - 1}
@@ -157,7 +168,9 @@ export function Aula({ aula, numero }: { aula: TAula; numero: number }) {
 /**
  * Desenha com 720 de altura e amplia ou reduz até caber, como um projetor. A largura
  * é no mínimo 1280 e cresce até a borda da tela: numa tela mais larga que 16:9 o
- * slide se estica para os lados, em vez de deixar faixas vazias.
+ * slide se estica para os lados, em vez de deixar faixas vazias. No celular, em pé
+ * ou deitado, é uma folha que rola (variantes `palco` e `folha`, no index.css):
+ * reduzido para a altura do aparelho deitado, o texto ficaria ilegível.
  */
 function Palco({ children, nome }: { children: ReactNode; nome: string }) {
   const fora = useRef<HTMLDivElement>(null)
@@ -184,10 +197,10 @@ function Palco({ children, nome }: { children: ReactNode; nome: string }) {
       role="region"
       aria-label={nome}
       tabIndex={0}
-      className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto outline-offset-[-4px] focus-visible:outline-4 focus-visible:outline-white sm:overflow-hidden"
+      className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto outline-offset-[-4px] focus-visible:outline-4 focus-visible:outline-white palco:overflow-hidden"
     >
       <div
-        className="flex min-h-full flex-col bg-fundo text-tinta sm:absolute sm:top-1/2 sm:left-1/2 sm:h-[720px] sm:min-h-0 sm:w-(--largura) sm:-translate-1/2 sm:scale-(--escala) sm:overflow-hidden"
+        className="flex min-h-full flex-col bg-fundo text-tinta palco:absolute palco:top-1/2 palco:left-1/2 palco:h-[720px] palco:min-h-0 palco:w-(--largura) palco:-translate-1/2 palco:scale-(--escala) palco:overflow-hidden"
         style={{ '--escala': medida.escala, '--largura': `${medida.largura}px` } as CSSProperties}
       >
         {children}
@@ -232,24 +245,26 @@ const Cena = ({ nome, className }: { nome: NomeCena; className: string }) => (
 function Desenho({ slide: s, aula }: { slide: Slide; aula: TAula }) {
   if (s.tipo === 'capa') {
     return (
-      <div className="relative flex flex-1 flex-col justify-center gap-8 overflow-hidden bg-marca p-6 text-white sm:p-20">
+      <div className="relative flex flex-1 flex-col justify-center gap-8 overflow-hidden bg-marca p-6 text-white palco:p-20">
         <Figura
           nome={s.icone}
-          className="absolute -right-16 -bottom-20 size-80 text-marca-escura sm:-right-24 sm:-bottom-40 sm:size-[640px]"
+          className="absolute -right-16 -bottom-20 size-80 text-marca-escura palco:-right-24 palco:-bottom-40 palco:size-[640px]"
         />
-        <div aria-hidden className="absolute top-[452px] right-20 max-sm:hidden">
+        <div aria-hidden className="absolute top-[452px] right-20 folha:hidden">
           <p className="etiqueta flex items-center gap-12 bg-white py-9 pr-9 pl-11 text-[88px] leading-none font-extrabold text-marca">
             R$ ?
             <span className="size-11 rounded-full bg-marca ring-4 ring-marca-suave" />
           </p>
         </div>
         <div className="relative">
-          <p className="text-lg font-bold sm:text-3xl">MaxPrice</p>
-          <h2 className="mt-3 text-5xl leading-[1.05] font-extrabold sm:text-[104px]">
+          <p className="text-lg font-bold palco:text-3xl">MaxPrice</p>
+          <h2 className="mt-3 text-5xl leading-[1.05] font-extrabold palco:text-[104px]">
             {s.titulo}
             <span className="block text-marca-suave">{s.destaque}</span>
           </h2>
-          <p className="mt-6 text-xl sm:max-w-[720px] sm:text-[34px] sm:leading-snug">{s.texto}</p>
+          <p className="mt-6 text-xl palco:max-w-[720px] palco:text-[34px] palco:leading-snug">
+            {s.texto}
+          </p>
         </div>
       </div>
     )
@@ -257,31 +272,31 @@ function Desenho({ slide: s, aula }: { slide: Slide; aula: TAula }) {
   if (s.tipo === 'fim') return <Fim slide={s} aula={aula} />
   return (
     <>
-      <header className="relative flex items-center gap-4 overflow-hidden bg-marca px-4 py-5 text-white sm:h-[148px] sm:shrink-0 sm:gap-7 sm:px-16 sm:py-0">
+      <header className="relative flex items-center gap-4 overflow-hidden bg-marca px-4 py-5 text-white palco:h-[148px] palco:shrink-0 palco:gap-7 palco:px-16 palco:py-0">
         <Figura
           nome={s.icone}
-          className="absolute -right-8 -bottom-16 size-48 text-marca-escura max-sm:hidden sm:size-64"
+          className="absolute -right-8 -bottom-16 size-48 text-marca-escura folha:hidden palco:size-64"
         />
-        <span className="rounded-xl bg-white p-2 text-marca sm:rounded-2xl sm:p-3.5">
-          <Figura nome={s.icone} className="size-8 sm:size-14" />
+        <span className="rounded-xl bg-white p-2 text-marca palco:rounded-2xl palco:p-3.5">
+          <Figura nome={s.icone} className="size-8 palco:size-14" />
         </span>
         <div className="relative min-w-0 flex-1">
           {s.parte && <SeloDaParte aula={aula} parte={s.parte} />}
-          <h2 className="text-2xl leading-tight font-extrabold sm:text-[42px]">{s.titulo}</h2>
-          {s.texto && <p className="mt-1 sm:text-[25px]">{s.texto}</p>}
+          <h2 className="text-2xl leading-tight font-extrabold palco:text-[42px]">{s.titulo}</h2>
+          {s.texto && <p className="mt-1 palco:text-[25px]">{s.texto}</p>}
         </div>
       </header>
-      <div className="flex flex-1 flex-col justify-center gap-4 p-4 sm:gap-7 sm:px-16 sm:py-6">
+      <div className="flex flex-1 flex-col justify-center gap-4 p-4 palco:gap-7 palco:px-16 palco:py-6">
         <Corpo slide={s} aula={aula} />
       </div>
       {s.lembre && (
-        <div className="px-4 pb-5 sm:px-16 sm:pb-8">
+        <div className="px-4 pb-5 palco:px-16 palco:pb-8">
           <div className="etiqueta-base">
-            <p className="etiqueta flex items-center gap-4 bg-lucro py-4 pr-5 pl-5 text-lg leading-snug font-extrabold text-tinta [--corte:1.4rem] sm:py-5 sm:pr-8 sm:pl-8 sm:text-[28px]">
+            <p className="etiqueta flex items-center gap-4 bg-lucro py-4 pr-5 pl-5 text-lg leading-snug font-extrabold text-tinta [--corte:1.4rem] palco:py-5 palco:pr-8 palco:pl-8 palco:text-[28px]">
               <span className="flex-1">{s.lembre}</span>
               <span
                 aria-hidden
-                className="size-4 shrink-0 rounded-full bg-fundo ring-4 ring-marca-escura sm:size-6"
+                className="size-4 shrink-0 rounded-full bg-fundo ring-4 ring-marca-escura palco:size-6"
               />
             </p>
           </div>
@@ -295,7 +310,7 @@ function Desenho({ slide: s, aula }: { slide: Slide; aula: TAula }) {
 function SeloDaParte({ aula, parte }: { aula: TAula; parte: string }) {
   const { numero, total } = numeroDaParte(aula, parte)
   return (
-    <p className="text-xs font-extrabold tracking-wide text-marca-clara uppercase sm:text-[19px]">
+    <p className="text-xs font-extrabold tracking-wide text-marca-clara uppercase palco:text-[19px]">
       Parte {numero} de {total} · {parte}
     </p>
   )
@@ -307,7 +322,7 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
   switch (s.tipo) {
     case 'roteiro':
       return (
-        <ol className="grid gap-3 sm:grid-cols-3 sm:gap-6">
+        <ol className="grid gap-3 palco:grid-cols-3 palco:gap-6">
           {s.partes.map((p, i) => (
             <li key={p.titulo}>
               <button
@@ -320,24 +335,26 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
                     ),
                   )
                 }
-                className="relevo flex w-full items-center gap-4 rounded-2xl bg-white p-3 text-left [--relevo:var(--color-linha)] sm:h-52 sm:flex-col sm:items-start sm:gap-4 sm:p-7"
+                className="relevo flex w-full items-center gap-4 rounded-2xl bg-white p-3 text-left [--relevo:var(--color-linha)] palco:h-52 palco:flex-col palco:items-start palco:gap-4 palco:p-7"
               >
-                <span className="flex items-center gap-4 sm:w-full sm:justify-between">
-                  <span className="rounded-xl bg-marca-clara p-2 text-marca sm:p-3">
-                    <Figura nome={p.icone} className="size-8 sm:size-12" />
+                <span className="flex items-center gap-4 palco:w-full palco:justify-between">
+                  <span className="rounded-xl bg-marca-clara p-2 text-marca palco:p-3">
+                    <Figura nome={p.icone} className="size-8 palco:size-12" />
                   </span>
                   <span
                     aria-hidden
-                    className="text-[44px] leading-none font-extrabold text-marca-suave max-sm:hidden"
+                    className="text-[44px] leading-none font-extrabold text-marca-suave folha:hidden"
                   >
                     {i + 1}
                   </span>
                 </span>
                 <span>
-                  <span className="block text-lg leading-tight font-extrabold sm:text-[30px]">
+                  <span className="block text-lg leading-tight font-extrabold palco:text-[30px]">
                     {p.titulo}
                   </span>
-                  <span className="block sm:mt-1 sm:text-[22px] sm:leading-snug">{p.texto}</span>
+                  <span className="block palco:mt-1 palco:text-[22px] palco:leading-snug">
+                    {p.texto}
+                  </span>
                 </span>
               </button>
             </li>
@@ -346,25 +363,27 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
       )
     case 'conceito':
       return (
-        <div className="grid gap-3 sm:grid-cols-[392px_1fr] sm:gap-6">
-          <div className="relative flex flex-col items-start justify-center gap-4 rounded-2xl bg-lucro p-5 text-tinta [box-shadow:0_4px_0_var(--color-lucro-escuro)] sm:gap-6 sm:p-8">
-            <p className="text-xl leading-snug font-extrabold sm:text-[33px]">{s.definicao}</p>
+        <div className="grid gap-3 palco:grid-cols-[392px_1fr] palco:gap-6">
+          <div className="relative flex flex-col items-start justify-center gap-4 rounded-2xl bg-lucro p-5 text-tinta [box-shadow:0_4px_0_var(--color-lucro-escuro)] palco:gap-6 palco:p-8">
+            <p className="text-xl leading-snug font-extrabold palco:text-[33px]">{s.definicao}</p>
             {s.duvida && <CliqueAqui duvida={s.duvida} icone={s.icone} tom="branco" />}
           </div>
-          <ul className="grid gap-3 sm:gap-4">
+          <ul className="grid gap-3 palco:gap-4">
             {s.exemplos.map((e) => (
               <li
                 key={e.titulo}
-                className="cartao flex items-center gap-4 rounded-2xl bg-white p-3.5 sm:min-h-[118px] sm:gap-6 sm:px-6"
+                className="cartao flex items-center gap-4 rounded-2xl bg-white p-3.5 palco:min-h-[118px] palco:gap-6 palco:px-6"
               >
-                <span className="rounded-xl bg-marca-clara p-2.5 text-marca sm:rounded-2xl sm:p-3.5">
-                  <Figura nome={e.icone} className="size-8 sm:size-12" />
+                <span className="rounded-xl bg-marca-clara p-2.5 text-marca palco:rounded-2xl palco:p-3.5">
+                  <Figura nome={e.icone} className="size-8 palco:size-12" />
                 </span>
                 <span>
-                  <span className="block text-lg leading-tight font-extrabold sm:text-[27px]">
+                  <span className="block text-lg leading-tight font-extrabold palco:text-[27px]">
                     {e.titulo}
                   </span>
-                  <span className="mt-0.5 block sm:text-[23px] sm:leading-tight">{e.texto}</span>
+                  <span className="mt-0.5 block palco:text-[23px] palco:leading-tight">
+                    {e.texto}
+                  </span>
                 </span>
               </li>
             ))}
@@ -380,12 +399,12 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
         <>
           <div
             aria-hidden
-            className="flex h-16 gap-1 overflow-hidden rounded-2xl sm:h-32 sm:gap-1.5"
+            className="flex h-16 gap-1 overflow-hidden rounded-2xl palco:h-32 palco:gap-1.5"
           >
             {s.partes.map((p) => (
               <span
                 key={p.parte}
-                className={`flex items-center justify-center font-extrabold sm:text-4xl ${CORES_FATIA[p.parte]} ${
+                className={`flex items-center justify-center font-extrabold palco:text-4xl ${CORES_FATIA[p.parte]} ${
                   p.parte === 'custo' ? 'text-white' : 'text-tinta'
                 }`}
                 style={{ width: `${p.percentual}%` }}
@@ -394,13 +413,13 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
               </span>
             ))}
           </div>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
+          <dl className="grid grid-cols-2 gap-3 palco:grid-cols-4 palco:gap-5">
             {s.partes.map((p) => (
               <div key={p.parte} className="cartao overflow-hidden rounded-2xl bg-white">
                 <span aria-hidden className={`block h-3 ${CORES_FATIA[p.parte]}`} />
-                <div className="p-3 sm:p-5">
-                  <dt className="font-bold sm:text-[25px]">{p.rotulo}</dt>
-                  <dd className="text-2xl font-extrabold sm:text-[42px]">{p.valor}</dd>
+                <div className="p-3 palco:p-5">
+                  <dt className="font-bold palco:text-[25px]">{p.rotulo}</dt>
+                  <dd className="text-2xl font-extrabold palco:text-[42px]">{p.valor}</dd>
                 </div>
               </div>
             ))}
@@ -411,8 +430,8 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
       // sem fórmula, o resultado vira a etiqueta grande ao lado da conta
       if (!s.formula)
         return (
-          <div className="grid gap-4 sm:grid-cols-[1fr_360px] sm:items-center sm:gap-8">
-            <div className="cartao rounded-2xl bg-white p-4 sm:px-10 sm:py-8">
+          <div className="grid gap-4 palco:grid-cols-[1fr_360px] palco:items-center palco:gap-8">
+            <div className="cartao rounded-2xl bg-white p-4 palco:px-10 palco:py-8">
               <Linhas linhas={s.linhas} />
             </div>
             <Placa linha={s.total} />
@@ -420,7 +439,7 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
         )
       return (
         <>
-          <div className="cartao rounded-2xl bg-white p-4 sm:px-10 sm:py-7">
+          <div className="cartao rounded-2xl bg-white p-4 palco:px-10 palco:py-7">
             <Linhas linhas={s.linhas} />
             <Total linha={s.total} duvida={s.duvida} icone={s.icone} />
           </div>
@@ -439,18 +458,18 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
     case 'passos':
       return (
         <>
-          <ol className="grid gap-3 sm:gap-4">
+          <ol className="grid gap-3 palco:gap-4">
             {s.passos.map((p, i) => (
               <li
                 key={p.rotulo}
-                className="cartao relative grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-2xl bg-white p-3 sm:grid-cols-[auto_1fr_auto] sm:gap-x-6 sm:px-6 sm:py-4"
+                className="cartao relative grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-2xl bg-white p-3 palco:grid-cols-[auto_1fr_auto] palco:gap-x-6 palco:px-6 palco:py-4"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-marca font-extrabold text-white sm:size-14 sm:text-3xl">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-marca font-extrabold text-white palco:size-14 palco:text-3xl">
                   {i + 1}
                 </span>
-                <span className="sm:flex sm:items-center sm:justify-between sm:gap-6 sm:text-[28px]">
+                <span className="palco:flex palco:items-center palco:justify-between palco:gap-6 palco:text-[28px]">
                   <span className="block font-semibold">{p.rotulo}</span>
-                  <span className="block font-extrabold text-marca sm:whitespace-nowrap">
+                  <span className="block font-extrabold text-marca palco:whitespace-nowrap">
                     {p.valor}
                   </span>
                 </span>
@@ -458,7 +477,7 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
                   <CliqueAqui
                     duvida={p.duvida}
                     icone={s.icone}
-                    className="col-start-2 justify-self-start sm:col-start-3"
+                    className="col-start-2 justify-self-start palco:col-start-3"
                   />
                 )}
               </li>
@@ -469,7 +488,7 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
       )
     case 'comparar':
       return (
-        <div className="grid gap-4 sm:grid-cols-2 sm:gap-8">
+        <div className="grid gap-4 palco:grid-cols-2 palco:gap-8">
           {s.lados.map((l) => (
             <CartaoLado key={l.titulo} lado={l} icone={s.icone} />
           ))}
@@ -480,12 +499,12 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
       const justa = s.linhas.length > 4
       return (
         <table
-          className={`w-full border-separate border-spacing-y-2 text-left sm:text-[30px] ${justa ? 'sm:border-spacing-y-2' : 'sm:border-spacing-y-3'}`}
+          className={`w-full border-separate border-spacing-y-2 text-left palco:text-[30px] ${justa ? 'palco:border-spacing-y-2' : 'palco:border-spacing-y-3'}`}
         >
           <thead>
             <tr>
               {s.colunas.map((c) => (
-                <th key={c} scope="col" className="px-3 font-bold text-marca sm:px-8">
+                <th key={c} scope="col" className="px-3 font-bold text-marca palco:px-8">
                   {c}
                 </th>
               ))}
@@ -496,12 +515,14 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
               <tr key={a} className="font-extrabold">
                 <th
                   scope="row"
-                  className={`rounded-l-xl bg-white px-3 py-3 sm:px-8 ${justa ? 'sm:py-2' : 'sm:py-3'}`}
+                  className={`rounded-l-xl bg-white px-3 py-3 palco:px-8 ${justa ? 'palco:py-2' : 'palco:py-3'}`}
                 >
                   {a}
                 </th>
-                <td className="bg-white px-3 whitespace-nowrap sm:px-8">{b}</td>
-                <td className={`rounded-r-xl px-3 sm:px-8 ${CORES_SITUACAO[situacao ?? 'zero']}`}>
+                <td className="bg-white px-3 whitespace-nowrap palco:px-8">{b}</td>
+                <td
+                  className={`rounded-r-xl px-3 palco:px-8 ${CORES_SITUACAO[situacao ?? 'zero']}`}
+                >
                   {c}
                 </td>
               </tr>
@@ -520,9 +541,9 @@ const CORES_SITUACAO = {
 }
 
 const Linhas = ({ linhas }: { linhas: Linha[] }) => (
-  <dl className="grid gap-3 sm:gap-4 sm:text-[27px]">
+  <dl className="grid gap-3 palco:gap-4 palco:text-[27px]">
     {linhas.map((l) => (
-      <div key={l.rotulo} className="flex items-baseline gap-2 sm:gap-4">
+      <div key={l.rotulo} className="flex items-baseline gap-2 palco:gap-4">
         <dt>{l.rotulo}</dt>
         <span aria-hidden className="min-w-3 flex-1 border-b-3 border-dotted border-linha" />
         {/* o que se tira do preço sai em vermelho, como o custo */}
@@ -548,7 +569,7 @@ const CORES_PLACA: Record<string, string> = {
 
 const Total = ({ linha, duvida, icone }: { linha: Linha; duvida?: Duvida; icone?: IconeAula }) => (
   <div
-    className={`relative mt-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 font-extrabold sm:mt-6 sm:px-6 sm:text-[30px] ${duvida ? 'sm:py-2' : 'sm:py-4'} ${corDoTotal(
+    className={`relative mt-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 font-extrabold palco:mt-6 palco:px-6 palco:text-[30px] ${duvida ? 'palco:py-2' : 'palco:py-4'} ${corDoTotal(
       linha.rotulo,
     )}`}
   >
@@ -557,7 +578,9 @@ const Total = ({ linha, duvida, icone }: { linha: Linha; duvida?: Duvida; icone?
       {linha.rotulo}
       {duvida && icone && <CliqueAqui duvida={duvida} icone={icone} tom="branco" />}
     </span>
-    <span className="text-2xl whitespace-nowrap sm:text-[42px] sm:leading-none">{linha.valor}</span>
+    <span className="text-2xl whitespace-nowrap palco:text-[42px] palco:leading-none">
+      {linha.valor}
+    </span>
   </div>
 )
 
@@ -572,14 +595,16 @@ function Placa({ linha }: { linha: Linha }) {
   return (
     <div className="etiqueta-base">
       <p
-        className={`placa flex flex-col items-center gap-1 px-5 pt-14 pb-6 text-center sm:gap-2 sm:pt-24 sm:pb-10 ${cor}`}
+        className={`placa flex flex-col items-center gap-1 px-5 pt-14 pb-6 text-center palco:gap-2 palco:pt-24 palco:pb-10 ${cor}`}
       >
         <span
           aria-hidden
-          className="absolute top-5 size-5 rounded-full bg-fundo ring-4 ring-black/15 sm:top-9 sm:size-8"
+          className="absolute top-5 size-5 rounded-full bg-fundo ring-4 ring-black/15 palco:top-9 palco:size-8"
         />
-        <span className="text-lg font-bold sm:text-[28px] sm:leading-tight">{linha.rotulo}</span>
-        <span className="text-4xl leading-none font-extrabold whitespace-nowrap sm:text-[50px]">
+        <span className="text-lg font-bold palco:text-[28px] palco:leading-tight">
+          {linha.rotulo}
+        </span>
+        <span className="text-4xl leading-none font-extrabold whitespace-nowrap palco:text-[50px]">
           {linha.valor}
         </span>
       </p>
@@ -588,56 +613,59 @@ function Placa({ linha }: { linha: Linha }) {
 }
 
 function Blocos({ formula: f }: { formula: Formula }) {
-  const bloco = 'rounded-2xl px-4 py-3 text-center sm:flex-1 sm:py-5'
-  const sinal = 'text-center text-3xl leading-none font-extrabold text-marca sm:text-5xl'
+  const bloco = 'rounded-2xl px-4 py-3 text-center palco:flex-1 palco:py-5'
+  const sinal = 'text-center text-3xl leading-none font-extrabold text-marca palco:text-5xl'
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
+    <div className="flex flex-col gap-2 palco:flex-row palco:items-center palco:gap-5">
       {[f.a, f.b].map((t, i) => (
         <span key={t.nome} className="contents">
           {i === 1 && <span className={sinal}>{f.sinal}</span>}
           <span
             className={`${bloco} ${t.nome.startsWith('Custo') ? 'bg-erro-claro text-custo' : 'bg-marca-clara'}`}
           >
-            <span className="block sm:text-2xl">{t.nome}</span>
-            <span className="block text-2xl font-extrabold sm:text-[40px]">{t.valor}</span>
+            <span className="block palco:text-2xl">{t.nome}</span>
+            <span className="block text-2xl font-extrabold palco:text-[40px]">{t.valor}</span>
           </span>
         </span>
       ))}
       <span className={sinal}>=</span>
       <span className={`${bloco} bg-marca text-white`}>
-        <span className="block sm:text-2xl">{f.resultado.nome}</span>
-        <span className="block text-2xl font-extrabold sm:text-[40px]">{f.resultado.valor}</span>
+        <span className="block palco:text-2xl">{f.resultado.nome}</span>
+        <span className="block text-2xl font-extrabold palco:text-[40px]">{f.resultado.valor}</span>
       </span>
     </div>
   )
 }
 
 const Cartoes = ({ cartoes, grande }: { cartoes: Cartao[]; grande: boolean }) => (
-  <ul className="grid gap-3 sm:auto-cols-fr sm:grid-flow-col sm:gap-6">
+  <ul className="grid gap-3 palco:auto-cols-fr palco:grid-flow-col palco:gap-6">
     {cartoes.map((c) => (
       <li
         key={c.titulo}
-        className={`cartao flex items-center gap-4 rounded-2xl bg-white p-4 sm:items-start sm:gap-5 sm:p-6 ${
-          grande ? 'sm:flex-col sm:p-9' : ''
+        className={`cartao flex items-center gap-4 rounded-2xl bg-white p-4 palco:items-start palco:gap-5 palco:p-6 ${
+          grande ? 'palco:flex-col palco:p-9' : ''
         }`}
       >
         {c.cena ? (
-          <span className="flex shrink-0 justify-center rounded-xl bg-marca-clara px-2 pt-2 sm:w-full sm:rounded-2xl sm:px-4 sm:pt-4">
-            <Cena nome={c.cena} className="h-16 w-auto sm:h-[180px]" />
+          <span className="flex shrink-0 justify-center rounded-xl bg-marca-clara px-2 pt-2 palco:w-full palco:rounded-2xl palco:px-4 palco:pt-4">
+            <Cena nome={c.cena} className="h-16 w-auto palco:h-[180px]" />
           </span>
         ) : (
-          <span className="rounded-xl bg-marca-clara p-2.5 text-marca sm:rounded-2xl sm:p-3.5">
-            <Figura nome={c.icone} className={`size-8 ${grande ? 'sm:size-20' : 'sm:size-12'}`} />
+          <span className="rounded-xl bg-marca-clara p-2.5 text-marca palco:rounded-2xl palco:p-3.5">
+            <Figura
+              nome={c.icone}
+              className={`size-8 ${grande ? 'palco:size-20' : 'palco:size-12'}`}
+            />
           </span>
         )}
         <span>
           <span
-            className={`block text-xl font-extrabold ${grande ? 'sm:text-[38px]' : 'sm:text-[29px] sm:leading-tight'}`}
+            className={`block text-xl font-extrabold ${grande ? 'palco:text-[38px]' : 'palco:text-[29px] palco:leading-tight'}`}
           >
             {c.titulo}
           </span>
           <span
-            className={`mt-1 block sm:leading-snug ${grande ? 'sm:mt-2 sm:text-[28px]' : 'sm:text-[24px]'}`}
+            className={`mt-1 block palco:leading-snug ${grande ? 'palco:mt-2 palco:text-[28px]' : 'palco:text-[24px]'}`}
           >
             {c.texto}
           </span>
@@ -655,14 +683,14 @@ const CORES_RESPOSTA = [
 ] as const
 
 function Quadro({ slide: s }: { slide: Extract<Slide, { tipo: 'quadro' }> }) {
-  const alto = s.linhas.length > 4 ? 'sm:py-1.5' : 'sm:py-3.5'
+  const alto = s.linhas.length > 4 ? 'palco:py-1.5' : 'palco:py-3.5'
   return (
-    <table className="w-full border-separate border-spacing-y-1.5 text-[12.5px] sm:border-spacing-y-2.5 sm:text-[28px] sm:leading-tight">
+    <table className="w-full border-separate border-spacing-y-1.5 text-[12.5px] palco:border-spacing-y-2.5 palco:text-[28px] palco:leading-tight">
       <thead>
         <tr>
           <td />
           {s.colunas.map((c) => (
-            <th key={c} scope="col" className="px-0.5 align-bottom font-bold text-marca sm:px-4">
+            <th key={c} scope="col" className="px-0.5 align-bottom font-bold text-marca palco:px-4">
               {c}
             </th>
           ))}
@@ -675,14 +703,14 @@ function Quadro({ slide: s }: { slide: Extract<Slide, { tipo: 'quadro' }> }) {
             <tr key={l.rotulo}>
               <th
                 scope="row"
-                className={`rounded-l-xl py-2.5 pr-0.5 pl-2 text-left font-semibold sm:pl-8 ${alto} ${cor}`}
+                className={`rounded-l-xl py-2.5 pr-0.5 pl-2 text-left font-semibold palco:pl-8 ${alto} ${cor}`}
               >
                 {l.rotulo}
               </th>
               {l.valores.map((v, i) => (
                 <td
                   key={i}
-                  className={`px-0.5 text-center font-extrabold last:rounded-r-xl sm:px-4 sm:whitespace-nowrap ${cor}`}
+                  className={`px-0.5 text-center font-extrabold last:rounded-r-xl palco:px-4 palco:whitespace-nowrap ${cor}`}
                 >
                   {v}
                 </td>
@@ -700,20 +728,20 @@ const CORES_LINHA = { total: 'bg-marca text-white', lucro: 'bg-lucro' }
 function Desafio({ slide: s }: { slide: Extract<Slide, { tipo: 'desafio' }> }) {
   const [aberto, setAberto] = useState(false)
   return (
-    <div className="grid gap-4 sm:grid-cols-2 sm:gap-8">
+    <div className="grid gap-4 palco:grid-cols-2 palco:gap-8">
       <CartaoLado lado={{ titulo: 'Os dados', linhas: s.dados }} />
       <div aria-live="polite" className="grid">
         {aberto ? (
           <CartaoLado lado={{ titulo: 'A resposta', marca: 'certo', ...s.resposta }} />
         ) : (
-          <div className="flex flex-col justify-center gap-5 rounded-2xl bg-marca-clara p-5 sm:min-h-[400px] sm:gap-9 sm:p-10">
-            <p className="text-2xl leading-tight font-extrabold text-marca sm:text-[42px]">
+          <div className="flex flex-col justify-center gap-5 rounded-2xl bg-marca-clara p-5 palco:min-h-[400px] palco:gap-9 palco:p-10">
+            <p className="text-2xl leading-tight font-extrabold text-marca palco:text-[42px]">
               {s.pergunta}
             </p>
             <button
               type="button"
               onClick={() => setAberto(true)}
-              className="relevo min-h-12 rounded-2xl bg-marca px-6 font-extrabold text-white sm:min-h-20 sm:self-start sm:px-9 sm:text-[28px]"
+              className="relevo min-h-12 rounded-2xl bg-marca px-6 font-extrabold text-white palco:min-h-20 palco:self-start palco:px-9 palco:text-[28px]"
             >
               Ver a resposta
             </button>
@@ -727,7 +755,7 @@ function Desafio({ slide: s }: { slide: Extract<Slide, { tipo: 'desafio' }> }) {
 function Classificar({ slide: s }: { slide: Extract<Slide, { tipo: 'classificar' }> }) {
   const [vistos, setVistos] = useState<number[]>([])
   return (
-    <ul className="grid gap-3 sm:grid-cols-3 sm:gap-6">
+    <ul className="grid gap-3 palco:grid-cols-3 palco:gap-6">
       {s.itens.map((item, i) => {
         const visto = vistos.includes(i)
         const cor = !visto
@@ -740,30 +768,30 @@ function Classificar({ slide: s }: { slide: Extract<Slide, { tipo: 'classificar'
               onClick={() =>
                 setVistos((v) => (v.includes(i) ? v.filter((x) => x !== i) : [...v, i]))
               }
-              className={`relevo grid w-full items-center gap-3 rounded-2xl p-4 text-left sm:h-48 sm:grid-cols-[1fr_auto] sm:grid-rows-[auto_1fr] sm:items-start sm:gap-x-4 sm:p-6 ${
+              className={`relevo grid w-full items-center gap-3 rounded-2xl p-4 text-left palco:h-48 palco:grid-cols-[1fr_auto] palco:grid-rows-[auto_1fr] palco:items-start palco:gap-x-4 palco:p-6 ${
                 item.icone ? 'grid-cols-[auto_1fr_auto]' : 'grid-cols-[1fr_auto]'
               } ${cor}`}
             >
               {item.icone && (
                 <span
-                  className={`justify-self-start rounded-xl p-2 text-marca sm:rounded-2xl sm:p-3 ${visto ? 'bg-white' : 'bg-marca-clara'}`}
+                  className={`justify-self-start rounded-xl p-2 text-marca palco:rounded-2xl palco:p-3 ${visto ? 'bg-white' : 'bg-marca-clara'}`}
                 >
-                  <Figura nome={item.icone} className="size-7 sm:size-12" />
+                  <Figura nome={item.icone} className="size-7 palco:size-12" />
                 </span>
               )}
-              <span className="text-lg font-extrabold sm:col-span-2 sm:row-start-2 sm:self-end sm:text-[30px] sm:leading-tight">
+              <span className="text-lg font-extrabold palco:col-span-2 palco:row-start-2 palco:self-end palco:text-[30px] palco:leading-tight">
                 {item.nome}
               </span>
               <span
                 aria-live="polite"
-                className="text-right font-bold sm:col-start-2 sm:row-start-1 sm:text-[24px] sm:leading-tight"
+                className="text-right font-bold palco:col-start-2 palco:row-start-1 palco:text-[24px] palco:leading-tight"
               >
                 {visto ? (
                   s.opcoes[item.resposta]
                 ) : (
                   <>
                     <span className="sr-only">Ver a resposta</span>
-                    <Figura nome="pergunta" className="size-7 text-marca sm:size-10" />
+                    <Figura nome="pergunta" className="size-7 text-marca palco:size-10" />
                   </>
                 )}
               </span>
@@ -786,20 +814,22 @@ function CartaoLado({
   const errado = l.marca === 'errado'
   return (
     <section className="recibo-base relative">
-      <div className="recibo overflow-hidden rounded-t-2xl bg-white pb-5 sm:pb-8">
+      <div className="recibo overflow-hidden rounded-t-2xl bg-white pb-5 palco:pb-8">
         <div
-          className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-white sm:px-8 sm:py-4 ${
+          className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-white palco:px-8 palco:py-4 ${
             errado ? 'bg-erro' : 'bg-marca'
           }`}
         >
-          <h3 className="flex items-center gap-3 text-xl font-extrabold sm:text-[32px]">
-            {l.marca && <Icone nome={errado ? 'fechar' : 'certo'} className="size-6 sm:size-9" />}
+          <h3 className="flex items-center gap-3 text-xl font-extrabold palco:text-[32px]">
+            {l.marca && (
+              <Icone nome={errado ? 'fechar' : 'certo'} className="size-6 palco:size-9" />
+            )}
             {l.titulo}
             {l.marca && <span className="sr-only">, {l.marca}</span>}
           </h3>
           {l.duvida && <CliqueAqui duvida={l.duvida} icone={icone} className="ml-auto" />}
         </div>
-        <div className="p-4 sm:px-8 sm:pt-6 sm:pb-3">
+        <div className="p-4 palco:px-8 palco:pt-6 palco:pb-3">
           <Linhas linhas={l.linhas} />
           {l.total && <Total linha={l.total} />}
         </div>
@@ -849,14 +879,14 @@ function CliqueAqui({
             tom === 'branco'
               ? 'bg-white shadow-[0_3px_0_var(--color-marca-escura)]'
               : 'bg-lucro shadow-[0_3px_0_#a88600]'
-          } group-hover:-translate-y-0.5 group-active:translate-y-0.5 motion-reduce:transition-none sm:min-h-[52px] sm:gap-3 sm:pr-6 sm:pl-3 sm:text-[22px]`}
+          } group-hover:-translate-y-0.5 group-active:translate-y-0.5 motion-reduce:transition-none palco:min-h-[52px] palco:gap-3 palco:pr-6 palco:pl-3 palco:text-[22px]`}
         >
           <span
-            className={`flex size-7 items-center justify-center rounded-full sm:size-9 ${
+            className={`flex size-7 items-center justify-center rounded-full palco:size-9 ${
               tom === 'branco' ? 'bg-lucro' : 'bg-white'
             }`}
           >
-            <Figura nome="pergunta" className="size-5 text-marca sm:size-7" />
+            <Figura nome="pergunta" className="size-5 text-marca palco:size-7" />
           </span>
           Clique aqui
           <span className="sr-only"> para entender: {duvida.pergunta}</span>
@@ -970,34 +1000,34 @@ function JanelaDuvida({
 
 function Fim({ slide: s, aula }: { slide: Extract<Slide, { tipo: 'fim' }>; aula: TAula }) {
   const botao =
-    'relevo flex min-h-14 items-center justify-center gap-3 rounded-2xl px-6 text-lg font-extrabold sm:min-h-20 sm:px-9 sm:text-[30px]'
+    'relevo flex min-h-14 items-center justify-center gap-3 rounded-2xl px-6 text-lg font-extrabold palco:min-h-20 palco:px-9 palco:text-[30px]'
   return (
-    <div className="relative flex flex-1 flex-col justify-center gap-6 overflow-hidden bg-marca p-5 text-white sm:gap-9 sm:px-20">
+    <div className="relative flex flex-1 flex-col justify-center gap-6 overflow-hidden bg-marca p-5 text-white palco:gap-9 palco:px-20">
       <Figura
         nome={aula.slides[0]!.icone}
-        className="absolute -right-24 -bottom-40 size-[560px] text-marca-escura max-sm:hidden"
+        className="absolute -right-24 -bottom-40 size-[560px] text-marca-escura folha:hidden"
       />
-      <h2 className="relative text-4xl font-extrabold sm:text-[64px]">{s.titulo}</h2>
-      <ul className="relative grid gap-4 sm:gap-5">
+      <h2 className="relative text-4xl font-extrabold palco:text-[64px]">{s.titulo}</h2>
+      <ul className="relative grid gap-4 palco:gap-5">
         {s.resumo.map((r) => (
           <li
             key={r}
-            className="flex items-center gap-3 text-lg font-semibold sm:gap-5 sm:text-[29px]"
+            className="flex items-center gap-3 text-lg font-semibold palco:gap-5 palco:text-[29px]"
           >
-            <span className="rounded-full bg-white p-1.5 text-marca sm:p-2">
-              <Icone nome="certo" className="size-4 sm:size-7" />
+            <span className="rounded-full bg-white p-1.5 text-marca palco:p-2">
+              <Icone nome="certo" className="size-4 palco:size-7" />
             </span>
             {r}
           </li>
         ))}
       </ul>
-      <div className="relative flex flex-col gap-3 sm:mt-2 sm:flex-row sm:gap-5">
+      <div className="relative flex flex-col gap-3 palco:mt-2 palco:flex-row palco:gap-5">
         <a
           href={enderecos.treino(casosDoNicho(aula.nicho)[0]!.id)}
           className={`${botao} bg-white text-marca [--relevo:var(--color-marca-suave)]`}
         >
           Treinar com um caso
-          <Icone nome="seta" className="size-5 sm:size-7" />
+          <Icone nome="seta" className="size-5 palco:size-7" />
         </a>
         <a
           href={enderecos.nova(aula.nicho)}

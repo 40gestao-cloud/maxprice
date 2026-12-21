@@ -5,20 +5,11 @@ import { type ReactNode, useEffect, useState } from 'react'
 import type { Memoria } from '../core'
 import { linkDaSimulacao, resumoDaSimulacao } from '../lib/compartilhar'
 import { copiarTexto } from '../lib/copiarTexto'
+import { guardarNome, nomeGuardado } from '../lib/nome'
 import type { Campos } from '../simulacao/campos'
 import type { Nicho } from '../simulacao/nichos'
 import { Botao, useJanela } from './base'
 import { Icone } from './Icone'
-
-const CHAVE_NOME = 'maxprice:nome'
-
-const nomeGuardado = () => {
-  try {
-    return localStorage.getItem(CHAVE_NOME) ?? ''
-  } catch {
-    return ''
-  }
-}
 
 /** O que vai na mensagem, montado com o nome que o aluno digitar. */
 export type Montar = (nome: string) => {
@@ -120,11 +111,7 @@ function JanelaMandar({
 
   const mudarNome = (valor: string) => {
     setNome(valor)
-    try {
-      localStorage.setItem(CHAVE_NOME, valor.trim())
-    } catch {
-      // sem espaço ou bloqueado: o nome vale só para esta mensagem
-    }
+    guardarNome(valor)
   }
   const copiar = async () => {
     const deu = await copiarTexto(mensagem)

@@ -2,11 +2,19 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { Aviso, classesBotao, Vazio } from '../componentes/base'
+import { SoParaVer } from '../componentes/CriarCopia'
 import { Enunciado } from '../componentes/Desafio'
 import { casoDoTreino } from '../casos/variar'
 import { enderecos, trocarPor } from '../lib/rota'
 import { desempacotar, idDoPacote } from '../lib/compartilhar'
-import { abrir, novaSimulacao, receber, salvar, type Simulacao } from '../lib/simulacoes'
+import {
+  abrir,
+  foiRecebida,
+  novaSimulacao,
+  receber,
+  salvar,
+  type Simulacao,
+} from '../lib/simulacoes'
 import type { Campos } from '../simulacao/campos'
 import type { Nicho } from '../simulacao/nichos'
 import { Dados } from './Dados'
@@ -32,17 +40,15 @@ export function Nova({ nicho, caso, semente }: { nicho: Nicho; caso?: string; se
 export function Receber({ nicho, pacote }: { nicho: Nicho; pacote: string }) {
   // App dá uma `key` por link, então o pacote não muda nesta tela
   const [lido] = useState(() => desempacotar(nicho, pacote))
-  const [falhou, setFalhou] = useState(false)
   const jaAbriu = useRef(false)
   useEffect(() => {
     if (jaAbriu.current || !lido) return
     jaAbriu.current = true
-    receber(idDoPacote(nicho, pacote), nicho, lido.campos, lido.autor, lido.desafio).then(
+    void receber(idDoPacote(nicho, pacote), nicho, lido.campos, lido.autor, lido.desafio).then(
       (s) => trocarPor(enderecos.resultado(s.id)),
-      () => setFalhou(true),
     )
   }, [nicho, pacote, lido])
-  if (lido && !falhou) return null
+  if (lido) return null
   return (
     <Vazio
       icone="simulacoes"
@@ -103,6 +109,7 @@ export function Simulador({ id, etapa }: Props) {
         () => setSemSalvar(true),
       )
   }
+  const recebida = foiRecebida(sim)
   const mudar = (campos: Campos) => trocar({ ...sim, campos })
 
   return (
@@ -124,7 +131,13 @@ export function Simulador({ id, etapa }: Props) {
           etapa={etapa}
           campos={sim.campos}
           aoMudar={mudar}
-          antes={<Enunciado sim={sim} />}
+          soParaVer={recebida}
+          antes={
+            <>
+              {recebida && <SoParaVer sim={sim} etapa={etapa} />}
+              <Enunciado sim={sim} />
+            </>
+          }
         />
       )}
     </div>

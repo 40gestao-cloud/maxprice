@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { Atalho, Aviso, Botao, classesBotao, Confirmar, Titulo } from '../componentes/base'
 import { BarraPreco } from '../componentes/BarraPreco'
@@ -10,8 +11,16 @@ import { partesDe } from '../componentes/partesDoPreco'
 import { Recebidas } from '../componentes/Recebidas'
 import { porcento, reais } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
-import { apagar, apagarTudo, apagarVarias, listar, type Simulacao } from '../lib/simulacoes'
-import { apagarProgresso } from '../lib/treino'
+import { apagarNome, nomeGuardado } from '../lib/nome'
+import {
+  apagar,
+  apagarTudo,
+  apagarVarias,
+  foiRecebida,
+  listar,
+  type Simulacao,
+} from '../lib/simulacoes'
+import { apagarProgresso, lerProgresso } from '../lib/treino'
 import { precoDosCampos } from '../simulacao/interpretar'
 import { IDS_NICHOS, type Nicho, NICHOS } from '../simulacao/nichos'
 
@@ -122,21 +131,31 @@ export function Simulacoes() {
     try {
       if (alvo === 'tudo') {
         apagarProgresso()
+        apagarNome()
         await apagarTudo()
       } else if (alvo === 'recebidas') {
         await apagarVarias(recebidas.map((r) => r.id))
       } else {
         await apagar(alvo.id)
       }
-      setLista(await listar())
+      const restou = await listar()
+      // o botão que abriu a janela sai junto com o cartão: o foco vai para o título
+      flushSync(() => setLista(restou))
+      if (document.activeElement === document.body) {
+        document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
+      }
     } catch {
       setFalhou(true)
     }
   }
 
   // as que chegaram por link ficam na caixa do professor, fora dos cartões
-  const recebidas = lista?.filter((s) => s.autor) ?? []
-  const minhas = lista?.filter((s) => !s.autor) ?? []
+  const recebidas = lista?.filter(foiRecebida) ?? []
+  const minhas = lista?.filter((s) => !foiRecebida(s)) ?? []
+  // quem só treinou, ou só deixou o nome, também tem o que apagar
+  const carregou = lista !== null || falhou
+  const temOQueLimpar =
+    carregou && (!!lista?.length || Object.keys(lerProgresso()).length > 0 || nomeGuardado() !== '')
   const areas = IDS_NICHOS.filter((n) => minhas.some((s) => s.nicho === n))
   // a área filtrada pode ficar vazia depois de apagar
   const ativo = filtro && areas.includes(filtro) ? filtro : null
@@ -188,7 +207,7 @@ export function Simulacoes() {
               ))}
             </div>
           )}
-          <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 min-[1400px]:grid-cols-4">
+          <ul className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 min-[1400px]:grid-cols-4">
             {visiveis.map((s) => (
               <li key={s.id}>
                 <CartaoSimulacao simulacao={s} aoApagar={() => setConfirmar(s)} />
@@ -212,7 +231,7 @@ export function Simulacoes() {
           <CopiaDeSeguranca aoTrazer={() => void recarregar()} />
         </div>
       )}
-      {lista && lista.length > 0 && (
+      {temOQueLimpar && (
         <>
           <div className="cartao mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-white p-4 sm:p-5">
             <span className="rounded-2xl bg-erro-claro p-3 text-erro max-[359px]:hidden">
@@ -247,9 +266,9 @@ export function Simulacoes() {
           aoFechar={() => setConfirmar(null)}
         >
           {confirmar === 'tudo'
-            ? 'As simulações e o progresso do Treinar salvos aqui serão apagados. Não dá para desfazer.'
+            ? 'As simulações, o progresso do Treinar e o seu nome salvos aqui serão apagados. Não dá para desfazer.'
             : confirmar === 'recebidas'
-              ? `As ${recebidas.length} simulações que chegaram da turma serão apagadas. As suas ficam. Não dá para desfazer.`
+              ? `${recebidas.length === 1 ? 'A simulação que chegou da turma será apagada' : `As ${recebidas.length} simulações que chegaram da turma serão apagadas`}. As suas ficam. Não dá para desfazer.`
               : 'Não dá para desfazer.'}
         </Confirmar>
       )}
@@ -300,7 +319,7 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
   return (
     <article data-nicho={s.nicho} className="recibo-base h-full">
       <div className="recibo flex h-full flex-col overflow-hidden rounded-t-2xl bg-white pb-6">
-        <div className="flex items-center gap-2 bg-marca py-1.5 pr-1.5 pl-4 text-sm font-bold text-white">
+        <div className="flex items-center gap-2 bg-marca py-0.5 pr-1 pl-4 text-sm font-bold text-white">
           <Icone nome={s.nicho} className="size-5" />
           {NICHOS[s.nicho].nome}
           <span className="ml-auto font-medium whitespace-nowrap opacity-90">
@@ -311,7 +330,7 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
             aria-label={`Apagar ${nomeDe(s)}`}
             data-dica="Apagar"
             onClick={aoApagar}
-            className="dica dica-fim rounded-lg p-2 hover:bg-marca-escura"
+            className="dica dica-fim flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-marca-escura"
           >
             <Icone nome="lixeira" className="size-5" />
           </button>
@@ -324,16 +343,11 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
           aria-hidden
           className="group flex flex-1 flex-col gap-4 px-4 pt-4"
         >
-          <span className="flex items-start justify-between gap-3">
-            <span className="min-w-0">
+          <span className="flex flex-wrap items-start justify-between gap-3">
+            <span className="min-w-0 flex-1 basis-32">
               <span className="block text-lg leading-snug font-extrabold break-words group-hover:underline">
                 {nomeDe(s)}
               </span>
-              {s.autor && (
-                <span className="mt-1 block text-sm font-bold text-marca">
-                  Recebida de {s.autor}
-                </span>
-              )}
             </span>
             {m ? (
               <EtiquetaMini>{reais(m.precoAoCliente)}</EtiquetaMini>
@@ -371,7 +385,7 @@ function CartaoSimulacao({ simulacao: s, aoApagar }: PropsCartao) {
               <a
                 href={enderecos.dados(s.id)}
                 aria-label={`Editar dados de ${nomeDe(s)}`}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave)] hover:bg-marca-clara"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave)] hover:bg-marca-clara"
               >
                 <Icone nome="editar" className="size-4" />
                 Editar dados

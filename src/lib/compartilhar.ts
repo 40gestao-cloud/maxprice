@@ -3,7 +3,13 @@
 // que o navegador nunca manda ao servidor.
 import { partesDe } from '../componentes/partesDoPreco'
 import type { Memoria } from '../core'
-import { type Campos, camposIniciais, type Item, ITEM_VAZIO } from '../simulacao/campos'
+import {
+  type Campos,
+  camposIniciais,
+  type Item,
+  ITEM_VAZIO,
+  todosOsCampos,
+} from '../simulacao/campos'
 import { NICHOS, type Nicho } from '../simulacao/nichos'
 import { porcento, reais } from './numeros'
 
@@ -53,14 +59,19 @@ const LIMITE = 200
 
 /**
  * Dados vindos de fora (link ou arquivo): aceita só campos conhecidos, em texto
- * e curtos. O que não serve fica com o valor inicial.
+ * e curtos, e nas escolhas só uma das opções. O que não serve fica com o valor inicial.
  */
 export function limparCampos(nicho: Nicho, c: unknown, i: unknown): Campos {
   const campos = camposIniciais(nicho)
   if (typeof c === 'object' && c !== null) {
+    const defs = todosOsCampos(nicho)
     for (const [id, valor] of Object.entries(c)) {
       if (id === 'itens' || !Object.hasOwn(campos, id)) continue
       if (typeof valor !== 'string' || valor.length > LIMITE) continue
+      const def = defs.find((x) => x.id === id)
+      // onde a área não pergunta o canal, um valor de fora entraria na conta sem aparecer
+      if (!def && id === 'canal') continue
+      if (def?.tipo === 'escolha' && !def.opcoes.some((o) => o.valor === valor)) continue
       ;(campos as Record<string, unknown>)[id] = valor
     }
   }

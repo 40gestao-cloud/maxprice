@@ -1,15 +1,16 @@
 // Dois cenários lado a lado: o aluno muda um dado e vê o que acontece com o preço.
 import { useEffect, useState } from 'react'
 
-import { Atalho, Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
+import { Atalho, Aviso, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
 import { BarraPreco } from '../componentes/BarraPreco'
+import { CriarCopia } from '../componentes/CriarCopia'
 import { Icone } from '../componentes/Icone'
 import { nomeDe } from '../componentes/LinhaSimulacao'
 import { partesDe } from '../componentes/partesDoPreco'
 import { compararLados, conclusao, type Lado } from '../lib/comparar'
 import { reais } from '../lib/numeros'
-import { enderecos, irPara } from '../lib/rota'
-import { abrir, duplicar, listar, type Simulacao } from '../lib/simulacoes'
+import { enderecos } from '../lib/rota'
+import { abrir, listar, type Simulacao } from '../lib/simulacoes'
 import { custosFixosDoMes, precoDosCampos } from '../simulacao/interpretar'
 import { NICHOS } from '../simulacao/nichos'
 
@@ -36,7 +37,10 @@ export function Comparar({ a, b }: Props) {
     abrir(a).then(setSimA, () => setSimA(null))
   }, [a])
 
-  if (falhou || simA === null) {
+  // a original foi apagada, mas a cópia segue aqui: compara com ela
+  const simB = b ? lista?.find((s) => s.id === b) : undefined
+  if (simA === null && simB) return <Escolher base={simB} lista={lista ?? []} semOriginal />
+  if (falhou || (simA === null && (lista || !b))) {
     return (
       <Vazio
         icone="simulacoes"
@@ -50,44 +54,39 @@ export function Comparar({ a, b }: Props) {
       </Vazio>
     )
   }
-  if (!lista || simA === undefined) return null
+  if (!lista || !simA) return null
 
-  const simB = b ? lista.find((s) => s.id === b) : undefined
   if (!b || !simB) return <Escolher base={simA} lista={lista} />
   return <LadoALado simA={simA} simB={simB} />
 }
 
-function Escolher({ base, lista }: { base: Simulacao; lista: Simulacao[] }) {
-  const [criando, setCriando] = useState(false)
+type PropsEscolher = { base: Simulacao; lista: Simulacao[]; semOriginal?: boolean }
+
+function Escolher({ base, lista, semOriginal = false }: PropsEscolher) {
   const outras = lista
     .filter((s) => s.id !== base.id && ladoDe(s))
     // primeiro as da mesma área, que é a comparação que faz sentido
     .sort((x, y) => Number(y.nicho === base.nicho) - Number(x.nicho === base.nicho))
-  const criar = async () => {
-    setCriando(true)
-    try {
-      const copia = await duplicar(base)
-      irPara(enderecos.dados(copia.id))
-    } catch {
-      setCriando(false)
-    }
-  }
   return (
     <div data-nicho={base.nicho}>
       <Titulo>Comparar cenários</Titulo>
       <p className="mt-2 text-lg text-secundario">
         Mude um dado de “{nomeDe(base)}” e veja o que acontece com o preço e o lucro.
       </p>
+      {semOriginal && (
+        <div className="mt-4">
+          <Aviso tipo="aviso">
+            A simulação original foi apagada. Escolha outra para comparar com esta.
+          </Aviso>
+        </div>
+      )}
       <Painel className="mt-5">
         <SubTitulo>Criar outro cenário</SubTitulo>
         <p className="mt-1">
           Faz uma cópia com os mesmos dados. Troque o que quiser testar, por exemplo o canal de
           venda, o imposto ou o lucro, e volte aqui para comparar.
         </p>
-        <Botao className="mt-4 w-full sm:w-auto" onClick={criar} disabled={criando}>
-          <Icone nome="mais" className="size-5" />
-          Criar cópia para testar
-        </Botao>
+        <CriarCopia sim={base} rotulo="Criar cópia para testar" />
       </Painel>
       {outras.length > 0 && (
         <Painel className="mt-4">

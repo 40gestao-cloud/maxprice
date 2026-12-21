@@ -114,7 +114,7 @@ function Linha({ simulacao: s, correcao: c, aoApagar }: PropsLinha) {
           aria-label={`Apagar a de ${autor}`}
           data-dica="Apagar"
           onClick={aoApagar}
-          className="dica flex size-10 items-center justify-center rounded-full text-erro hover:bg-erro-claro"
+          className="dica flex size-11 items-center justify-center rounded-full text-erro hover:bg-erro-claro"
         >
           <Icone nome="lixeira" className="size-5" />
         </button>

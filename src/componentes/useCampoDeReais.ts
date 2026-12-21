@@ -6,10 +6,13 @@ import {
   type ClipboardEvent,
   type RefObject,
   useLayoutEffect,
+  useReducer,
   useRef,
 } from 'react'
 
 import {
+  algarismosInteiros,
+  cabeEmReais,
   completarReais,
   digitarReais,
   lerBR,
@@ -29,9 +32,10 @@ export type PropsDeReais = {
 /**
  * O trecho digitado com ponto, no jeito de digitar: um ponto sozinho é a vírgula;
  * um valor inteiro ("45.000", "12.5") é lido como o app lê; o resto (".5") vira vírgula.
+ * Teclando um a um, o terceiro algarismo depois do ponto mostra que ele era de milhar.
  */
 export function pontoDigitado(trecho: string): string {
-  if (trecho === '.') return ','
+  if (trecho.startsWith('.')) return trecho.replaceAll('.', ',')
   const lido = lerBR(trecho)
   return lido === null ? trecho.replaceAll('.', ',') : lido.replace('.', ',')
 }
@@ -39,6 +43,11 @@ export function pontoDigitado(trecho: string): string {
 export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): PropsDeReais {
   const ref = useRef<HTMLInputElement>(null)
   const cursor = useRef<number | null>(null)
+  const [, redesenhar] = useReducer((n: number) => n + 1, 0)
+  // a vírgula à vista veio de um ponto teclado onde caberia um ponto de milhar
+  const talvezMilhar = useRef(false)
+  // até quantos algarismos a pessoa já separou com ponto: "1.500." continua em "1.500.000"
+  const separados = useRef(0)
 
   // depois de desenhar o valor novo, devolve o cursor para o lugar certo
   useLayoutEffect(() => {
@@ -48,8 +57,18 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
     cursor.current = null
   })
 
+  const esquecerPonto = () => {
+    talvezMilhar.current = false
+    separados.current = 0
+  }
+
   const trocar = (bruto: string, posicao: number) => {
     const novo = digitarReais(bruto)
+    // passou do tamanho: a tecla não entra, como num campo cheio
+    if (!cabeEmReais(novo) && novo.length >= valor.length) {
+      cursor.current = Math.max(0, posicao - (bruto.length - valor.length))
+      return redesenhar()
+    }
     cursor.current = posicaoDaMarca(novo, marcasAntes(bruto, posicao))
     aoMudar(novo)
   }
@@ -70,12 +89,32 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
         // "45.000" vira "45000": o cursor acompanha o trecho, que mudou de tamanho
         posicao = inicio + trocado.length
       }
+      if (/[.,]/.test(digitado)) {
+        const antes = algarismosInteiros(valor)
+        talvezMilhar.current =
+          digitado === '.' &&
+          bruto === `${valor},` &&
+          /^[1-9]/.test(valor) &&
+          (antes <= 3 || antes === separados.current)
+      } else if (
+        talvezMilhar.current &&
+        /^\d$/.test(digitado) &&
+        bruto === valor + digitado &&
+        /,\d{2}$/.test(valor)
+      ) {
+        // "1.500" teclado: até aqui a tela mostrava "1,50"
+        bruto = bruto.replace(/\D/g, '')
+        posicao = bruto.length
+        talvezMilhar.current = false
+        separados.current = bruto.length
+      }
       trocar(bruto, posicao)
     },
     onPaste: (e) => {
       // colado vem escrito de qualquer jeito: "45000.50", "R$ 1.234,56"
       const colado = paraDigitarReais(e.clipboardData.getData('text').trim())
       e.preventDefault()
+      esquecerPonto()
       const el = e.currentTarget
       const inicio = el.selectionStart ?? valor.length
       const fim = el.selectionEnd ?? inicio
@@ -88,6 +127,7 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
       if (novo !== valor) aoMudar(novo)
     },
     onBlur: () => {
+      esquecerPonto()
       const novo = completarReais(valor)
       if (novo !== valor) aoMudar(novo)
     },

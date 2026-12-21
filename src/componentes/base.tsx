@@ -51,7 +51,7 @@ export function Atalho({
   fundo?: 'branco' | 'claro'
   children: ReactNode
 }) {
-  const classes = `group/atalho inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full py-1.5 pr-3 pl-4 text-sm font-extrabold whitespace-nowrap text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave),0_3px_0_var(--color-marca-media)] transition-transform motion-reduce:transition-none ${
+  const classes = `group/atalho inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full py-1.5 pr-3 pl-4 text-sm font-extrabold whitespace-nowrap text-marca shadow-[inset_0_0_0_2px_var(--color-marca-suave),0_3px_0_var(--color-marca-media)] transition-transform motion-reduce:transition-none ${
     fundo === 'branco' ? 'bg-marca-clara' : 'bg-white'
   } ${href ? 'hover:-translate-y-0.5 active:translate-y-0.5' : ''}`
   const seta = (
@@ -192,14 +192,19 @@ export function Vazio({ icone, titulo, texto, selo, children }: PropsVazio) {
  * - se o próprio navegador fechar a janela (o 2º Esc seguido no Chrome, o gesto
  *   de voltar no Android), o React também fica sabendo, senão ela não abriria
  *   mais e a página podia ficar sem rolar;
+ * - ao fechar, o foco volta ao botão que abriu, para o teclado seguir dali;
  * - arrastar de dentro para fora não fecha: só um toque que começa e termina no fundo.
  */
 export function useJanela(aoFechar: () => void) {
   const ref = useRef<HTMLDialogElement>(null)
   const comecouNoFundo = useRef(false)
   useEffect(() => {
+    const abriu = document.activeElement
     const d = ref.current
     if (d && !d.open) d.showModal()
+    return () => {
+      if (abriu instanceof HTMLElement && abriu.isConnected) abriu.focus({ preventScroll: true })
+    }
   }, [])
   return {
     ref,

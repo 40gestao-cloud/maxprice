@@ -23,9 +23,10 @@ import {
   precoMinimo,
   UM,
 } from '../core'
-import { decimalBR, enxuto, lerBR, porcento, reais } from '../lib/numeros'
+import { custoDaConta, decimalBR, enxuto, lerBR, porcento, reais } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
-import type { Simulacao } from '../lib/simulacoes'
+import { nomeGuardado } from '../lib/nome'
+import { foiRecebida, type Simulacao } from '../lib/simulacoes'
 import { avisosDosDados } from '../simulacao/avisos'
 import { custosFixosDoMes, entradaDosCampos, faltaParaOEquilibrio } from '../simulacao/interpretar'
 
@@ -33,17 +34,12 @@ const ANO = new Date().getFullYear()
 const HOJE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' })
 
 /** Só na folha impressa: de quem é o trabalho, com espaço para escrever à mão. */
-function Impressao({ autor }: { autor?: string }) {
+function Impressao({ autor, recebida }: { autor?: string; recebida: boolean }) {
   // lidos uma vez ao abrir: a folha sai com o dia e o nome de quando foi aberta
   const [hoje] = useState(() => HOJE.format(new Date()))
   const [nome] = useState(() => {
-    if (autor) return autor
-    try {
-      return localStorage.getItem('maxprice:nome') ?? ''
-    } catch {
-      // sem armazenamento: fica a linha para escrever
-      return ''
-    }
+    // recebida sem nome: fica a linha para escrever, e não o nome de quem imprime
+    return recebida ? (autor ?? '') : nomeGuardado()
   })
   return (
     <div className="mb-6 hidden border-b-2 border-tinta pb-3 print:block">
@@ -69,6 +65,7 @@ type Props = { sim: Simulacao; aoMudar: (s: Simulacao) => void }
 
 export function Resultado({ sim, aoMudar }: Props) {
   const { id, nicho, campos } = sim
+  const recebida = foiRecebida(sim)
   const entrada = entradaDosCampos(nicho, campos)
   const r = entrada.ok ? formarPreco(entrada.valor) : entrada
   if (!entrada.ok || !r.ok) {
@@ -80,7 +77,7 @@ export function Resultado({ sim, aoMudar }: Props) {
         texto="Faltam dados ou algum valor precisa de correção."
       >
         <a href={enderecos.dados(id)} className={classesBotao('claro')}>
-          Voltar aos dados
+          {recebida ? 'Ver os dados' : 'Voltar aos dados'}
         </a>
       </Vazio>
     )
@@ -89,16 +86,16 @@ export function Resultado({ sim, aoMudar }: Props) {
   const m = p.memoria
   return (
     <>
-      <Impressao autor={sim.autor} />
+      <Impressao autor={sim.autor} recebida={recebida} />
       <Titulo nicho={nicho}>{campos.produto.trim() || 'Preço de venda'}</Titulo>
-      {sim.autor && (
+      {recebida && (
         <p className="mt-3 inline-flex rounded-full bg-marca-clara px-3 py-1 text-sm font-bold text-marca">
-          Recebida de {sim.autor}
+          {sim.autor ? `Recebida de ${sim.autor}` : 'Recebida sem nome'}
         </p>
       )}
       <Enunciado sim={sim} />
-      <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">
-        <div className="grid gap-4">
+      <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <Etiqueta>
             <p className="text-lg font-bold">Venda por</p>
             <p className="text-4xl font-extrabold break-words sm:text-5xl xl:text-6xl">
@@ -124,7 +121,7 @@ export function Resultado({ sim, aoMudar }: Props) {
             memoria={m}
           />
         </div>
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <TestarPreco entrada={entrada.valor} calculado={m} />
           <Conta formado={p} />
           <ErroComum entrada={entrada.valor} formado={p} />
@@ -146,8 +143,8 @@ export function Resultado({ sim, aoMudar }: Props) {
           {sim.base ? 'Comparar com a original' : 'Comparar cenários'}
         </a>
         <a href={enderecos.dados(id)} className={classesBotao('secundario')}>
-          <Icone nome="editar" className="size-5" />
-          Mudar os dados
+          <Icone nome={recebida ? 'abrir' : 'editar'} className="size-5" />
+          {recebida ? 'Ver os dados' : 'Mudar os dados'}
         </a>
         <Botao estilo="secundario" onClick={() => window.print()}>
           <Icone nome="imprimir" className="size-5" />
@@ -323,7 +320,7 @@ function RespostaDoTeste({ memoria: m }: { memoria: Memoria }) {
 function Conta({ formado: p }: { formado: PrecoFormado }) {
   // mostra casas a mais só quando o custo não é exato em centavos, para a
   // divisão feita na calculadora do aluno bater com o preço
-  const custo = reais(p.custoTotal, p.custoTotal.equals(centavos(p.custoTotal)) ? 2 : 4)
+  const custo = custoDaConta(p.custoTotal, p.markupDivisor)
   const percentuais = UM.minus(p.markupDivisor)
   return (
     <Painel>

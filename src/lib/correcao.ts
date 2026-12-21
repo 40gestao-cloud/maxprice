@@ -1,12 +1,13 @@
 // Correção de uma simulação recebida pelo gabarito: o do desafio que o professor
 // mandou, ou o de um dos casos do Treinar refeito no simulador. O app sabe os
 // dados certos e aponta o que mudou.
-import { CASOS } from '../casos/casos'
+import { type Caso, CASOS } from '../casos/casos'
+import { casoSorteado, lerSemente } from '../casos/variar'
 import type { Decimal } from '../core'
 import { type Campos, type DefCampo, type Item, todosOsCampos } from '../simulacao/campos'
 import { precoDosCampos } from '../simulacao/interpretar'
 import { lerBR } from './numeros'
-import type { Simulacao } from './simulacoes'
+import { foiRecebida, type Simulacao } from './simulacoes'
 
 export type Correcao = {
   /** de onde vem o gabarito: um desafio do professor ou um caso do Treinar */
@@ -21,30 +22,49 @@ export type Correcao = {
 
 const normal = (s: string) => s.trim().toLocaleLowerCase('pt-BR')
 
-/** O caso que a simulação refaz: mesma área e mesmo nome do produto. */
-export const casoDe = (s: Simulacao) =>
-  CASOS.find((c) => c.nicho === s.nicho && normal(c.titulo) === normal(s.campos.produto))
+/**
+ * O caso que a simulação refaz: mesma área e mesmo nome do produto. Com
+ * "nº 1234" no fim do nome, é o caso com os números daquele sorteio.
+ */
+export function casoDe(s: Simulacao): Caso | undefined {
+  const [, titulo, numero] = /^(.*?)(?:\s+nº\s*(\d+))?$/.exec(normal(s.campos.produto)) ?? []
+  const caso = CASOS.find((c) => c.nicho === s.nicho && normal(c.titulo) === titulo)
+  if (!caso || numero === undefined) return caso
+  const semente = lerSemente(numero)
+  const sorteado = casoSorteado(caso, semente)
+  // número que não é de sorteio nenhum: não há com o que corrigir
+  return sorteado.semente === undefined ? undefined : sorteado
+}
 
 /** Mesmo valor, escrito de outro jeito: "12" e "12,00" são iguais. */
 function mesmoValor(def: DefCampo, a: string, b: string) {
   if (def.tipo === 'texto' || def.tipo === 'escolha') return a.trim() === b.trim()
-  const x = lerBR(a) ?? a.trim()
-  const y = lerBR(b) ?? b.trim()
+  // no campo opcional, em branco e zero dão a mesma conta
+  const vazio = def.obrigatorio ? '' : '0'
+  const x = lerBR(a) ?? (a.trim() || vazio)
+  const y = lerBR(b) ?? (b.trim() || vazio)
   if (x === '' || y === '') return x === y
   const [nx, ny] = [Number(x), Number(y)]
   // texto que não é número: compara como foi escrito
   return Number.isNaN(nx) || Number.isNaN(ny) ? x === y : nx === ny
 }
 
+/** "12" e "12,00" são o mesmo número; o que não é número fica como foi escrito. */
+const comoNumero = (t: string) => {
+  const lido = lerBR(t)
+  return lido === null ? t.trim() : String(Number(lido))
+}
+
+/** O que muda a conta: o nome não entra, "Batata" e "Batata inglesa" custam o mesmo. */
 const chaveDoItem = (i: Item) =>
   [
-    i.nome.trim().toLowerCase(),
-    lerBR(i.preco),
+    comoNumero(i.preco),
     i.unidade,
-    lerBR(i.bruto),
-    lerBR(i.liquido),
-    lerBR(i.embalagem),
-    lerBR(i.usada),
+    comoNumero(i.bruto),
+    // sem peso limpo, vale o bruto
+    comoNumero(i.liquido.trim() ? i.liquido : i.bruto),
+    comoNumero(i.embalagem),
+    comoNumero(i.usada),
   ].join('|')
 
 function diferencasEntre(nicho: Simulacao['nicho'], aluno: Campos, certo: Campos): string[] {
@@ -75,7 +95,11 @@ export const gabaritoDe = (s: Simulacao, minhas: Simulacao[]) =>
   s.desafio
     ? minhas.find(
         (g) =>
-          g.gabarito && g.desafio === s.desafio && !g.autor && g.nicho === s.nicho && g.id !== s.id,
+          g.gabarito &&
+          g.desafio === s.desafio &&
+          !foiRecebida(g) &&
+          g.nicho === s.nicho &&
+          g.id !== s.id,
       )
     : undefined
 

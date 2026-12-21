@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* A aula: "palco" é o slide inteiro na tela, como num projetor; "folha" é a página que
+   rola, no celular em pé (estreito) ou deitado (baixo). */
+@custom-variant palco (@media (width >= 40rem) and (height >= 30rem));
+@custom-variant folha (@media (width < 40rem) or (height < 30rem));
+
 @theme {
   --font-sans: 'Montserrat Variable', sans-serif;
   --color-marca: #014a5b;

@@ -255,3 +255,63 @@ test('desafio do professor: a turma responde e a correção usa o gabarito dele'
   await expect(caixa.getByText('Confere com o gabarito', { exact: true })).toBeVisible()
   expect(erros).toEqual([])
 })
+
+test('valor teclado com ponto de milhar não vira centavos', async ({ page }) => {
+  await page.goto('/#/nova/comercio_varejo')
+  const campo = page.getByLabel(/Preço de compra/)
+  for (const [teclas, fica] of [
+    ['1.500', '1.500,00'],
+    ['45.000,50', '45.000,50'],
+    ['1.500.000', '1.500.000,00'],
+    ['12.50', '12,50'],
+    ['0.50', '0,50'],
+    ['1500', '1.500,00'],
+    // passou de nove algarismos: o resto não entra
+    ['12345678901', '123.456.789,00'],
+  ] as const) {
+    await campo.fill('')
+    await campo.pressSequentially(teclas)
+    await campo.blur()
+    await expect(campo).toHaveValue(fica)
+  }
+})
+
+test('a conta recebida não muda: só numa cópia', async ({ page, browser }) => {
+  await simularCafe(page)
+  // pelo teclado: no Safari, o clique não dá foco ao botão
+  await page.getByRole('button', { name: 'Mandar para o professor' }).press('Enter')
+  const link = new URL((await mensagemCopiada(page)).split('\n').at(-1)!)
+  // ao fechar a janela, o foco volta ao botão que abriu
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Mandar para o professor' })).toBeFocused()
+
+  const professor = await browser.newContext()
+  const outra = await professor.newPage()
+  await outra.goto(`/${link.hash}`)
+  await outra.getByRole('link', { name: 'Ver os dados' }).click()
+  await expect(outra.getByLabel(/Preço de compra/)).toBeDisabled()
+  await semRolarParaOLado(outra)
+  await outra.getByRole('button', { name: 'Criar cópia para mudar' }).click()
+  await expect(outra.getByLabel(/Preço de compra/)).toBeEnabled()
+  await outra.goto('/#/simulacoes')
+  await expect(outra.getByRole('region', { name: 'Recebidas da turma' })).toBeVisible()
+
+  // a recebida apagada não deixa a cópia sem ter com o que comparar
+  await outra.getByRole('button', { name: 'Apagar as recebidas' }).click()
+  await expect(outra.getByText(/^A simulação que chegou da turma será apagada/)).toBeVisible()
+  await outra.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click()
+  await outra.getByRole('link', { name: 'Ver o preço' }).click()
+  await outra.getByRole('link', { name: 'Comparar com a original' }).click()
+  await expect(outra.getByText(/A simulação original foi apagada/)).toBeVisible()
+  await professor.close()
+})
+
+test('aula no celular deitado dá para ler', async ({ page }) => {
+  await page.setViewportSize({ width: 812, height: 375 })
+  await page.goto('/#/aula/comercio_varejo/5')
+  const texto = page.getByText('O pacote e o frete do fornecedor até o mercado.')
+  await expect(texto).toBeVisible()
+  // altura de uma linha de verdade, já com qualquer redução aplicada
+  expect((await texto.boundingBox())!.height).toBeGreaterThan(18)
+  await semRolarParaOLado(page)
+})

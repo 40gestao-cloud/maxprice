@@ -2,8 +2,14 @@
 // Sem login, o dono é "visitante"; o login do portal entra na Fase 4.
 import { clear, createStore, del, delMany, entries, get, getMany, set, setMany } from 'idb-keyval'
 
-import { type Campos, camposIniciais } from '../simulacao/campos'
-import type { Nicho } from '../simulacao/nichos'
+import {
+  type Campos,
+  camposIniciais,
+  type IdCampo,
+  type Item,
+  ITEM_VAZIO,
+} from '../simulacao/campos'
+import { ehNicho, type Nicho } from '../simulacao/nichos'
 
 export const VISITANTE = 'visitante'
 
@@ -28,6 +34,13 @@ export type Simulacao = {
   /** o enunciado que foi para a turma: na do professor e na resposta do aluno */
   enunciado?: string
 }
+
+/**
+ * Chegou por link, com ou sem o nome de quem mandou. O gabarito é sempre do
+ * professor, mesmo quando ele partiu de uma conta recebida sem nome.
+ */
+export const foiRecebida = (s: Simulacao) =>
+  !!s.autor || (s.id.startsWith('recebida-') && !s.gabarito)
 
 const guarda = createStore('maxprice', 'simulacoes')
 
@@ -56,10 +69,39 @@ export function novaSimulacao(
  * Campo criado numa versão nova do app entra com o valor inicial. As simulações
  * antigas só tinham a mão de obra por hora, e continuam assim.
  */
-const completar = (s: Simulacao): Simulacao => ({
-  ...s,
-  campos: Object.assign(camposIniciais(s.nicho), { mao_metodo: 'hora' }, s.campos),
-})
+const completar = (s: Simulacao): Simulacao => {
+  const campos: Campos = { ...camposIniciais(s.nicho), mao_metodo: 'hora' }
+  for (const id of Object.keys(campos) as (keyof Campos)[]) {
+    const valor: unknown = s.campos[id]
+    if (id !== 'itens' && typeof valor === 'string') campos[id as IdCampo] = valor
+  }
+  if (Array.isArray(s.campos.itens)) campos.itens = s.campos.itens.map(itemInteiro)
+  return { ...s, campos }
+}
+
+/** Parte que falta ou não é texto entra vazia: a tela conta com texto em tudo. */
+function itemInteiro(bruto: unknown): Item {
+  const item = { ...ITEM_VAZIO }
+  if (typeof bruto !== 'object' || bruto === null) return item
+  for (const parte of Object.keys(item) as (keyof Item)[]) {
+    const valor = (bruto as Record<string, unknown>)[parte]
+    if (typeof valor === 'string') item[parte] = valor
+  }
+  return item
+}
+
+/** Um registro estragado fica de fora, em vez de derrubar a tela inteira. */
+function serve(s: unknown): s is Simulacao {
+  if (typeof s !== 'object' || s === null) return false
+  const { id, nicho, campos, atualizadaEm } = s as Partial<Simulacao>
+  return (
+    typeof id === 'string' &&
+    ehNicho(nicho) &&
+    typeof campos === 'object' &&
+    campos !== null &&
+    Number.isFinite(atualizadaEm)
+  )
+}
 
 /**
  * Pede ao navegador que não apague as simulações quando faltar espaço. Chrome e
@@ -108,7 +150,10 @@ export async function duplicar(s: Simulacao): Promise<Simulacao> {
   return copia
 }
 
-/** Guarda a simulação recebida; o mesmo link abre sempre a mesma. */
+/**
+ * Guarda a simulação recebida; o mesmo link abre sempre a mesma. Se o navegador
+ * não deixa guardar, ela abre do mesmo jeito, só nesta visita.
+ */
 export async function receber(
   id: string,
   nicho: Nicho,
@@ -116,13 +161,17 @@ export async function receber(
   autor: string,
   desafio?: string,
 ): Promise<Simulacao> {
-  const ja = await get<Simulacao>(id, guarda)
-  if (ja) return completar(ja)
   const agora = Date.now()
   const s: Simulacao = { id, dono: VISITANTE, nicho, campos, criadaEm: agora, atualizadaEm: agora }
   if (autor) s.autor = autor
   if (desafio) s.desafio = desafio
-  await salvar(s)
+  try {
+    const ja = await get<unknown>(id, guarda)
+    if (serve(ja)) return completar(ja)
+    await salvar(s)
+  } catch {
+    recemCriada = s
+  }
   return s
 }
 
@@ -156,14 +205,16 @@ export async function abrir(id: string): Promise<Simulacao | null> {
     recemCriada = null
     return s
   }
-  const s = await get<Simulacao>(id, guarda)
-  return s ? completar(s) : null
+  const s = await get<unknown>(id, guarda)
+  return serve(s) ? completar(s) : null
 }
 
 export async function listar(): Promise<Simulacao[]> {
-  const todas = await entries<string, Simulacao>(guarda)
+  const todas = await entries<string, unknown>(guarda)
   return todas
-    .map(([, s]) => completar(s))
+    .map(([, s]) => s)
+    .filter(serve)
+    .map(completar)
     .filter((s) => s.dono === VISITANTE)
     .sort((a, b) => b.atualizadaEm - a.atualizadaEm)
 }
