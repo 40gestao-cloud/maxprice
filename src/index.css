@@ -222,6 +222,15 @@
 }
 
 @layer base {
+  /* Monitor grande: tudo cresce junto (o Tailwind mede em rem), para a tela não ficar com
+     letras miúdas e metade vazia. De 100% em 1280px a 125% em 1920px. A altura entra na
+     conta: num notebook, largo mas baixo, quase não cresce. A aula fica de fora: o slide
+     já tem a própria escala. */
+  @media (width >= 80rem) {
+    html:not(:has(.aula)) {
+      font-size: clamp(100%, 50% + 0.625 * min(1vw, 1.79vh), 137.5%);
+    }
+  }
   html {
     background: var(--color-fundo);
     color: var(--color-tinta);

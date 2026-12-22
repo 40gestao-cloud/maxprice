@@ -31,8 +31,10 @@ export function Area({ nicho }: { nicho: Nicho }) {
                 nome={nicho}
                 className="absolute -right-6 -bottom-8 size-40 text-marca-escura"
               />
-              <span className="relative text-2xl leading-tight font-extrabold">{capa?.titulo}</span>
-              <span className="relative text-2xl leading-tight font-extrabold text-marca-suave">
+              <span className="relative text-2xl leading-tight font-extrabold xl:text-3xl">
+                {capa?.titulo}
+              </span>
+              <span className="relative text-2xl leading-tight font-extrabold text-marca-suave xl:text-3xl">
                 {capa?.tipo === 'capa' && capa.destaque}
               </span>
             </a>
@@ -61,16 +63,22 @@ export function Area({ nicho }: { nicho: Nicho }) {
           </ul>
         </Caminho>
         <Caminho titulo="Simular" texto="Com um produto ou serviço seu.">
+          {/* a etiqueta tem a altura da capa da aula, e os dois botões também se repetem:
+              as colunas ficam com o mesmo peso, sem vazio no meio */}
           <div aria-hidden className="etiqueta-base mt-4 max-lg:max-w-md">
-            <div className="etiqueta flex h-44 items-center justify-between bg-marca pr-7 pl-6 text-5xl font-extrabold text-white">
+            <div className="etiqueta flex items-center max-lg:h-44 lg:aspect-video justify-between bg-marca pr-7 pl-6 text-5xl font-extrabold text-white lg:text-6xl">
               R$ ?
               <span className="size-8 rounded-full bg-white ring-4 ring-marca-escura" />
             </div>
           </div>
-          <div className="mt-auto grid pt-5">
+          <div className="mt-auto grid gap-3 pt-5">
             <a href={enderecos.nova(nicho)} className={classesBotao()}>
               Nova simulação
               <Icone nome="seta" className="size-5" />
+            </a>
+            <a href={enderecos.simulacoes} className={classesBotao('secundario')}>
+              <Icone nome="simulacoes" className="size-5" />
+              Minhas simulações
             </a>
           </div>
         </Caminho>

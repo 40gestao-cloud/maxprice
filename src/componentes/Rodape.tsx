@@ -68,7 +68,7 @@ export function Enfeites() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 -z-10 hidden min-[2100px]:block print:hidden"
+      className="pointer-events-none fixed inset-0 -z-10 hidden min-[2500px]:block print:hidden"
     >
       {ENFEITES.map(([nome, lado, topo, tamanho, giro]) => (
         <svg
