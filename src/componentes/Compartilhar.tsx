@@ -8,7 +8,7 @@ import { copiarTexto } from '../lib/copiarTexto'
 import { guardarNome, nomeGuardado } from '../lib/nome'
 import type { Campos } from '../simulacao/campos'
 import type { Nicho } from '../simulacao/nichos'
-import { Botao, useJanela } from './base'
+import { Aviso, Botao, useJanela } from './base'
 import { Icone } from './Icone'
 
 /** O que vai na mensagem, montado com o nome que o aluno digitar. */
@@ -187,13 +187,10 @@ function JanelaMandar({
             {copiado ? 'Mensagem copiada. Cole no WhatsApp ou no e-mail.' : ''}
           </p>
           {naoCopiou && (
-            <p
-              role="alert"
-              className="rounded-xl bg-erro-claro px-3 py-2 text-sm font-bold text-erro-escuro"
-            >
+            <Aviso tipo="erro">
               Este navegador não deixou copiar.{' '}
               {podeEnviar ? 'Use o botão Enviar.' : 'Abra o MaxPrice no Chrome ou no Safari.'}
-            </p>
+            </Aviso>
           )}
         </div>
       </div>

@@ -105,6 +105,54 @@
     filter: drop-shadow(1px 0 0 var(--color-linha)) drop-shadow(-1px 0 0 var(--color-linha))
       drop-shadow(0 -1px 0 var(--color-linha)) drop-shadow(0 3px 0 var(--color-borda));
   }
+  /* versão nova: a etiqueta deitada, com as pontas cortadas e o furo do lado do cordão */
+  .versao-nova {
+    bottom: calc(6.25rem + env(safe-area-inset-bottom));
+  }
+  @media (width >= 40rem) {
+    .versao-nova {
+      bottom: 1.5rem;
+    }
+  }
+  .etiqueta-nova {
+    filter: drop-shadow(0 5px 0 var(--color-marca-escura));
+    transform-origin: 2rem 50%;
+    animation: pendurar 0.6s ease-out;
+  }
+  .etiqueta-nova-corpo {
+    --corte: 2rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    clip-path: polygon(
+      var(--corte) 0,
+      100% 0,
+      100% 100%,
+      var(--corte) 100%,
+      0 calc(100% - var(--corte)),
+      0 var(--corte)
+    );
+  }
+  /* balança no cordão até parar */
+  @keyframes pendurar {
+    0% {
+      opacity: 0;
+      transform: rotate(-9deg);
+    }
+    45% {
+      opacity: 1;
+      transform: rotate(4deg);
+    }
+    75% {
+      transform: rotate(-1.5deg);
+    }
+  }
+  /* recado em talão: base firme na cor do canhoto e o picote entre os dois */
+  .talao {
+    box-shadow: 0 3px 0 var(--canhoto);
+  }
+  .talao-canhoto {
+    mask: radial-gradient(circle at 100% 50%, #0000 0.25rem, #000 0.3rem) 0 0 / 100% 0.75rem;
+  }
   .visor {
     box-shadow: 0 4px 0 var(--color-marca-escura);
   }
@@ -212,12 +260,19 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .surgir[open],
-    .surgir[open]::backdrop {
+    .surgir[open]::backdrop,
+    .etiqueta-nova {
       animation: none;
     }
   }
   body:has(input:not([type='radio']):focus) .barra-inferior {
     display: none;
+  }
+  /* no celular, o aviso também sai da frente do teclado */
+  @media (width < 40rem) {
+    body:has(input:not([type='radio']):focus) .versao-nova {
+      display: none;
+    }
   }
 }
 

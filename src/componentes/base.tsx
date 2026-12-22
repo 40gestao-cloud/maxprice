@@ -86,14 +86,36 @@ export function Painel({ children, className = '' }: { children: ReactNode; clas
   )
 }
 
-export function Aviso({ tipo, children }: { tipo: 'aviso' | 'erro'; children: ReactNode }) {
-  const cor = tipo === 'erro' ? 'border-erro bg-erro-claro' : 'border-lucro bg-aviso-claro'
+const AVISOS = {
+  aviso: {
+    icone: 'atencao',
+    canhoto: 'bg-lucro text-tinta',
+    corpo: 'bg-aviso-claro text-tinta [--canhoto:var(--color-lucro-escuro)]',
+  },
+  erro: {
+    icone: 'atencao',
+    canhoto: 'bg-erro text-white',
+    corpo: 'bg-erro-claro text-erro-escuro [--canhoto:var(--color-erro-escuro)]',
+  },
+  certo: {
+    icone: 'certo',
+    canhoto: 'bg-marca text-white',
+    corpo: 'bg-marca-clara text-marca-escura [--canhoto:var(--color-marca-escura)]',
+  },
+} satisfies Record<string, { icone: NomeIcone; canhoto: string; corpo: string }>
+
+/** Recado do app, como um talão: o canhoto na cor do caso, o picote e o texto. */
+export function Aviso({ tipo, children }: { tipo: keyof typeof AVISOS; children: ReactNode }) {
+  const { icone, canhoto, corpo } = AVISOS[tipo]
   return (
     <div
       role={tipo === 'erro' ? 'alert' : undefined}
-      className={`rounded-xl border-2 p-4 font-semibold ${cor}`}
+      className={`talao flex overflow-hidden rounded-xl font-semibold ${corpo}`}
     >
-      {children}
+      <span className={`talao-canhoto flex shrink-0 items-center pr-4 pl-3 ${canhoto}`}>
+        <Icone nome={icone} className="size-7" />
+      </span>
+      <div className="min-w-0 flex-1 self-center py-3 pr-4 pl-2">{children}</div>
     </div>
   )
 }

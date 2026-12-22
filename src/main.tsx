@@ -7,11 +7,18 @@ import { createRoot } from 'react-dom/client'
 
 import { App } from './App'
 import { ErroNaTela } from './componentes/ErroNaTela'
+import { VersaoNova } from './componentes/VersaoNova'
+import { vigiarVersao } from './lib/versao'
+
+// no desenvolvimento não há service worker
+if (import.meta.env.PROD) void vigiarVersao()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErroNaTela>
       <App />
     </ErroNaTela>
+    {/* fora da proteção: se uma tela quebrar, a versão que corrige ainda chega */}
+    <VersaoNova />
   </StrictMode>,
 )

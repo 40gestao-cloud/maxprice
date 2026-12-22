@@ -2,7 +2,7 @@
 // sai marcada com o desafio para o professor corrigir pelo gabarito dele.
 import { useEffect, useRef, useState } from 'react'
 
-import { Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
+import { Aviso, Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
 import { Icone } from '../componentes/Icone'
 import { lerDesafio } from '../lib/compartilhar'
 import { enderecos, irPara } from '../lib/rota'
@@ -89,13 +89,12 @@ export function Desafio({ nicho, pacote }: Props) {
         </Painel>
       </div>
       {falhou && (
-        <p
-          role="alert"
-          className="mt-4 rounded-xl bg-erro-claro px-3 py-2 font-bold text-erro-escuro"
-        >
-          Este navegador não deixou guardar a resposta. Tente de novo ou abra no Chrome ou no
-          Safari.
-        </p>
+        <div className="mt-4">
+          <Aviso tipo="erro">
+            Este navegador não deixou guardar a resposta. Tente de novo ou abra no Chrome ou no
+            Safari.
+          </Aviso>
+        </div>
       )}
       <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
         {gabarito && (

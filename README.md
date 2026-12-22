@@ -19,7 +19,7 @@ O plano completo está em [PLANO_DE_IMPLEMENTACAO.md](PLANO_DE_IMPLEMENTACAO.md)
 - `src/casos`: casos prontos e diagnóstico dos erros do treino
 - `src/aulas`: conteúdo das aulas, usado na tela e no PPTX
 - `src/telas` e `src/componentes`: interface
-- `src/lib`: rotas, simulações salvas, números em português e instalação
+- `src/lib`: rotas, simulações salvas, números em português, instalação e aviso de versão nova
 - `design/logo`: logo oficial e gerador dos ícones
 - `design/aulas`: gerador do PPTX das aulas (ver `LEIAME.md`)
 

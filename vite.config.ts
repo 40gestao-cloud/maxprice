@@ -11,6 +11,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
+      // quem registra é src/lib/versao.ts
+      injectRegister: false,
       manifest: {
         id: '/',
         name: 'MaxPrice: formação de preços',

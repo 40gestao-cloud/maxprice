@@ -104,14 +104,7 @@ export function CopiaDeSeguranca({ aoTrazer }: { aoTrazer: () => void }) {
       </div>
       {recado && (
         <div role="status" className="w-full">
-          {recado.tipo === 'erro' ? (
-            <Aviso tipo="erro">{recado.texto}</Aviso>
-          ) : (
-            <p className="flex items-center gap-2 rounded-xl bg-marca-clara px-4 py-3 font-bold text-marca">
-              <Icone nome="certo" className="size-5" />
-              {recado.texto}
-            </p>
-          )}
+          <Aviso tipo={recado.tipo === 'erro' ? 'erro' : 'certo'}>{recado.texto}</Aviso>
         </div>
       )}
     </section>
