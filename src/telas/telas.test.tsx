@@ -17,7 +17,7 @@ import { useState } from 'react'
 
 import { Entrada } from '../componentes/Campo'
 import { ErroNaTela } from '../componentes/ErroNaTela'
-import { Receber } from './Simulador'
+import { Receber, Simulador } from './Simulador'
 import { Treino } from './Treino'
 
 const cafe = casoPorId('cafe')!
@@ -272,6 +272,22 @@ describe('Campo de valor em reais', () => {
     expect(campo().value).toBe('45.000,50')
   })
 
+  it('colar o que não é um valor não vira outro número', () => {
+    render(<ComEstado />)
+    for (const texto of ['-50', '1e3']) {
+      fireEvent.change(campo(), { target: { value: '' } })
+      fireEvent.paste(campo(), { clipboardData: { getData: () => texto } })
+      fireEvent.blur(campo())
+      fireEvent.focus(campo())
+      expect(campo().value).toBe(texto)
+    }
+    // duas células da planilha: não viram 1.020
+    fireEvent.change(campo(), { target: { value: '' } })
+    fireEvent.paste(campo(), { clipboardData: { getData: () => '10\n20' } })
+    fireEvent.blur(campo())
+    expect(campo().value).toBe('10; 20')
+  })
+
   it('valor salvo antes com ponto decimal não muda de sentido ao editar', () => {
     render(<ComEstado inicial="12.5" />)
     fireEvent.focus(campo())
@@ -289,6 +305,31 @@ describe('Link recebido', () => {
     const [s] = await listar()
     expect(s).toMatchObject({ autor: 'Bruno', nicho: 'comercio_varejo' })
     expect(s!.campos).toEqual(cafe.campos)
+  })
+
+  it('avisa o professor quando o aparelho não deixou guardar', async () => {
+    const pacote = empacotar(cafe.nicho, cafe.campos, 'Bruno')
+    const aviso = /não deixou salvar/
+    const abrirLink = async () => {
+      window.location.hash = ''
+      render(<Receber nicho={cafe.nicho} pacote={pacote} />)
+      await waitFor(() => expect(window.location.hash).toMatch(/^#\/resultado\/recebida-/))
+      cleanup()
+      render(<Simulador id={window.location.hash.split('/')[2]!} etapa={null} />)
+      await screen.findByText('Venda por')
+    }
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('cheio', 'QuotaExceededError')
+    })
+    await abrirLink()
+    expect(await screen.findByText(aviso)).toBeTruthy()
+    put.mockRestore()
+    cleanup()
+    // com espaço, o mesmo link é guardado e não há o que avisar
+    await abrirLink()
+    expect(await listar()).toHaveLength(1)
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByText(aviso)).toBeNull()
   })
 
   it('quem manda de novo aparece uma vez, com o último envio na frente', async () => {

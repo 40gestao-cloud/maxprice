@@ -6,6 +6,7 @@ import {
   digitarReais,
   enxuto,
   lerBR,
+  lerColado,
   marcasAntes,
   paraDigitarReais,
   porcento,
@@ -72,6 +73,27 @@ describe('valor em reais enquanto digita', () => {
     expect(paraDigitarReais('1.500')).toBe('1.500')
     expect(paraDigitarReais('45.000,00')).toBe('45.000,00')
   })
+
+  it.each([
+    ['45000.50', '45.000,50'],
+    ['R$ 1.234,56', '1.234,56'],
+    ['1,234.56', '1.234,56'],
+    ['1,234,567', '1.234.567'],
+    ['12,50/kg', '12,50'],
+    ['50 reais', '50'],
+    // ambíguo: no Brasil, vírgula é decimal
+    ['1,23', '1,23'],
+    ['-50', null],
+    ['−R$ 50,00', null],
+    ['1e3', null],
+    ['10 a 20', null],
+    ['10\n20', null],
+    ['10\t200,50', null],
+    ['R$ 1 234,56', '1.234,56'],
+    ['12,50 m2', null],
+    ['abc', null],
+    ['', null],
+  ])('colado "%s" → %s', (texto, valor) => expect(lerColado(texto)).toBe(valor))
 
   it('o cursor fica no mesmo algarismo quando um ponto entra', () => {
     // digitou o quinto zero: "4.5000|" vira "45.000|"

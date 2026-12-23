@@ -92,20 +92,25 @@ export function Simulador({ id, etapa }: Props) {
   // a mesma simulação aberta em outra aba: esta mostra sempre a gravação mais nova
   const jaGuardada = useRef(false)
   useEffect(() => {
+    // no preço, tudo o que abre já devia estar guardado: se não está, o aparelho
+    // recusou, e a pessoa precisa saber (o professor perderia a conta do aluno)
+    const naoFicou = () => !jaGuardada.current && !naEtapa && setSemSalvar(true)
+    const lerDepoisDaFila = () => fila.current.then(() => lerGuardada(id))
     const reler = () =>
-      void lerGuardada(id).then(
+      void lerDepoisDaFila().then(
         (g) => {
-          if (!g) return jaGuardada.current && setSumiu(true)
+          if (!g) return jaGuardada.current ? setSumiu(true) : naoFicou()
           jaGuardada.current = true
           setSim((s) => (s && g.atualizadaEm > s.atualizadaEm ? g : s))
         },
         () => {
           // sem acesso ao que está salvo: segue com o que está na tela
+          naoFicou()
         },
       )
     reler()
     return aoMudarEmOutraAba(reler)
-  }, [id])
+  }, [id, naEtapa])
 
   if (sumiu) {
     return (

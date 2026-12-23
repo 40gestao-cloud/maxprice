@@ -16,10 +16,14 @@ import {
   completarReais,
   digitarReais,
   lerBR,
+  lerColado,
   marcasAntes,
   paraDigitarReais,
   posicaoDaMarca,
 } from '../lib/numeros'
+
+/** O mesmo limite de quem digita nestes campos. */
+const MAXIMO_COLADO = 20
 
 export type PropsDeReais = {
   ref: RefObject<HTMLInputElement | null>
@@ -111,18 +115,27 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
       trocar(bruto, posicao)
     },
     onPaste: (e) => {
-      // colado vem escrito de qualquer jeito: "45000.50", "R$ 1.234,56"
-      const colado = paraDigitarReais(e.clipboardData.getData('text').trim())
+      const texto = e.clipboardData.getData('text').trim()
+      const colado = lerColado(texto)
       e.preventDefault()
       esquecerPonto()
       const el = e.currentTarget
       const inicio = el.selectionStart ?? valor.length
       const fim = el.selectionEnd ?? inicio
+      if (colado === null) {
+        // não dá para usar: fica à vista como veio, e a conta aponta o erro.
+        // Dois números ganham "; " entre eles: só com espaço, seriam lidos como um
+        const visto = texto.replace(/(\d)\s+(?=\d)/g, '$1; ').replace(/\s+/g, ' ')
+        const cru = `${valor.slice(0, inicio)}${visto}${valor.slice(fim)}`.slice(0, MAXIMO_COLADO)
+        if (texto !== '') aoMudar(cru)
+        return
+      }
       trocar(`${valor.slice(0, inicio)}${colado}${valor.slice(fim)}`, inicio + colado.length)
     },
     // valor salvo antes desta formatação ("12.5") passa a ser editado sem mudar de sentido
     onFocus: () => {
-      if (lerBR(valor) === null) return
+      const lido = lerBR(valor)
+      if (lido === null || lido.startsWith('-')) return
       const novo = paraDigitarReais(valor)
       if (novo !== valor) aoMudar(novo)
     },

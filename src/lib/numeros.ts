@@ -90,12 +90,28 @@ export function completarReais(texto: string): string {
 }
 
 /**
- * Valor vindo de fora (colado, ou salvo antes desta formatação, como "12.5")
+ * Valor salvo antes desta formatação, como "12.5",
  * no jeito de digitar: lido como o app lê, e não com os pontos jogados fora.
  */
 export function paraDigitarReais(texto: string): string {
   const lido = lerBR(texto)
   if (lido === null || lido.startsWith('-')) return digitarReais(texto)
+  return digitarReais(lido.replace('.', ','))
+}
+
+/**
+ * O valor que a pessoa colou, no jeito de digitar. Vem escrito de qualquer jeito:
+ * "45000.50", "R$ 1.234,56", "12,50/kg" ou "1,234.56", como nas planilhas em inglês.
+ * null quando não é um valor que o campo aceite ("-50", "1e3"): jogar fora o que
+ * sobra daria outro número sem a pessoa perceber.
+ */
+export function lerColado(texto: string): string | null {
+  // dois números, como duas células da planilha, não são um só; "1 234,56" é
+  if (/\d\s+\d/.test(texto) && !/^\D*\d{1,3}([^\S\t\r\n]\d{3})+(,\d+)?\D*$/.test(texto)) return null
+  const t = texto.replace(/R\$|\s/g, '').replace(/\D+$/, '')
+  const emIngles = /^[1-9]\d{0,2}((,\d{3})+\.\d+|(,\d{3}){2,})$/.test(t)
+  const lido = lerBR(emIngles ? t.replaceAll(',', '') : t)
+  if (lido === null || lido.startsWith('-')) return null
   return digitarReais(lido.replace('.', ','))
 }
 
