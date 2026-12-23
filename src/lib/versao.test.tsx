@@ -118,7 +118,7 @@ test('página que já veio nova da internet não recebe aviso falso', async () =
   script.remove()
 })
 
-test('na aula o aviso espera; no treino diz que o caso recomeça', async () => {
+test('na aula o aviso espera; no treino diz que o caso continua de onde está', async () => {
   reg.waiting = new Alvo()
   await abrir({ hash: '#/aula/comercio_varejo' })
   expect(aviso()).toBeNull()
@@ -127,7 +127,7 @@ test('na aula o aviso espera; no treino diz que o caso recomeça', async () => {
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   })
   expect(aviso()).not.toBeNull()
-  expect(screen.getByText(/Termine este caso antes/)).toBeDefined()
+  expect(screen.getByText(/continua do passo em que você está/)).toBeDefined()
 })
 
 test('Atualizar pede a troca uma vez e trava o botão', async () => {

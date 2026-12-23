@@ -38,7 +38,7 @@ export function VersaoNova() {
             </p>
             <p className="relative mt-1 text-sm font-semibold">
               {tela === 'treino'
-                ? 'Saiu uma versão nova. Termine este caso antes: ao atualizar, ele recomeça.'
+                ? 'Saiu uma versão nova. Ao atualizar, este caso continua do passo em que você está.'
                 : 'Saiu uma versão nova. O que você salvou continua neste aparelho.'}
             </p>
             <div className="relative mt-3 flex gap-2 sm:gap-3">

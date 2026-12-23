@@ -23,7 +23,15 @@ import {
   precoMinimo,
   UM,
 } from '../core'
-import { custoDaConta, decimalBR, enxuto, lerBR, porcento, reais } from '../lib/numeros'
+import {
+  custoDaConta,
+  decimalBR,
+  ehValorLongo,
+  enxuto,
+  lerBR,
+  porcento,
+  reais,
+} from '../lib/numeros'
 import { enderecos } from '../lib/rota'
 import { nomeGuardado } from '../lib/nome'
 import { foiRecebida, type Simulacao } from '../lib/simulacoes'
@@ -166,7 +174,9 @@ function TabelaMemoria({ memoria }: { memoria: Memoria }) {
       <div className="mt-3">
         <BarraPreco fatias={partes} />
       </div>
-      <table className="mt-2 w-full border-collapse">
+      <table
+        className={`mt-2 w-full border-collapse ${ehValorLongo(memoria.precoAoCliente) ? 'max-sm:text-xs' : 'max-[359px]:text-sm'}`}
+      >
         <thead className="sr-only">
           <tr>
             <th scope="col">Parcela</th>
@@ -177,11 +187,13 @@ function TabelaMemoria({ memoria }: { memoria: Memoria }) {
         {partes.map((p) => (
           <tbody key={p.parte} className="border-b border-linha">
             <tr className="font-extrabold">
-              <th scope="row" className="pt-3 pb-2 text-left">
+              <th scope="row" className="pt-3 pb-2 text-left wrap-anywhere">
                 <Legenda parte={p.parte}>{p.nome}</Legenda>
               </th>
-              <td className="w-14 pt-3 pb-2 text-right sm:w-16">{porcento(p.fracao, 1)}</td>
-              <td className="w-26 pt-3 pb-2 pl-3 text-right whitespace-nowrap sm:w-32">
+              <td className="w-14 pt-3 pb-2 text-right max-[359px]:w-11 sm:w-16">
+                {porcento(p.fracao, 1)}
+              </td>
+              <td className="w-26 pt-3 pb-2 pl-3 text-right whitespace-nowrap max-[359px]:w-20 sm:w-32">
                 {reais(p.valor)}
               </td>
             </tr>
@@ -192,7 +204,7 @@ function TabelaMemoria({ memoria }: { memoria: Memoria }) {
                 <tr key={l.id} className="text-secundario">
                   <th
                     scope="row"
-                    className={`pl-6.5 text-left font-medium ${i === todas.length - 1 ? 'pb-3' : 'pb-1.5'}`}
+                    className={`pl-6.5 text-left font-medium wrap-anywhere ${i === todas.length - 1 ? 'pb-3' : 'pb-1.5'}`}
                   >
                     {l.rotulo}
                   </th>
@@ -376,16 +388,21 @@ const Termo = ({ nome, cheio = false, children }: PropsTermo) => (
 function ErroComum({ entrada, formado: p }: { entrada: EntradaPreco; formado: PrecoFormado }) {
   const percentuais = UM.minus(p.markupDivisor)
   const errado = aplicarAcrescimo(p.custoTotal, percentuais)
+  // a conta errada chega ao preço sem o imposto por fora; o motor pede o que o cliente paga
+  const porFora = UM.plus(entrada.impostoPorFora ?? 0)
   const real = errado.ok
-    ? analisarPreco(comCustoFixoEmReais(entrada, p.memoria), errado.valor.preco)
+    ? analisarPreco(
+        comCustoFixoEmReais(entrada, p.memoria),
+        centavos(errado.valor.preco).times(porFora),
+      )
     : errado
   if (!real.ok || percentuais.isZero()) return null
-  const { lucro, precoAoCliente } = real.valor.memoria
+  const { lucro, preco } = real.valor.memoria
   return (
     <Painel>
       <SubTitulo>O erro mais comum</SubTitulo>
       <p className="mt-2">
-        Somar {porcento(percentuais)} ao custo daria {reais(precoAoCliente)}, com{' '}
+        Somar {porcento(percentuais)} ao custo daria {reais(preco)}, com{' '}
         <strong>
           {lucro.isNegative() ? `prejuízo de ${reais(lucro.abs())}` : `lucro de ${reais(lucro)}`}
         </strong>

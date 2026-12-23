@@ -5,10 +5,11 @@ import { clear, createStore, set } from 'idb-keyval'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { casoPorId } from '../casos/casos'
-import { empacotar } from '../lib/compartilhar'
-import { listar, novaSimulacao, salvar, type Simulacao } from '../lib/simulacoes'
+import { empacotar, empacotarDesafio } from '../lib/compartilhar'
+import { listar, nomeDaCopia, novaSimulacao, salvar, type Simulacao } from '../lib/simulacoes'
 import { copiarTexto } from '../lib/copiarTexto'
 import { Comparar } from './Comparar'
+import { Desafio } from './Desafio'
 import { Inicio } from './Inicio'
 import { Resultado } from './Resultado'
 import { Simulacoes } from './Simulacoes'
@@ -101,6 +102,70 @@ describe('Ponto de equilíbrio', () => {
     render(<Resultado sim={await guardada(cafe, { imposto_por_fora: '10' })} aoMudar={() => {}} />)
     const painel = screen.getByRole('heading', { name: 'Ponto de equilíbrio' }).parentElement!
     expect(painel.textContent).toContain('em vendas, sem contar o imposto por fora.')
+  })
+})
+
+describe('O erro mais comum', () => {
+  const doQuadro = (campos: Partial<typeof cafe.campos>) => {
+    render(
+      <Resultado
+        sim={novaSimulacao('comercio_varejo', { ...cafe.campos, ...campos })}
+        aoMudar={() => {}}
+      />,
+    )
+    const quadro = screen.getByRole('heading', { name: 'O erro mais comum' }).parentElement!
+    return quadro.textContent.replace(/\s/g, ' ')
+  }
+  const simples = {
+    quantidade_comprada: '1',
+    preco_unitario: '100,00',
+    frete_pedido: '',
+    metodo_fixo: 'nenhum',
+    imposto: '0',
+    cartao: '',
+    lucro: '20',
+  }
+
+  // custo 100 + 20% = 120; sem outra despesa, sobram 20
+  it.each(['', '10', '26,5'])('o imposto por fora (%s) não come o lucro', (por_fora) => {
+    const texto = doQuadro({ ...simples, imposto_por_fora: por_fora })
+    expect(texto).toContain('daria R$ 120,00, com lucro de R$ 20,00')
+  })
+
+  // cartão de 5% sobre 120 × 1,10 = 6,60; percentuais 20% + 5,5% = 25,5%: 125,50;
+  // cartão de 5% sobre 138,05 = 6,90; 125,50 − 100 − 6,90 = 18,60
+  it('o cartão segue cobrado sobre o total que o cliente paga', () => {
+    const texto = doQuadro({ ...simples, cartao: '5', imposto_por_fora: '10' })
+    expect(texto).toContain('daria R$ 125,50, com lucro de R$ 18,60')
+  })
+})
+
+describe('Desafio no computador da escola', () => {
+  const pacote = empacotarDesafio({
+    codigo: 'turma-1',
+    produto: 'Caneca',
+    enunciado: 'Use os dados do quadro.',
+    professor: 'Rui',
+  })
+  const tela = () => render(<Desafio nicho="comercio_varejo" pacote={pacote} />)
+
+  it('o segundo aluno começa a dele, sem mexer na do primeiro', async () => {
+    tela()
+    fireEvent.click(await screen.findByRole('button', { name: 'Começar a resposta' }))
+    await waitFor(() => expect(window.location.hash).toMatch(/^#\/dados\//))
+    const [primeira] = await listar()
+    await salvar({ ...primeira!, campos: { ...primeira!.campos, preco_unitario: '12,00' } })
+    cleanup()
+
+    tela()
+    expect(await screen.findByRole('link', { name: 'Continuar a minha resposta' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Começar outra resposta' }))
+    await waitFor(async () => expect(await listar()).toHaveLength(2))
+    const todas = await listar()
+    const segunda = todas.find((s) => s.id !== primeira!.id)!
+    expect(segunda).toMatchObject({ desafio: 'turma-1', enunciado: 'Use os dados do quadro.' })
+    expect(segunda.campos).toMatchObject({ produto: 'Caneca', preco_unitario: '' })
+    expect(todas.find((s) => s.id === primeira!.id)!.campos.preco_unitario).toBe('12,00')
   })
 })
 
@@ -262,6 +327,22 @@ describe('Comparar cenários', () => {
     const copia = (await listar()).find((s) => s.id !== a.id)!
     expect(copia).toMatchObject({ base: a.id })
     expect(copia.campos.produto).toBe('Café 500 g (outro cenário)')
+  })
+
+  it('cada cópia tem um nome só dela', () => {
+    const usados = ['Café']
+    for (const de of ['Café', 'Café', 'Café (outro cenário 2)', ' café (Outro cenário) ']) {
+      usados.push(nomeDaCopia(de, usados))
+    }
+    expect(usados.slice(1)).toEqual([
+      'Café (outro cenário)',
+      'Café (outro cenário 2)',
+      'Café (outro cenário 3)',
+      'café (outro cenário 4)',
+    ])
+    expect(nomeDaCopia('', [])).toBe('Outro cenário')
+    expect(nomeDaCopia('Outro cenário', ['Outro cenário'])).toBe('Outro cenário 2')
+    expect(nomeDaCopia('Pão (integral)', [])).toBe('Pão (integral) (outro cenário)')
   })
 
   it('mostra os dois lado a lado com a frase que resume', async () => {

@@ -157,17 +157,31 @@ export const salvar = async (s: Simulacao) => {
   await set(s.id, s, guarda)
   avisarAsOutras()
 }
+/**
+ * Nome de cada cópia, diferente dos que já existem: "Café (outro cenário)", depois
+ * "Café (outro cenário 2)". A cópia de uma cópia continua a mesma contagem.
+ */
+export function nomeDaCopia(produto: string, usados: string[]): string {
+  const nome = produto.trim().replace(/(?:^|\s*\()outro cenário(?: \d+)?\)?$/i, '')
+  const ja = new Set(usados.map((u) => u.trim().toLocaleLowerCase('pt-BR')))
+  for (let n = 1; ; n++) {
+    const numero = n === 1 ? '' : ` ${n}`
+    const novo = nome ? `${nome} (outro cenário${numero})` : `Outro cenário${numero}`
+    if (!ja.has(novo.toLocaleLowerCase('pt-BR'))) return novo
+  }
+}
+
 /** Copia para testar outro cenário: muda um dado e compara com a original. */
 export async function duplicar(s: Simulacao): Promise<Simulacao> {
+  const usados = (await listar()).map((x) => x.campos.produto)
   const agora = Date.now()
-  const nome = s.campos.produto.trim()
   const copia: Simulacao = {
     id: crypto.randomUUID(),
     dono: VISITANTE,
     nicho: s.nicho,
     campos: {
       ...structuredClone(s.campos),
-      produto: nome ? `${nome} (outro cenário)` : 'Outro cenário',
+      produto: nomeDaCopia(s.campos.produto, usados),
     },
     criadaEm: agora,
     atualizadaEm: agora,

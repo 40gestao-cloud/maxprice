@@ -29,6 +29,9 @@ export function reais(valor: Decimal, casas = 2): string {
   return t.startsWith('−') ? `−R$ ${t.slice(1)}` : `R$ ${t}`
 }
 
+/** De um milhão para cima: no celular, as tabelas usam letra menor para caber na tela. */
+export const ehValorLongo = (valor: Decimal) => valor.abs().greaterThanOrEqualTo(1_000_000)
+
 /**
  * O custo com as casas que bastam para "custo ÷ divisor" dar o preço na calculadora
  * do aluno: em centavos quando ele é exato, mais casas só quando fazem falta.

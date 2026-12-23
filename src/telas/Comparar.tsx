@@ -1,5 +1,5 @@
 // Dois cenários lado a lado: o aluno muda um dado e vê o que acontece com o preço.
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 import { Atalho, Aviso, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
 import { BarraPreco } from '../componentes/BarraPreco'
@@ -8,7 +8,7 @@ import { Icone } from '../componentes/Icone'
 import { nomeDe } from '../componentes/LinhaSimulacao'
 import { partesDe } from '../componentes/partesDoPreco'
 import { compararLados, conclusao, type Lado } from '../lib/comparar'
-import { reais } from '../lib/numeros'
+import { ehValorLongo, reais } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
 import { abrir, listar, type Simulacao } from '../lib/simulacoes'
 import { custosFixosDoMes, precoDosCampos } from '../simulacao/interpretar'
@@ -140,6 +140,7 @@ function LadoALado({ simA, simB }: { simA: Simulacao; simB: Simulacao }) {
     )
   }
   const linhas = compararLados(a, b)
+  const longo = [a, b].some((l) => ehValorLongo(l.memoria.precoAoCliente))
   return (
     <>
       <Titulo>Comparar cenários</Titulo>
@@ -155,7 +156,9 @@ function LadoALado({ simA, simB }: { simA: Simulacao; simB: Simulacao }) {
       </div>
       <Painel className="mt-4 px-3 sm:px-6">
         <SubTitulo>Linha por linha</SubTitulo>
-        <table className="mt-2 w-full border-collapse text-sm sm:text-base">
+        <table
+          className={`mt-2 w-full border-collapse sm:text-base ${longo ? 'text-xs' : 'text-sm'}`}
+        >
           <thead>
             <tr className="text-secundario">
               <th scope="col" className="py-2 text-left font-bold">
@@ -171,34 +174,49 @@ function LadoALado({ simA, simB }: { simA: Simulacao; simB: Simulacao }) {
           </thead>
           <tbody>
             {linhas.map((l) => (
-              <tr key={l.rotulo} className="border-t border-linha align-top">
-                <th scope="row" className="py-2.5 pr-2 text-left font-bold">
-                  {l.rotulo}
-                </th>
-                <td
-                  className={`py-2.5 text-right whitespace-nowrap ${l.melhor === 'a' ? 'font-extrabold' : ''}`}
+              <Fragment key={l.rotulo}>
+                {/* valores longos no celular: o nome sobe para uma linha só dele */}
+                {longo && (
+                  <tr aria-hidden className="border-t border-linha sm:hidden">
+                    <td colSpan={3} className="pt-2.5 font-bold">
+                      {l.rotulo}
+                    </td>
+                  </tr>
+                )}
+                <tr
+                  className={`border-t border-linha align-top ${longo ? 'max-sm:border-t-0' : ''}`}
                 >
-                  {l.a}
-                </td>
-                <td
-                  className={`py-2.5 pl-2 text-right whitespace-nowrap ${l.melhor === 'b' ? 'font-extrabold' : ''}`}
-                >
-                  {l.b}
-                  {l.diferenca && (
-                    <span
-                      className={`mt-0.5 block text-xs font-bold ${
-                        l.melhor === 'b'
-                          ? 'text-marca'
-                          : l.melhor === 'a'
-                            ? 'text-erro'
-                            : 'text-secundario'
-                      }`}
-                    >
-                      {l.diferenca}
-                    </span>
-                  )}
-                </td>
-              </tr>
+                  <th
+                    scope="row"
+                    className={`py-2.5 text-left font-bold ${longo ? 'sm:pr-2' : 'pr-2'}`}
+                  >
+                    <span className={longo ? 'max-sm:sr-only' : ''}>{l.rotulo}</span>
+                  </th>
+                  <td
+                    className={`py-2.5 text-right whitespace-nowrap ${l.melhor === 'a' ? 'font-extrabold' : ''}`}
+                  >
+                    {l.a}
+                  </td>
+                  <td
+                    className={`py-2.5 pl-2 text-right whitespace-nowrap ${l.melhor === 'b' ? 'font-extrabold' : ''}`}
+                  >
+                    {l.b}
+                    {l.diferenca && (
+                      <span
+                        className={`mt-0.5 block text-xs font-bold ${
+                          l.melhor === 'b'
+                            ? 'text-marca'
+                            : l.melhor === 'a'
+                              ? 'text-erro'
+                              : 'text-secundario'
+                        }`}
+                      >
+                        {l.diferenca}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -234,7 +252,11 @@ function Cenario({ numero, sim, lado }: { numero: number; sim: Simulacao; lado: 
       <span className="mt-2 block leading-snug font-extrabold break-words sm:text-lg">
         {nomeDe(sim)}
       </span>
-      <span className="mt-auto block pt-3 text-xl font-extrabold text-marca sm:text-3xl">
+      <span
+        className={`mt-auto block pt-3 font-extrabold wrap-anywhere text-marca sm:text-3xl ${
+          ehValorLongo(lado.memoria.precoAoCliente) ? 'text-base' : 'text-xl'
+        }`}
+      >
         {reais(lado.memoria.precoAoCliente)}
       </span>
       <span className="mt-2 block">

@@ -16,7 +16,7 @@ type Props = { nicho: Nicho; pacote: string }
 export function Desafio({ nicho, pacote }: Props) {
   // App dá uma `key` por link, então o pacote não muda nesta tela
   const [d] = useState(() => lerDesafio(pacote))
-  // undefined: ainda procurando; null: nada guardado deste desafio
+  // a resposta mexida por último; undefined: ainda procurando; null: nenhuma deste desafio
   const [minha, setMinha] = useState<Simulacao | null>()
   const [gabarito, setGabarito] = useState<Simulacao | null>(null)
   const [falhou, setFalhou] = useState(false)
@@ -103,18 +103,25 @@ export function Desafio({ nicho, pacote }: Props) {
           </a>
         )}
         {minha ? (
-          // pela metade, volta aos dados; pronta, abre no preço
-          <a
-            href={
-              precoDosCampos(minha.nicho, minha.campos).ok
-                ? enderecos.resultado(minha.id)
-                : enderecos.dados(minha.id)
-            }
-            className={classesBotao()}
-          >
-            Continuar a minha resposta
-            <Icone nome="seta" className="size-5" />
-          </a>
+          <>
+            {/* pela metade, volta aos dados; pronta, abre no preço */}
+            <a
+              href={
+                precoDosCampos(minha.nicho, minha.campos).ok
+                  ? enderecos.resultado(minha.id)
+                  : enderecos.dados(minha.id)
+              }
+              className={classesBotao()}
+            >
+              Continuar a minha resposta
+              <Icone nome="seta" className="size-5" />
+            </a>
+            {/* no computador da escola, a resposta guardada pode ser de um colega */}
+            <Botao estilo="secundario" onClick={comecar}>
+              <Icone nome="mais" className="size-5" />
+              Começar outra resposta
+            </Botao>
+          </>
         ) : (
           minha === null && (
             <Botao onClick={comecar}>
@@ -124,6 +131,12 @@ export function Desafio({ nicho, pacote }: Props) {
           )
         )}
       </div>
+      {minha && (
+        <p className="mt-3 text-secundario">
+          Outra pessoa já respondeu neste aparelho? Comece a sua: a dela continua em Minhas
+          simulações.
+        </p>
+      )}
     </>
   )
 }
