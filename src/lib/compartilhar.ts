@@ -21,6 +21,8 @@ type Pacote = {
   i?: Item[]
   /** o desafio do professor que esta simulação responde */
   d?: string
+  /** quando a conta foi feita: mostra ao professor qual envio é o último */
+  t?: number
 }
 
 /** Código de desafio: curto e só com letras, números e hífen, porque vai no endereço. */
@@ -39,7 +41,13 @@ const deBase64Url = (texto: string) => {
   return new TextDecoder().decode(Uint8Array.from(binario, (c) => c.charCodeAt(0)))
 }
 
-export function empacotar(nicho: Nicho, campos: Campos, autor = '', desafio?: string): string {
+export function empacotar(
+  nicho: Nicho,
+  campos: Campos,
+  autor = '',
+  desafio?: string,
+  feitaEm?: number,
+): string {
   const inicial = camposIniciais(nicho)
   const c: Pacote['c'] = {}
   for (const [id, valor] of Object.entries(campos)) {
@@ -52,10 +60,18 @@ export function empacotar(nicho: Nicho, campos: Campos, autor = '', desafio?: st
   const itens = campos.itens.filter((i) => i.nome.trim() || i.preco.trim())
   if (itens.length > 0) pacote.i = itens
   if (desafio) pacote.d = desafio
+  if (feitaEm) pacote.t = feitaEm
   return paraBase64Url(JSON.stringify(pacote))
 }
 
 const LIMITE = 200
+
+/**
+ * Data vinda de fora. Relógio adiantado mais de um dia é recusado: aquele envio
+ * ficaria para sempre na frente dos próximos.
+ */
+export const dataDeFora = (v: unknown) =>
+  typeof v === 'number' && v > 0 && v < Date.now() + 86_400_000 ? v : undefined
 
 /**
  * Dados vindos de fora (link ou arquivo): aceita só campos conhecidos, em texto
@@ -93,7 +109,7 @@ export function limparCampos(nicho: Nicho, c: unknown, i: unknown): Campos {
 export function desempacotar(
   nicho: Nicho,
   texto: string,
-): { campos: Campos; autor: string; desafio?: string } | null {
+): { campos: Campos; autor: string; desafio?: string; feitaEm?: number } | null {
   let pacote: unknown
   try {
     pacote = JSON.parse(deBase64Url(texto))
@@ -101,15 +117,23 @@ export function desempacotar(
     return null
   }
   if (typeof pacote !== 'object' || pacote === null) return null
-  const { v, n, c, i, d } = pacote as Partial<Pacote>
+  const { v, n, c, i, d, t } = pacote as Partial<Pacote>
   if (v !== 1 || typeof c !== 'object' || c === null) return null
   const campos = limparCampos(nicho, c, i)
   const autor = typeof n === 'string' ? n.trim().slice(0, 60) : ''
-  return ehCodigoDeDesafio(d) ? { campos, autor, desafio: d } : { campos, autor }
+  const feitaEm = dataDeFora(t)
+  return {
+    campos,
+    autor,
+    ...(ehCodigoDeDesafio(d) ? { desafio: d } : {}),
+    ...(feitaEm ? { feitaEm } : {}),
+  }
 }
 
-export const linkDaSimulacao = (nicho: Nicho, campos: Campos, autor = '', desafio?: string) =>
-  `${window.location.origin}/#/abrir/${nicho}/${empacotar(nicho, campos, autor, desafio)}`
+type Parametros = [campos: Campos, autor?: string, desafio?: string, feitaEm?: number]
+
+export const linkDaSimulacao = (nicho: Nicho, ...dados: Parametros) =>
+  `${window.location.origin}/#/abrir/${nicho}/${empacotar(nicho, ...dados)}`
 
 /**
  * O desafio que o professor manda para a turma: o código, o nome do produto e o

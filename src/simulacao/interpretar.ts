@@ -117,8 +117,12 @@ const ANEXO: Record<Nicho, Anexo> = {
   gestao_servicos: 'III',
 }
 
-/** Anexo, faixa e alíquota do Simples, achados pela receita. */
-export function simplesDe(n: Nicho, c: Campos): Resultado<SimplesCalculado> {
+/** Anexo, faixa e alíquota do Simples, achados pela receita, com a tabela deste ano. */
+export function simplesDe(
+  n: Nicho,
+  c: Campos,
+  ano = new Date().getFullYear(),
+): Resultado<SimplesCalculado> {
   const rbt12 = numero(c.rbt12)
   let anexo = ANEXO[n]
   if (n === 'gestao_servicos' && c.anexo === 'IV') anexo = 'IV'
@@ -127,7 +131,7 @@ export function simplesDe(n: Nicho, c: Campos): Resultado<SimplesCalculado> {
     if (!r.ok) return r
     anexo = r.valor
   }
-  return simplesNacional(rbt12, anexo)
+  return simplesNacional(rbt12, anexo, ano)
 }
 
 export function impostoDe(n: Nicho, c: Campos): Resultado<Decimal | ''> {

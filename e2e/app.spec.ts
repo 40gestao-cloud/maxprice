@@ -315,3 +315,38 @@ test('aula no celular deitado dá para ler', async ({ page }) => {
   expect((await texto.boundingBox())!.height).toBeGreaterThan(18)
   await semRolarParaOLado(page)
 })
+
+test('duas abas na mesma simulação não apagam o que a outra mudou', async ({ page, context }) => {
+  await simularCafe(page)
+  const id = page.url().split('/').at(-1)!
+  await page.goto(`/#/dados/${id}/1`)
+  const outra = await context.newPage()
+  await outra.goto(`/#/dados/${id}/1`)
+  const preco = 'Preço de compra de cada um'
+  await page.getByLabel(preco).fill('77,00')
+  // a outra aba acompanha, e mudar o nome nela não volta o preço
+  await expect(outra.getByLabel(preco)).toHaveValue('77,00')
+  await outra.getByLabel(/Nome do produto/).fill('Café especial')
+  await expect(page.getByLabel(/Nome do produto/)).toHaveValue('Café especial')
+  await page.reload()
+  await expect(page.getByLabel(preco)).toHaveValue('77,00')
+  // apagada na outra: esta avisa, em vez de gravar de novo
+  await outra.goto('/#/simulacoes')
+  await outra.getByRole('button', { name: 'Apagar Café especial' }).click()
+  await outra.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click()
+  await expect(page.getByText('Simulação não encontrada')).toBeVisible()
+})
+
+test('recarregar no meio do treino continua do mesmo passo', async ({ page }) => {
+  await page.goto('/#/treino/cafe')
+  await page.locator('#resposta').fill('14,00')
+  await page.getByRole('button', { name: 'Conferir' }).click()
+  await expect(page.getByText('Passo 2 de 5')).toBeAttached()
+  await page.reload()
+  await expect(page.getByText('Passo 2 de 5')).toBeAttached()
+  await expect(page.getByText('De primeira')).toBeVisible()
+  await page.getByRole('button', { name: 'Começar de novo' }).click()
+  await expect(page.getByText('Passo 1 de 5')).toBeAttached()
+  await page.reload()
+  await expect(page.getByText('Passo 1 de 5')).toBeAttached()
+})

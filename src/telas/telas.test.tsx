@@ -226,6 +226,26 @@ describe('Link recebido', () => {
     expect(s!.campos).toEqual(cafe.campos)
   })
 
+  it('quem manda de novo aparece uma vez, com o último envio na frente', async () => {
+    const mandar = async (lucro: string, feitaEm: number) => {
+      const campos = { ...cafe.campos, lucro }
+      const pacote = empacotar(cafe.nicho, campos, 'Bruno', undefined, feitaEm)
+      window.location.hash = ''
+      render(<Receber nicho={cafe.nicho} pacote={pacote} />)
+      await waitFor(() => expect(window.location.hash).toMatch(/^#\/resultado\/recebida-/))
+      cleanup()
+    }
+    // o professor abriu primeiro o envio mais novo
+    await mandar('15', new Date(2026, 10, 5, 10, 30).getTime())
+    await mandar('20', new Date(2026, 10, 5, 9, 15).getTime())
+    render(<Simulacoes />)
+    expect(await screen.findByText(/^1 simulação/)).toBeTruthy()
+    expect(screen.getByText(/1 de 1 confere/)).toBeTruthy()
+    expect(screen.getByText('Feita em 05/11, 10:30')).toBeTruthy()
+    const antes = screen.getByText('1 envio anterior').closest('details')!
+    expect(within(antes).getByText('Feita em 05/11, 09:15')).toBeTruthy()
+  })
+
   it('link cortado avisa, sem quebrar', async () => {
     render(<Receber nicho={cafe.nicho} pacote="eyJ2IjoxLCJj" />)
     expect(await screen.findByText('Link incompleto')).toBeTruthy()

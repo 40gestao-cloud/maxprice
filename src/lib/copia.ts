@@ -2,7 +2,7 @@
 // outro aparelho, ou guarda antes de limpar o navegador. Nada sai do aparelho
 // sem a pessoa baixar o arquivo; e o que entra é conferido campo a campo.
 import { ehNicho } from '../simulacao/nichos'
-import { ehCodigoDeDesafio, LIMITE_DO_ENUNCIADO, limparCampos } from './compartilhar'
+import { dataDeFora, ehCodigoDeDesafio, LIMITE_DO_ENUNCIADO, limparCampos } from './compartilhar'
 import { type Simulacao, VISITANTE } from './simulacoes'
 import { limparProgresso, type Progresso } from './treino'
 
@@ -58,6 +58,8 @@ function lerSimulacao(bruta: unknown): Simulacao | null {
   }
   const autor = texto(typeof s.autor === 'string' ? s.autor.trim() : undefined, 60)
   if (autor) lida.autor = autor
+  const feitaEm = dataDeFora(s.feitaEm)
+  if (feitaEm) lida.feitaEm = feitaEm
   const base = texto(s.base, 100)
   if (base) lida.base = base
   if (ehCodigoDeDesafio(s.desafio)) lida.desafio = s.desafio

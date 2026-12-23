@@ -13,6 +13,7 @@ import { porcento, reais } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
 import { apagarNome, nomeGuardado } from '../lib/nome'
 import {
+  aoMudarEmOutraAba,
   apagar,
   apagarTudo,
   apagarVarias,
@@ -123,6 +124,8 @@ export function Simulacoes() {
 
   useEffect(() => {
     listar().then(setLista, () => setFalhou(true))
+    // outra aba gravou ou apagou: a lista acompanha
+    return aoMudarEmOutraAba(() => void listar().then(setLista, () => {}))
   }, [])
 
   const recarregar = () => listar().then(setLista, () => setFalhou(true))

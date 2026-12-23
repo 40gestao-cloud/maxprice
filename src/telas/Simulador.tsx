@@ -9,7 +9,9 @@ import { enderecos, trocarPor } from '../lib/rota'
 import { desempacotar, idDoPacote } from '../lib/compartilhar'
 import {
   abrir,
+  aoMudarEmOutraAba,
   foiRecebida,
+  lerGuardada,
   novaSimulacao,
   receber,
   salvar,
@@ -44,9 +46,14 @@ export function Receber({ nicho, pacote }: { nicho: Nicho; pacote: string }) {
   useEffect(() => {
     if (jaAbriu.current || !lido) return
     jaAbriu.current = true
-    void receber(idDoPacote(nicho, pacote), nicho, lido.campos, lido.autor, lido.desafio).then(
-      (s) => trocarPor(enderecos.resultado(s.id)),
-    )
+    void receber(
+      idDoPacote(nicho, pacote),
+      nicho,
+      lido.campos,
+      lido.autor,
+      lido.desafio,
+      lido.feitaEm,
+    ).then((s) => trocarPor(enderecos.resultado(s.id)))
   }, [nicho, pacote, lido])
   if (lido) return null
   return (
@@ -82,6 +89,24 @@ export function Simulador({ id, etapa }: Props) {
     abrir(id).then((s) => (s ? setSim(s) : naoAchou()), naoAchou)
   }, [id, naEtapa])
 
+  // a mesma simulação aberta em outra aba: esta mostra sempre a gravação mais nova
+  const jaGuardada = useRef(false)
+  useEffect(() => {
+    const reler = () =>
+      void lerGuardada(id).then(
+        (g) => {
+          if (!g) return jaGuardada.current && setSumiu(true)
+          jaGuardada.current = true
+          setSim((s) => (s && g.atualizadaEm > s.atualizadaEm ? g : s))
+        },
+        () => {
+          // sem acesso ao que está salvo: segue com o que está na tela
+        },
+      )
+    reler()
+    return aoMudarEmOutraAba(reler)
+  }, [id])
+
   if (sumiu) {
     return (
       <Vazio
@@ -105,7 +130,10 @@ export function Simulador({ id, etapa }: Props) {
     fila.current = fila.current
       .then(() => salvar(nova))
       .then(
-        () => setSemSalvar(false),
+        () => {
+          jaGuardada.current = true
+          setSemSalvar(false)
+        },
         () => setSemSalvar(true),
       )
   }

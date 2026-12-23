@@ -60,17 +60,19 @@ type Props = {
   memoria: Memoria
   /** o desafio do professor que esta simulação responde */
   desafio?: string
+  /** quando a conta foi feita */
+  feitaEm: number
 }
 
 /** A simulação: o resumo para ler e o link que abre a mesma conta. */
-export const Compartilhar = ({ nicho, campos, memoria, desafio }: Props) => (
+export const Compartilhar = ({ nicho, campos, memoria, desafio, feitaEm }: Props) => (
   <MandarAoProfessor
     explicacao="Vai o resumo e um link que abre a mesma conta."
     montar={(nome) => {
       const resumo = resumoDaSimulacao(nicho, campos, memoria, nome)
       return {
         previa: `${resumo.replaceAll('*', '')}\n\n+ link para abrir a conta`,
-        mensagem: mensagemDe(resumo, linkDaSimulacao(nicho, campos, nome, desafio)),
+        mensagem: mensagemDe(resumo, linkDaSimulacao(nicho, campos, nome, desafio, feitaEm)),
       }
     }}
   />

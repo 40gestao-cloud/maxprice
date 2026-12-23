@@ -133,6 +133,7 @@ export function Resultado({ sim, aoMudar }: Props) {
           campos={campos}
           memoria={m}
           desafio={sim.gabarito ? undefined : sim.desafio}
+          feitaEm={sim.feitaEm ?? sim.atualizadaEm}
         />
         {podeVirarDesafio(sim) && <MandarDesafio sim={sim} aoMudar={aoMudar} />}
         <a

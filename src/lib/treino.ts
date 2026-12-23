@@ -2,6 +2,8 @@
 import { casoPorId } from '../casos/casos'
 
 const CHAVE = 'maxprice:treino'
+/** O caso pela metade: some ao fechar a aba. */
+const CHAVE_ANDAMENTO = 'maxprice:andamento'
 
 /** Melhor placar de cada caso: respostas certas de primeira, de quantas. */
 export type Placar = { acertos: number; total: number }
@@ -48,7 +50,53 @@ export function guardarPlacar(id: string, placar: Placar) {
 export function apagarProgresso() {
   try {
     localStorage.removeItem(CHAVE)
+    sessionStorage.removeItem(CHAVE_ANDAMENTO)
   } catch {
     // nada guardado
+  }
+}
+
+/** Como o passo terminou: de primeira, depois de errar, ou vendo a resposta. */
+export type Fim = 'primeira' | 'depois' | 'resposta'
+const FINS: unknown[] = ['primeira', 'depois', 'resposta'] satisfies Fim[]
+
+/** O caso pela metade, para a página recarregada não voltar ao primeiro passo. */
+export type Andamento = {
+  fins: Fim[]
+  /** erros já cometidos no passo aberto */
+  tentativas: number
+  /** o que rever, mostrado no fim */
+  rever: string[]
+}
+export const SEM_ANDAMENTO: Andamento = { fins: [], tentativas: 0, rever: [] }
+
+/** `caso`: o id e a semente. Dado de outro caso, estragado ou já no fim vale como nada feito. */
+export function lerAndamento(caso: string, passos: number): Andamento {
+  try {
+    const a = JSON.parse(sessionStorage.getItem(CHAVE_ANDAMENTO) ?? 'null')
+    if (a?.caso !== caso || !Array.isArray(a.fins) || !Array.isArray(a.rever)) return SEM_ANDAMENTO
+    if (a.fins.length >= passos || !a.fins.every((f: unknown) => FINS.includes(f))) {
+      return SEM_ANDAMENTO
+    }
+    return {
+      fins: a.fins,
+      tentativas: placar(a.tentativas) ?? 0,
+      rever: a.rever.filter((r: unknown) => typeof r === 'string'),
+    }
+  } catch {
+    return SEM_ANDAMENTO
+  }
+}
+
+/** Guarda o caso pela metade. Terminado, ou sem nada feito, apaga só o deste caso. */
+export function guardarAndamento(caso: string, passos: number, a: Andamento) {
+  try {
+    if (a.fins.length < passos && (a.fins.length > 0 || a.tentativas > 0)) {
+      sessionStorage.setItem(CHAVE_ANDAMENTO, JSON.stringify({ caso, ...a }))
+    } else if (JSON.parse(sessionStorage.getItem(CHAVE_ANDAMENTO) ?? 'null')?.caso === caso) {
+      sessionStorage.removeItem(CHAVE_ANDAMENTO)
+    }
+  } catch {
+    // sem armazenamento, o treino funciona do mesmo jeito
   }
 }

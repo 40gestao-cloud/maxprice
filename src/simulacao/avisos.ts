@@ -12,6 +12,9 @@ import type { Campos } from './campos'
 import { jornadaDe, simplesDe } from './interpretar'
 import type { Nicho } from './nichos'
 
+/** LC 238/2026, art. 3º: o aumento do teto do MEI só vale se couber na lei orçamentária. */
+const NOVO_TETO_DESDE = 2027
+
 type AvisoDosDados = { codigo: string; mensagem: string }
 
 /**
@@ -51,7 +54,7 @@ function avisosDoMei(n: Nicho, c: Campos, ano: number, preco: Decimal | null): A
       : `Esse faturamento dá ${reais(doAno.valor)} por ano.`
     avisos.push({
       codigo: 'teto_do_mei',
-      mensagem: `${origem} Em ${ano}, o MEI só pode faturar ${reais(teto)}, ou ${reais(teto.dividedBy(12))} por mês de atividade para quem abriu no ano. Use o Simples Nacional.`,
+      mensagem: `${origem} Em ${ano}, o MEI só pode faturar ${reais(teto)}, ou ${reais(teto.dividedBy(12))} por mês de atividade para quem abriu no ano.${ano >= NOVO_TETO_DESDE ? ' Esse limite é novo e depende do orçamento do governo: confirme no Portal do Empreendedor.' : ''} Use o Simples Nacional.`,
     })
   }
   const pessoas = c.metodo_fixo === 'hora_mes' ? ler(lerBR(c.pessoas)) : null
@@ -74,7 +77,7 @@ export function avisosDosDados(
 ): AvisoDosDados[] {
   const avisos = avisosDoMei(n, c, ano, preco)
 
-  const simples = c.regime === 'simples' ? simplesDe(n, c) : null
+  const simples = c.regime === 'simples' ? simplesDe(n, c, ano) : null
   if (simples?.ok && ler(lerBR(c.rbt12))?.greaterThan(SUBLIMITE_ICMS_ISS)) {
     avisos.push({
       codigo: 'sublimite',

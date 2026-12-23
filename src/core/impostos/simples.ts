@@ -1,6 +1,8 @@
 // Simples Nacional: fórmula e tabelas.
 // Fonte: LC 123/2006, anexos com a redação da LC 155/2016. Vigência: 01/01/2018.
 // Conferido no site do Planalto em 20/12/2026. Valor novo entra como nova vigência.
+// De 2027 em diante: LC 214/2025, Anexos XVIII e XX a XXII, conferidos no site do Senado
+// em 22/12/2026. Só a 6ª faixa muda: 0,1 ponto a menos em 2027 e 2028; volta em 2029.
 import { Decimal, type Numero } from '../decimal'
 import type { Resultado } from '../tipos'
 import { Leitor } from '../validacao'
@@ -79,13 +81,28 @@ const TABELAS: Record<Anexo, [string, number][]> = {
     ['0.305', 540000],
   ],
 }
+/** A 6ª faixa enquanto a LC 214/2025 a deixa menor. A parcela a deduzir é a mesma. */
+const SEXTA_FAIXA_REDUZIDA = { desde: 2027, ate: 2028, desconto: '0.001' }
+
+/** [alíquota nominal, parcela a deduzir] da faixa, no ano da venda */
+function faixaDoAno(anexo: Anexo, indice: number, ano: number): [Decimal, Decimal] {
+  const [nominal, deduzir] = TABELAS[anexo][indice]!
+  const { desde, ate, desconto } = SEXTA_FAIXA_REDUZIDA
+  const reduzida = indice === LIMITES.length - 1 && ano >= desde && ano <= ate
+  return [new Decimal(nominal).minus(reduzida ? desconto : 0), new Decimal(deduzir)]
+}
+
 /** Acima disto, ICMS e ISS são pagos fora do Simples. */
 export const SUBLIMITE_ICMS_ISS = new Decimal(3600000)
 
 export type SimplesCalculado = { anexo: Anexo; faixa: number; efetiva: Decimal }
 
-/** Acha a faixa pela receita e calcula a alíquota efetiva. */
-export function simplesNacional(rbt12: Numero, anexo: Anexo): Resultado<SimplesCalculado> {
+/** Acha a faixa pela receita e calcula a alíquota efetiva, com a tabela do ano da venda. */
+export function simplesNacional(
+  rbt12: Numero,
+  anexo: Anexo,
+  ano: number,
+): Resultado<SimplesCalculado> {
   const leitor = new Leitor()
   const receita = leitor.positivo(rbt12, 'rbt12', 'Receita dos últimos 12 meses')
   if (!receita) return { ok: false, erros: leitor.erros }
@@ -102,8 +119,7 @@ export function simplesNacional(rbt12: Numero, anexo: Anexo): Resultado<SimplesC
       ],
     }
   }
-  const [aliquotaNominal, parcelaADeduzir] = TABELAS[anexo][indice]!
-  const efetiva = calcular(receita, new Decimal(aliquotaNominal), new Decimal(parcelaADeduzir))
+  const efetiva = calcular(receita, ...faixaDoAno(anexo, indice, ano))
   return { ok: true, valor: { anexo, faixa: indice + 1, efetiva } }
 }
 

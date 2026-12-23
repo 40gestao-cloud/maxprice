@@ -2,6 +2,7 @@
 // mandou. Quando o aluno refez um caso do Treinar, já vem corrigida pelo gabarito.
 import { corrigir } from '../lib/correcao'
 import { reais } from '../lib/numeros'
+import { agruparEnvios, type Envio, momentoDe } from '../lib/recebidas'
 import { enderecos } from '../lib/rota'
 import type { Simulacao } from '../lib/simulacoes'
 import { precoDosCampos } from '../simulacao/interpretar'
@@ -19,11 +20,9 @@ type Props = {
 }
 
 export function Recebidas({ recebidas, minhas, aoApagar, aoApagarTodas }: Props) {
-  // por aluno, como numa lista de chamada
-  const ordem = [...recebidas].sort((a, b) =>
-    (a.autor ?? '').localeCompare(b.autor ?? '', 'pt-BR', { sensitivity: 'base' }),
-  )
-  const corrigidas = ordem.map((s) => corrigir(s, minhas))
+  // quem mandou de novo conta uma vez só, pelo último envio
+  const envios = agruparEnvios(recebidas)
+  const corrigidas = envios.map((e) => corrigir(e.ultima, minhas))
   const comGabarito = corrigidas.filter(Boolean).length
   const conferem = corrigidas.filter((c) => c?.confere).length
   return (
@@ -37,15 +36,15 @@ export function Recebidas({ recebidas, minhas, aoApagar, aoApagarTodas }: Props)
             Recebidas da turma
           </h2>
           <p className="text-marca-clara">
-            {recebidas.length} {recebidas.length === 1 ? 'simulação' : 'simulações'}
+            {envios.length} {envios.length === 1 ? 'simulação' : 'simulações'}
             {comGabarito > 0 &&
               `, ${conferem} de ${comGabarito} ${comGabarito === 1 ? 'confere' : 'conferem'} com o gabarito`}
           </p>
         </div>
       </div>
       <ul className="divide-y-2 divide-dashed divide-linha px-4 sm:px-6">
-        {ordem.map((s, i) => (
-          <Linha key={s.id} simulacao={s} correcao={corrigidas[i]!} aoApagar={() => aoApagar(s)} />
+        {envios.map((e, i) => (
+          <Linha key={e.ultima.id} envio={e} correcao={corrigidas[i]!} aoApagar={aoApagar} />
         ))}
       </ul>
       <div className="flex justify-end border-t-2 border-linha px-4 py-3 sm:px-6">
@@ -59,12 +58,22 @@ export function Recebidas({ recebidas, minhas, aoApagar, aoApagarTodas }: Props)
 }
 
 type PropsLinha = {
-  simulacao: Simulacao
+  envio: Envio
   correcao: ReturnType<typeof corrigir>
-  aoApagar: () => void
+  aoApagar: (s: Simulacao) => void
 }
 
-function Linha({ simulacao: s, correcao: c, aoApagar }: PropsLinha) {
+const quando = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+/** Os links antigos não dizem quando a conta foi feita. */
+const dataDe = (s: Simulacao) =>
+  `${s.feitaEm ? 'Feita em' : 'Aberta aqui em'} ${quando.format(momentoDe(s))}`
+
+function Linha({ envio: { ultima: s, anteriores }, correcao: c, aoApagar }: PropsLinha) {
   const r = precoDosCampos(s.nicho, s.campos)
   const autor = s.autor ?? 'Sem nome'
   return (
@@ -80,10 +89,11 @@ function Linha({ simulacao: s, correcao: c, aoApagar }: PropsLinha) {
           <p className="text-lg leading-snug font-extrabold break-words">{autor}</p>
           <p className="text-secundario">
             {nomeDe(s)} · {NICHOS[s.nicho].nome} ·{' '}
-            <strong className="text-tinta">
+            <strong className="whitespace-nowrap text-tinta">
               {r.ok ? reais(r.valor.memoria.precoAoCliente) : 'incompleta'}
             </strong>
           </p>
+          <p className="text-sm text-secundario">{dataDe(s)}</p>
           {c && (
             <div className="mt-2">
               {c.confere ? (
@@ -94,7 +104,8 @@ function Linha({ simulacao: s, correcao: c, aoApagar }: PropsLinha) {
               ) : (
                 <div className="rounded-xl bg-erro-claro px-3 py-2 text-sm">
                   <p className="font-extrabold text-erro-escuro">
-                    Diferente do gabarito: {reais(c.gabarito)}
+                    Diferente do gabarito:{' '}
+                    <span className="whitespace-nowrap">{reais(c.gabarito)}</span>
                   </p>
                   {c.diferencas.length > 0 && (
                     <p className="mt-0.5 text-tinta">
@@ -113,7 +124,7 @@ function Linha({ simulacao: s, correcao: c, aoApagar }: PropsLinha) {
           type="button"
           aria-label={`Apagar a de ${autor}`}
           data-dica="Apagar"
-          onClick={aoApagar}
+          onClick={() => aoApagar(s)}
           className="dica flex size-11 items-center justify-center rounded-full text-erro hover:bg-erro-claro"
         >
           <Icone nome="lixeira" className="size-5" />
@@ -122,6 +133,46 @@ function Linha({ simulacao: s, correcao: c, aoApagar }: PropsLinha) {
           {r.ok ? 'Ver a conta' : 'Ver os dados'}
         </Atalho>
       </div>
+      {anteriores.length > 0 && (
+        <details className="group rounded-xl bg-fundo px-3 sm:col-span-2">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-bold text-marca [&::-webkit-details-marker]:hidden">
+            {anteriores.length === 1
+              ? '1 envio anterior'
+              : `${anteriores.length} envios anteriores`}
+            <Icone nome="abaixo" className="ml-auto size-5 group-open:rotate-180" />
+          </summary>
+          <ul className="divide-y divide-linha pb-1">
+            {anteriores.map((a) => (
+              <Anterior key={a.id} simulacao={a} aoApagar={() => aoApagar(a)} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  )
+}
+
+/** Um envio que o aluno trocou por outro: só o preço e a data, para ver o que mudou. */
+function Anterior({ simulacao: s, aoApagar }: { simulacao: Simulacao; aoApagar: () => void }) {
+  const r = precoDosCampos(s.nicho, s.campos)
+  return (
+    <li className="flex items-center gap-1">
+      <a
+        href={r.ok ? enderecos.resultado(s.id) : enderecos.dados(s.id)}
+        className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-3 py-1 hover:underline"
+      >
+        <strong>{r.ok ? reais(r.valor.memoria.precoAoCliente) : 'incompleta'}</strong>
+        <span className="text-sm text-secundario">{dataDe(s)}</span>
+      </a>
+      <button
+        type="button"
+        aria-label={`Apagar o envio anterior de ${s.autor}, ${dataDe(s)}`}
+        data-dica="Apagar"
+        onClick={aoApagar}
+        className="dica flex size-11 shrink-0 items-center justify-center rounded-full text-erro hover:bg-erro-claro"
+      >
+        <Icone nome="lixeira" className="size-5" />
+      </button>
     </li>
   )
 }

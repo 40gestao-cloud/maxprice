@@ -22,6 +22,8 @@ export type Simulacao = {
   atualizadaEm: number
   /** quem mandou, quando a simulação chegou por link */
   autor?: string
+  /** quando quem mandou fez a conta, pelo relógio do aparelho dele */
+  feitaEm?: number
   /** a simulação de onde esta foi copiada, para comparar as duas */
   base?: string
   /**
@@ -43,6 +45,30 @@ export const foiRecebida = (s: Simulacao) =>
   !!s.autor || (s.id.startsWith('recebida-') && !s.gabarito)
 
 const guarda = createStore('maxprice', 'simulacoes')
+
+/** Conversa entre as abas do app neste navegador; navegador antigo fica sem ela. */
+let canal: BroadcastChannel | null | undefined
+const oCanal = () =>
+  (canal ??=
+    typeof BroadcastChannel === 'function' ? new BroadcastChannel('maxprice:simulacoes') : null)
+const avisarAsOutras = () => oCanal()?.postMessage('mudou')
+
+/**
+ * Chama `f` quando outra aba grava ou apaga, e quando a pessoa volta para esta: sem
+ * isso, a aba parada gravaria os dados velhos dela por cima dos novos.
+ */
+export function aoMudarEmOutraAba(f: () => void): () => void {
+  const c = oCanal()
+  const aoVoltar = () => {
+    if (document.visibilityState === 'visible') f()
+  }
+  c?.addEventListener('message', f)
+  document.addEventListener('visibilitychange', aoVoltar)
+  return () => {
+    c?.removeEventListener('message', f)
+    document.removeEventListener('visibilitychange', aoVoltar)
+  }
+}
 
 /** A que acabou de ser aberta: só vai para o aparelho quando a pessoa digita. */
 let recemCriada: Simulacao | null = null
@@ -126,9 +152,10 @@ function pedirParaGuardar() {
     .catch(() => false)
 }
 
-export const salvar = (s: Simulacao) => {
+export const salvar = async (s: Simulacao) => {
   pedirParaGuardar()
-  return set(s.id, s, guarda)
+  await set(s.id, s, guarda)
+  avisarAsOutras()
 }
 /** Copia para testar outro cenário: muda um dado e compara com a original. */
 export async function duplicar(s: Simulacao): Promise<Simulacao> {
@@ -160,11 +187,13 @@ export async function receber(
   campos: Campos,
   autor: string,
   desafio?: string,
+  feitaEm?: number,
 ): Promise<Simulacao> {
   const agora = Date.now()
   const s: Simulacao = { id, dono: VISITANTE, nicho, campos, criadaEm: agora, atualizadaEm: agora }
   if (autor) s.autor = autor
   if (desafio) s.desafio = desafio
+  if (feitaEm) s.feitaEm = feitaEm
   try {
     const ja = await get<unknown>(id, guarda)
     if (serve(ja)) return completar(ja)
@@ -191,13 +220,14 @@ export async function trazer(lista: Simulacao[]): Promise<{ trazidas: number; ja
       novas.map((s) => [s.id, s]),
       guarda,
     )
+    avisarAsOutras()
   }
   return { trazidas: novas.length, jaEstavam: lista.length - novas.length }
 }
 
-export const apagar = (id: string) => del(id, guarda)
-export const apagarVarias = (ids: string[]) => delMany(ids, guarda)
-export const apagarTudo = () => clear(guarda)
+export const apagar = (id: string) => del(id, guarda).then(avisarAsOutras)
+export const apagarVarias = (ids: string[]) => delMany(ids, guarda).then(avisarAsOutras)
+export const apagarTudo = () => clear(guarda).then(avisarAsOutras)
 
 export async function abrir(id: string): Promise<Simulacao | null> {
   if (recemCriada?.id === id) {
@@ -205,6 +235,11 @@ export async function abrir(id: string): Promise<Simulacao | null> {
     recemCriada = null
     return s
   }
+  return lerGuardada(id)
+}
+
+/** Como está gravada agora, sem contar a que só existe na tela. */
+export async function lerGuardada(id: string): Promise<Simulacao | null> {
   const s = await get<unknown>(id, guarda)
   return serve(s) ? completar(s) : null
 }

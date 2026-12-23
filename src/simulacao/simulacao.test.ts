@@ -200,6 +200,12 @@ describe('avisos dos dados', () => {
     const mei = { ...g1, regime: 'mei', faturamento_mes: '8.000' }
     expect(codigos(mei, 2026)).toEqual(['teto_do_mei']) // 96 mil por ano
     expect(codigos(mei, 2027)).toEqual([])
+    // o teto de 2027 depende do orçamento: o aviso diz para confirmar
+    const acima = { ...mei, faturamento_mes: '10.000' }
+    const mensagem = (ano: number) =>
+      avisosDosDados('comercio_varejo', acima, ano)[0]!.mensagem.replace(/\s/g, ' ')
+    expect(mensagem(2026)).not.toMatch(/confirme no Portal/)
+    expect(mensagem(2027)).toMatch(/R\$ 110\.000,00.*confirme no Portal do Empreendedor/)
     expect(codigos(g1)).toEqual([])
   })
   it('teto e empregados do MEI também nos serviços pela jornada', () => {

@@ -10,6 +10,7 @@ if (typeof window !== 'undefined') {
     cleanup()
     window.location.hash = ''
     localStorage.clear()
+    sessionStorage.clear()
   })
   window.scrollTo = () => {}
   const dialogo = HTMLDialogElement.prototype

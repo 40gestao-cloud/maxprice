@@ -23,7 +23,14 @@ import { lerBR } from '../lib/numeros'
 import { MandarAoProfessor } from '../componentes/Compartilhar'
 import { resumoDoPlacar } from '../lib/placar'
 import { enderecos } from '../lib/rota'
-import { guardarPlacar, lerProgresso, type Placar } from '../lib/treino'
+import {
+  type Fim,
+  guardarAndamento,
+  guardarPlacar,
+  lerAndamento,
+  lerProgresso,
+  type Placar,
+} from '../lib/treino'
 import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
 
 const PASSOS: IdPasso[] = ['custo', 'percentuais', 'divisor', 'preco', 'lucro']
@@ -191,8 +198,6 @@ export function Treino({ id, semente }: { id: string; semente?: number }) {
   )
 }
 
-/** Como o passo terminou: de primeira, depois de errar, ou vendo a resposta. */
-type Fim = 'primeira' | 'depois' | 'resposta'
 const FIM: Record<Fim, string> = {
   primeira: 'De primeira',
   depois: 'Com ajuda',
@@ -209,11 +214,18 @@ const TITULOS: Record<IdPasso, string> = {
 
 function Exercicio({ caso }: { caso: Caso }) {
   const passos = useMemo(() => passosDoCaso(caso.nicho, caso.campos), [caso])
-  const [fins, setFins] = useState<Fim[]>([])
+  const chave = `${caso.id}/${caso.semente ?? ''}`
+  // recarregar a página, ou atualizar o app, não faz voltar ao primeiro passo
+  const [inicial] = useState(() => lerAndamento(chave, passos.length))
+  const [fins, setFins] = useState<Fim[]>(inicial.fins)
   const [texto, setTexto] = useState('')
-  const [tentativas, setTentativas] = useState(0)
+  const [tentativas, setTentativas] = useState(inicial.tentativas)
   const [retorno, setRetorno] = useState<Avaliacao | null>(null)
-  const [rever, setRever] = useState<string[]>([])
+  const [rever, setRever] = useState<string[]>(inicial.rever)
+  useEffect(
+    () => guardarAndamento(chave, passos.length, { fins, tentativas, rever }),
+    [chave, passos.length, fins, tentativas, rever],
+  )
   const atual = passos[fins.length]
   const deReais = useCampoDeReais(texto, setTexto)
 
@@ -238,6 +250,9 @@ function Exercicio({ caso }: { caso: Caso }) {
   const recomecar = () => {
     setFins([])
     setRever([])
+    setTexto('')
+    setTentativas(0)
+    setRetorno(null)
   }
 
   return (
@@ -245,9 +260,9 @@ function Exercicio({ caso }: { caso: Caso }) {
       <Titulo nicho={caso.nicho}>{caso.titulo}</Titulo>
       <p className="mt-3 max-w-3xl">{caso.enunciado}</p>
       <Sorteio caso={caso} />
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <FichaDoCaso caso={caso} />
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           {!atual && <Fechamento caso={caso} fins={fins} rever={rever} aoRecomecar={recomecar} />}
           {fins.length > 0 && (
             <ol className="cartao divide-y divide-linha rounded-2xl bg-white px-4 sm:px-6">
@@ -285,7 +300,7 @@ function Exercicio({ caso }: { caso: Caso }) {
           {atual && (
             <section className="visor rounded-2xl bg-marca p-4 text-white sm:p-6">
               <form onSubmit={conferir} noValidate>
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="font-bold">{TITULOS[atual.id]}</p>
                   <p className="sr-only">
                     Passo {fins.length + 1} de {passos.length}
@@ -349,6 +364,11 @@ function Exercicio({ caso }: { caso: Caso }) {
                 </div>
               </form>
             </section>
+          )}
+          {atual && fins.length > 0 && (
+            <Botao estilo="secundario" className="justify-self-start" onClick={recomecar}>
+              Começar de novo
+            </Botao>
           )}
         </div>
       </div>

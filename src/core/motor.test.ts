@@ -180,8 +180,8 @@ describe('Simples Nacional', () => {
 })
 
 describe('tabelas do Simples', () => {
-  const efetiva = (rbt12: number, anexo: Anexo) => {
-    const r = simplesNacional(rbt12, anexo)
+  const efetiva = (rbt12: number, anexo: Anexo, ano = 2026) => {
+    const r = simplesNacional(rbt12, anexo, ano)
     if (!r.ok) throw new Error(r.erros[0]?.mensagem)
     return `${r.valor.faixa}ª ${r.valor.efetiva.times(100).toFixed(2)}`
   }
@@ -196,16 +196,28 @@ describe('tabelas do Simples', () => {
     for (const anexo of ['I', 'III', 'IV', 'V'] as const) {
       for (const limite of [180000, 360000, 720000, 1800000]) {
         const [antes, depois] = [limite, limite + 1].map((v) => {
-          const r = simplesNacional(v, anexo)
+          const r = simplesNacional(v, anexo, 2026)
           return r.ok ? r.valor.efetiva.toNumber() : NaN
         })
         expect(Math.abs(depois! - antes!), `${anexo} ${limite}`).toBeLessThan(0.0001)
       }
     }
   })
+  it('em 2027 e 2028 só a 6ª faixa cai 0,1 ponto; em 2029 volta', () => {
+    // R$ 4 milhões: 19% − 378.000 ÷ 4.000.000 = 9,55%, e assim nos outros anexos
+    const certo = { I: ['9.55', '9.45'], III: ['16.80', '16.70'], IV: ['12.30', '12.20'] }
+    for (const [anexo, [cheia, menor]] of Object.entries(certo)) {
+      const porAno = [2026, 2027, 2028, 2029].map((ano) => efetiva(4000000, anexo as Anexo, ano))
+      expect(porAno, anexo).toEqual([cheia, menor, menor, cheia].map((x) => `6ª ${x}`))
+    }
+    expect(efetiva(4000000, 'V', 2027)).toBe('6ª 16.90')
+    for (const anexo of ['I', 'III', 'IV', 'V'] as const) {
+      expect(efetiva(3600000, anexo, 2027)).toBe(efetiva(3600000, anexo, 2026))
+    }
+  })
   it('recusa receita inválida ou acima do limite', () => {
-    expect(codigos(simplesNacional('', 'I'))).toEqual(['valor_invalido'])
-    expect(codigos(simplesNacional(4800001, 'I'))).toEqual(['valor_invalido'])
+    expect(codigos(simplesNacional('', 'I', 2026))).toEqual(['valor_invalido'])
+    expect(codigos(simplesNacional(4800001, 'I', 2026))).toEqual(['valor_invalido'])
   })
   it('Fator R: 28% exatos já é Anexo III', () => {
     expect(anexoPeloFatorR(28000, 100000)).toEqual({ ok: true, valor: 'III' })
