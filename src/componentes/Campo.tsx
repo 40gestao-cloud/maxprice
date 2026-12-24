@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { DefCampo } from '../simulacao/campos'
-import { aoColarNumero, lerMudanca, useCampoDeReais } from './useCampoDeReais'
+import { aoColarNumero, aoComecarComposicao, lerMudanca, useCampoDeReais } from './useCampoDeReais'
 
 type Props = { def: DefCampo; valor: string; erro?: string; aoMudar: (v: string) => void }
 
@@ -102,6 +102,7 @@ export function Entrada({ id, rotulo, valor, aoMudar, erro, ajuda, ...p }: Props
           value={valor}
           onChange={(e) => aoMudar(p.texto ? e.target.value : lerMudanca(e))}
           onPaste={p.texto ? undefined : aoColarNumero(valor, aoMudar)}
+          onCompositionStart={aoComecarComposicao}
           inputMode={p.texto ? 'text' : 'decimal'}
           autoComplete="off"
           maxLength={p.texto ? 60 : 20}

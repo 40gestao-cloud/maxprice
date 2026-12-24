@@ -4,6 +4,7 @@
 import {
   type ChangeEvent,
   type ClipboardEvent,
+  type CompositionEvent,
   type RefObject,
   useLayoutEffect,
   useReducer,
@@ -31,14 +32,26 @@ const MAXIMO_COLADO = 20
 const comOColado = (valor: string, inicio: number, fim: number, colado: string) =>
   `${valor.slice(0, inicio)}${colado}${valor.slice(fim)}`.slice(0, MAXIMO_COLADO)
 
+/** O texto que a composição do teclado tinha ao começar; null depois da primeira mudança. */
+let composicao: string | null = null
+export const aoComecarComposicao = (e: CompositionEvent) => {
+  composicao = e.data
+}
+
 /**
  * O trecho que entrou de uma vez sem o "colar": a sugestão do teclado do celular com o
- * que foi copiado, ou um valor arrastado. Tecla a tecla, ou texto ainda em composição, é null.
+ * que foi copiado, ou um valor arrastado. Tecla a tecla é null.
  */
 function trechoInserido(e: ChangeEvent<HTMLInputElement>) {
-  const { inputType, data, isComposing } = e.nativeEvent as InputEvent
-  if (isComposing || !data || data.trim().length < 2) return null
-  if (!/^insert(Text|FromDrop|ReplacementText)$/.test(inputType ?? '')) return null
+  const { inputType, data } = e.nativeEvent as InputEvent
+  const antes = composicao
+  composicao = null
+  if (!data || data.trim().length < 2) return null
+  if (inputType === 'insertCompositionText') {
+    // o valor inteiro já na primeira mudança; teclando, cresce ou encurta um por vez
+    if (antes === null || antes.startsWith(data)) return null
+    if (data.startsWith(antes) && data.length - antes.length < 2) return null
+  } else if (!/^insert(Text|FromDrop|ReplacementText)$/.test(inputType ?? '')) return null
   // o campo tira a quebra de linha; `data` ainda tem
   const noCampo = data.replace(/[\r\n]/g, '')
   const fim = e.target.selectionEnd ?? e.target.value.length
@@ -73,6 +86,7 @@ export type PropsDeReais = {
   ref: RefObject<HTMLInputElement | null>
   onChange: (e: ChangeEvent<HTMLInputElement>) => void
   onPaste: (e: ClipboardEvent<HTMLInputElement>) => void
+  onCompositionStart: (e: CompositionEvent) => void
   onFocus: () => void
   onBlur: () => void
 }
@@ -140,6 +154,7 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
 
   return {
     ref,
+    onCompositionStart: aoComecarComposicao,
     onChange: (e) => {
       const trecho = trechoInserido(e)
       // ".5" depois de "12" continua o número: segue como digitação
