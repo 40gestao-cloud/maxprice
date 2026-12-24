@@ -6,31 +6,47 @@ import {
   baseDaGastronomia,
   baseDoComercio,
   baseDoServico,
+  baseDaDiaria,
+  baseDaVaga,
   type BasePreco,
   custoDoInsumo,
   custoDoProduto,
+  custoFixoPorDiaria,
+  custoFixoPorVaga,
   custoHoraEstrutura,
   custoHoraTrabalho,
   Decimal,
+  diariasVendidas,
   type EntradaPreco,
   formarPreco,
   horasProdutivas,
   type Insumo,
   ler,
   type MaoDeObra,
+  type Memoria,
   percentualCustoFixo,
   type PrecoFormado,
   type ProdutoUsado,
   type RateioServico,
+  type RateioTurismo,
   type Resultado,
   type SimplesCalculado,
   simplesNacional,
   somar,
   UM,
+  vagasParaEmpatar,
+  ZERO,
 } from '../core'
 import { lerBR } from '../lib/numeros'
-import { type Campos, type Erros, errosDosCampos, type Item } from './campos'
-import { cobraPorHora, type Nicho, NICHOS } from './nichos'
+import {
+  type Campos,
+  ehDiaria,
+  type Erros,
+  errosDosCampos,
+  type Item,
+  todosOsCampos,
+} from './campos'
+import { cobraPorHora, type Nicho, NICHOS, temEntrega } from './nichos'
 
 const numero = (t: string) => lerBR(t) ?? ''
 const fracao = (t: string) => {
@@ -91,6 +107,12 @@ export const jornadaDe = (c: Campos) => ({
   aproveitamento: fracao(c.aproveitamento),
 })
 
+export const hospedagemDe = (c: Campos) => ({
+  quartos: numero(c.quartos),
+  diasMes: numero(c.dias_abertos),
+  ocupacao: fracao(c.ocupacao),
+})
+
 export function rateioDe(c: Campos): Resultado<RateioServico> {
   switch (c.metodo_fixo) {
     case 'nenhum':
@@ -102,6 +124,15 @@ export function rateioDe(c: Campos): Resultado<RateioServico> {
     case 'hora_mes': {
       const r = custoHoraEstrutura(numero(c.custos_fixos_mes), jornadaDe(c))
       return r.ok ? { ok: true, valor: { metodo: 'hora', custoHoraEstrutura: r.valor } } : r
+    }
+    case 'valor':
+      return { ok: true, valor: { metodo: 'valor', valor: numero(c.fixo_por_venda) } }
+    case 'capacidade': {
+      const mes = numero(c.custos_fixos_mes)
+      const r = ehDiaria(c)
+        ? custoFixoPorDiaria(mes, hospedagemDe(c))
+        : custoFixoPorVaga(mes, numero(c.saidas_mes), numero(c.participantes))
+      return r.ok ? { ok: true, valor: { metodo: 'valor', valor: r.valor } } : r
     }
     default: {
       const r = percentualCustoFixo(numero(c.custos_fixos_mes), numero(c.faturamento_mes))
@@ -115,6 +146,7 @@ const ANEXO: Record<Nicho, Anexo> = {
   gastronomia_alimentacao: 'I',
   beleza_estetica: 'III',
   gestao_servicos: 'III',
+  turismo_eventos: 'III',
 }
 
 /** Anexo, faixa e alíquota do Simples, achados pela receita, com a tabela deste ano. */
@@ -197,6 +229,27 @@ function montarBase(n: Nicho, c: Campos, { rateio, imposto }: Pronto): Resultado
       deslocamento: opcional(c.deslocamento, numero),
     })
   }
+  if (n === 'turismo_eventos') {
+    // só estes dois jeitos existem na tela da área
+    const porVenda: RateioTurismo = rateio.metodo === 'valor' ? rateio : { metodo: 'nenhum' }
+    return ehDiaria(c)
+      ? baseDaDiaria({
+          ...venda,
+          rateio: porVenda,
+          hospedes: numero(c.hospedes),
+          porHospede: numero(c.por_hospede),
+          doQuarto: opcional(c.do_quarto, numero),
+        })
+      : baseDaVaga({
+          ...venda,
+          rateio: porVenda,
+          participantes: numero(c.participantes),
+          transporte: opcional(c.transporte, numero),
+          equipe: opcional(c.equipe, numero),
+          espaco: opcional(c.espaco, numero),
+          porPessoa: opcional(c.por_pessoa, numero),
+        })
+  }
   // estes dois não têm hora da estrutura na tela
   const doMes = rateio.metodo === 'hora' ? { metodo: 'nenhum' as const } : rateio
   if (n === 'gastronomia_alimentacao') {
@@ -252,15 +305,29 @@ const soOCusto = (c: Campos): Campos => ({
   imposto_por_fora: '',
 })
 
+const gastosDoGrupo = (c: Campos) => [c.transporte, c.equipe, c.espaco]
+
 /** Erros de uma etapa: campo a campo e, se tudo leu, os que dependem de mais de um. */
 export function errosDaEtapa(n: Nicho, etapa: number, c: Campos): Erros {
   const erros = errosDosCampos(n, etapa, c)
   const r = [() => montarBase(n, soOCusto(c), SEM_VENDA), () => rateioDe(c), () => impostoDe(n, c)][
     etapa
   ]?.()
-  if (r && !r.ok) for (const p of r.erros) if (p.campo) erros[p.campo] ??= p.mensagem
+  // erro de campo de outra etapa aparece lá: aqui a pessoa não teria onde corrigir
+  const deOutra = (id: string) => todosOsCampos(n).some((d) => d.id === id && d.etapa !== etapa)
+  if (r && !r.ok) {
+    for (const p of r.erros) if (p.campo && !deOutra(p.campo)) erros[p.campo] ??= p.mensagem
+  }
   if (etapa === 0 && n === 'gastronomia_alimentacao' && c.itens.every(emBranco)) {
     erros.itens = 'Coloque pelo menos um ingrediente.'
+  }
+  if (
+    etapa === 0 &&
+    n === 'turismo_eventos' &&
+    !ehDiaria(c) &&
+    [c.por_pessoa, ...gastosDoGrupo(c)].every(vazio)
+  ) {
+    erros.por_pessoa = 'Coloque pelo menos um gasto, do grupo ou de cada participante.'
   }
   if (etapa === 0 && n === 'gastronomia_alimentacao' && !vazio(c.minutos) && semMaoDeObra(c)) {
     const [campo, rotulo] = peloSalario(c)
@@ -299,8 +366,9 @@ export function parcialDe(n: Nicho, c: Campos): Parcial {
     const r = base.valor.rateio
     const estrutura = r.metodo === 'hora' ? ler(r.custoHoraEstrutura) : null
     if (r.metodo === 'hora' && estrutura) custos.push(estrutura.times(r.horas))
+    if (r.metodo === 'valor') custos.push(...validos([r.valor]))
     if (c.canal === 'marketplace') custos.push(...validos([numero(c.marketplace_fixa)]))
-    if (!cobraPorHora(n)) custos.push(...validos([numero(c.frete_venda)]))
+    if (temEntrega(n)) custos.push(...validos([numero(c.frete_venda)]))
   }
 
   const imposto = impostoDe(n, c)
@@ -333,6 +401,12 @@ export function parcialDe(n: Nicho, c: Campos): Parcial {
  */
 export function custosFixosDoMes(n: Nicho, c: Campos): Decimal | null {
   const custos = ler(numero(c.custos_fixos_mes))
+  if (n === 'turismo_eventos') {
+    if (!custos || c.metodo_fixo !== 'capacidade') return null
+    if (ehDiaria(c)) return custos
+    const saidas = ler(numero(c.saidas_mes))
+    return saidas && custos.plus(totalDoGrupo(c).times(saidas))
+  }
   if (!custos || (c.metodo_fixo !== 'mes' && c.metodo_fixo !== 'hora_mes')) return null
   if (n === 'comercio_varejo' || semMaoDeObra(c)) return custos
   if (peloSalario(c)) {
@@ -348,9 +422,58 @@ export function custosFixosDoMes(n: Nicho, c: Campos): Decimal | null {
   return horas.ok ? custos.plus(hora.times(horas.valor)) : null
 }
 
+const totalDoGrupo = (c: Campos) =>
+  gastosDoGrupo(c).reduce((t, g) => t.plus(ler(numero(g)) ?? 0), ZERO)
+
+/** A lotação que a pessoa espera e a que paga as contas, em diárias do mês ou vagas da saída. */
+export type Lotacao = {
+  tipo: 'diaria' | 'vaga'
+  /** o que precisa ser pago antes do lucro: no mês, ou em cada saída */
+  contas: Decimal
+  esperado: Decimal
+  /** diárias que cabem no mês; na vaga, ninguém perguntou quantas cabem */
+  capacidade: Decimal | null
+  /** null quando nem vendendo tudo a conta fecha */
+  empata: Decimal | null
+}
+
+/** Null quando a área não vende lotação ou falta dado. */
+export function lotacaoDe(n: Nicho, c: Campos, memoria: Memoria): Lotacao | null {
+  if (n !== 'turismo_eventos') return null
+  if (ehDiaria(c)) {
+    const contas = custosFixosDoMes(n, c)
+    const esperado = diariasVendidas(hospedagemDe(c))
+    const capacidade = diariasVendidas({ ...hospedagemDe(c), ocupacao: UM })
+    if (!contas || !esperado.ok || !capacidade.ok) return null
+    return {
+      tipo: 'diaria',
+      contas,
+      esperado: esperado.valor,
+      capacidade: capacidade.valor,
+      empata: vagasParaEmpatar(contas, memoria),
+    }
+  }
+  const esperado = ler(numero(c.participantes))
+  const rateio = rateioDe(c)
+  if (!esperado || esperado.isZero() || !rateio.ok) return null
+  const fixo = rateio.valor.metodo === 'valor' ? ler(rateio.valor.valor) : ZERO
+  if (!fixo) return null
+  // o custo fixo da saída não muda com o tamanho do grupo
+  const contas = totalDoGrupo(c).plus(fixo.times(esperado))
+  return {
+    tipo: 'vaga',
+    contas,
+    esperado,
+    capacidade: null,
+    empata: vagasParaEmpatar(contas, memoria),
+  }
+}
+
 /** O que falta informar para o ponto de equilíbrio aparecer. */
 export function faltaParaOEquilibrio(n: Nicho, c: Campos): string | null {
   if (custosFixosDoMes(n, c) || c.metodo_fixo === 'nenhum') return null
+  // a vaga se paga dentro da própria saída: não depende dos gastos do mês
+  if (n === 'turismo_eventos' && !ehDiaria(c)) return null
   return c.metodo_fixo === 'mes' || c.metodo_fixo === 'hora_mes'
     ? 'Para calcular, informe a mão de obra pelo salário do mês.'
     : 'Para calcular, informe o custo fixo pelos gastos do mês.'

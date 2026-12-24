@@ -28,7 +28,7 @@ O MaxPrice é um app educacional e gratuito da família PortalMax. O docente usa
 | Testes | Vitest no motor; PGlite nas regras do banco | O DigitaMax já testa o banco assim |
 | Publicação | Vercel, só a `main` | Evita prévias que gastam a cota |
 
-**Chaves de nicho, que nunca mudam:** `comercio_varejo`, `gastronomia_alimentacao`, `beleza_estetica`, `gestao_servicos`.
+**Chaves de nicho, que nunca mudam:** `comercio_varejo`, `gastronomia_alimentacao`, `beleza_estetica`, `gestao_servicos`, `turismo_eventos`.
 
 ---
 
@@ -99,6 +99,8 @@ O corte de 0,20 é uma escolha didática e pode ser ajustado.
 
 **R5. Mão de obra e ponto de equilíbrio.** Salário mensal é custo fixo. Pagamento por serviço, como a comissão do profissional, é variável. O aluno marca qual é o caso, porque isso muda a margem de contribuição.
 
+**R5a. Gasto do grupo.** Transporte, equipe e espaço são divididos pelos pagantes esperados e ficam fora da margem de contribuição: uma pessoa a mais não aumenta esse gasto. Na hospedagem, o custo fixo do mês é dividido pelas diárias vendidas (quartos × dias × ocupação), e não pelas possíveis.
+
 **R6. Desconto não baixa o custo fixo.** O percentual de custo fixo só vale para o preço calculado. Ao testar outro preço, e no preço mínimo, o custo fixo fica parado em reais, supondo a mesma quantidade vendida.
 
 **R7. Hora de trabalho.** Salário com encargos ÷ horas **vendidas**, e não horas pagas. O salário informado entra inteiro no ponto de equilíbrio.
@@ -138,7 +140,8 @@ Enquanto não houver valor oficial, o motor aceita imposto por fora, mas o app n
 | Comércio | Compra, frete, perdas, taxa de marketplace | SuperMax, MaxLook, TechMax |
 | Gastronomia | Ficha técnica, fator de correção, rendimento, embalagem, aplicativo de entrega | MaxChef |
 | Beleza | Tempo de cadeira, produto por aplicação, comissão do profissional | MaxStudio |
-| Gestão e serviços | Hora técnica, horas produtivas, deslocamento, proposta por projeto | Max Group |
+| Gestão e serviços | Hora técnica, horas produtivas, deslocamento, proposta por projeto. Inclui TI, segurança do trabalho, design e manutenção | Max Group |
+| Turismo e eventos | Diária com ocupação, vaga com gasto do grupo, quanto precisa encher, site de reservas | MaxTour |
 
 Cada nicho só transforma seus campos em custo direto, taxas e percentuais. A fórmula do preço existe em **um lugar só**.
 
@@ -169,6 +172,8 @@ Os valores abaixo foram calculados fora do motor. Os lucros seguem a R3: preço 
 | G15 | Divisor perigoso | Custo 10; percentuais 99,5% | R$ 2.000, com alerta |
 | G16 | Divisor impossível | Percentuais 100% ou mais | Sem preço, com explicação |
 | G17 | Preço mínimo do G1 | (60 + 23,53) ÷ 0,91 | R$ 91,79 |
+| G18 | Diária | 3 hóspedes a 14,50; quarto 22; fixo 11.250 ÷ (15 × 30 × 40%); imposto 6%, cartão 3%, lucro 22% | Fixo 62,50; preço **R$ 185,51** |
+| G19 | Vaga em passeio | 16 pagantes; transporte 720, equipe 280, cada um 18; fixo 2.000 ÷ 10 saídas; imposto 6%, comissão 10%, lucro 18% | Preço **R$ 140,91**; empata com 12 pessoas |
 
 O G8 repete um teste do MaxChef, então os dois apps precisam dar o mesmo resultado. Cobertura de 100% é meta, mas o que prova a fórmula é este gabarito.
 
@@ -210,7 +215,7 @@ O G8 repete um teste do MaxChef, então os dois apps precisam dar o mesmo result
 | Minhas atividades | Aluno | 4 |
 | Telão | Docente | 4 |
 
-**Logo e cores:** M com etiqueta de preço, azul-petróleo `#014a5b`, branco e amarelo `#ffcc00`. O amarelo marca sempre o lucro. Cantos arredondados e relevo com base sólida. Navegação no topo no computador e embaixo no celular. Cada nicho tem sua cor, no mesmo peso: petróleo no comércio, vinho `#6b1f35` na gastronomia, ameixa `#4d2f63` na beleza e musgo `#46501f` nos serviços. Arquivos em `design/logo`.
+**Logo e cores:** M com etiqueta de preço, azul-petróleo `#014a5b`, branco e amarelo `#ffcc00`. O amarelo marca sempre o lucro. Cantos arredondados e relevo com base sólida. Navegação no topo no computador e embaixo no celular. Cada nicho tem sua cor, no mesmo peso: petróleo no comércio, vinho `#6b1f35` na gastronomia, ameixa `#4d2f63` na beleza, musgo `#46501f` nos serviços e barro `#6e3912` em turismo e eventos. Arquivos em `design/logo`.
 
 **Visual:** cores cheias, sem desfoque, telas limpas, conferidas no computador e no celular. Contraste legível, uso por teclado e nenhuma informação dada só pela cor.
 
@@ -275,7 +280,7 @@ maxprice/
 │   │   ├── equilibrio.ts
 │   │   ├── diagnostico.ts     # causa provável do erro do aluno
 │   │   ├── impostos/          # regras e tabelas por vigência
-│   │   └── nichos/            # comercio, gastronomia, beleza, servicos
+│   │   └── nichos/            # comercio, gastronomia, beleza, servicos, turismoEventos
 │   ├── aulas/                 # conteúdo das aulas, conferido pelo motor
 │   ├── casos/                 # casos prontos, disponíveis offline
 │   ├── componentes/
@@ -318,6 +323,9 @@ Os testes ficam ao lado de cada arquivo do motor (`preco.test.ts`).
 - [x] Pelo menos três casos prontos por nicho
 - [x] Aula em slides do comércio, na tela e em PPTX
 - [x] Aulas da gastronomia, beleza e serviços
+- [x] Casos de TI, segurança do trabalho, design e manutenção em serviços
+- [x] Área Turismo e Eventos, com aula e três casos
+- [ ] Turismo e Eventos testado com uma turma
 
 **Pronto quando:** G4 a G7 passam e o treino aponta corretamente os quatro erros da seção 5.1.
 

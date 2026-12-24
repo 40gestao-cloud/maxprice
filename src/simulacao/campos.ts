@@ -2,7 +2,7 @@
 // O formulário desenha a partir daqui e a validação também, para nunca divergirem.
 import { Leitor } from '../core'
 import { lerBR } from '../lib/numeros'
-import { cobraPorHora, type Nicho } from './nichos'
+import { cobraPorHora, type Nicho, temEntrega } from './nichos'
 
 /** Linha de insumo (gastronomia) ou de produto (beleza). Tudo como foi digitado. */
 export type Item = {
@@ -45,6 +45,21 @@ const VALORES = {
   mao_tipo: 'fixo',
   material: '',
   deslocamento: '',
+  /** turismo e eventos: 'diaria' (hospedagem) ou 'vaga' (passeio e evento) */
+  reserva: 'diaria',
+  hospedes: '2',
+  por_hospede: '',
+  do_quarto: '',
+  participantes: '',
+  transporte: '',
+  equipe: '',
+  espaco: '',
+  por_pessoa: '',
+  quartos: '',
+  dias_abertos: '30',
+  ocupacao: '',
+  saidas_mes: '',
+  fixo_por_venda: '',
   metodo_fixo: 'mes',
   custos_fixos_mes: '',
   faturamento_mes: '',
@@ -76,7 +91,7 @@ export const CAMPOS_INICIAIS: Campos = { ...VALORES, itens: [] }
 
 export const camposIniciais = (n: Nicho): Campos => ({
   ...VALORES,
-  metodo_fixo: cobraPorHora(n) ? 'hora_mes' : 'mes',
+  metodo_fixo: cobraPorHora(n) ? 'hora_mes' : n === 'turismo_eventos' ? 'capacidade' : 'mes',
   itens: n === 'gastronomia_alimentacao' ? [{ ...ITEM_VAZIO }] : [],
 })
 
@@ -96,10 +111,14 @@ export type DefCampo = {
       obrigatorio?: boolean
       positivo?: boolean
       maximo?: number
+      /** meio quarto não existe */
+      inteiro?: boolean
     }
 )
 
 const preenchido = (id: IdCampo) => (c: Campos) => c[id].trim() !== ''
+export const ehDiaria = (c: Campos) => c.reserva === 'diaria'
+const ehVaga = (c: Campos) => !ehDiaria(c)
 const peloSalario = (c: Campos) => c.mao_metodo === 'salario'
 
 const maoDeObra = (ajudaSalario: string, horas: string, ajudaHoras: string): DefCampo[] => [
@@ -273,9 +292,174 @@ const PRIMEIRA_ETAPA: Record<Nicho, DefCampo[]> = {
     { id: 'material', etapa: 0, tipo: 'reais', rotulo: 'Material usado' },
     { id: 'deslocamento', etapa: 0, tipo: 'reais', rotulo: 'Deslocamento' },
   ],
+  turismo_eventos: [
+    { id: 'produto', etapa: 0, tipo: 'texto', rotulo: 'Nome da diária ou do passeio' },
+    {
+      id: 'reserva',
+      etapa: 0,
+      tipo: 'escolha',
+      rotulo: 'O que você vende?',
+      opcoes: [
+        { valor: 'diaria', rotulo: 'Diária', ajuda: 'Quarto de hotel, pousada ou chalé.' },
+        { valor: 'vaga', rotulo: 'Vaga ou ingresso', ajuda: 'Lugar em passeio, festa ou show.' },
+      ],
+    },
+    {
+      id: 'hospedes',
+      etapa: 0,
+      tipo: 'quantidade',
+      rotulo: 'Hóspedes no quarto',
+      obrigatorio: true,
+      positivo: true,
+      visivel: ehDiaria,
+    },
+    {
+      id: 'por_hospede',
+      etapa: 0,
+      tipo: 'reais',
+      rotulo: 'Gasto com cada hóspede',
+      ajuda: 'Por dia: café da manhã, sabonete, xampu.',
+      obrigatorio: true,
+      visivel: ehDiaria,
+    },
+    {
+      id: 'do_quarto',
+      etapa: 0,
+      tipo: 'reais',
+      rotulo: 'Limpeza e lavanderia',
+      ajuda: 'Do quarto, por diária. Se é só na saída, divida pelas noites.',
+      visivel: ehDiaria,
+    },
+    {
+      id: 'participantes',
+      etapa: 0,
+      tipo: 'quantidade',
+      unidade: 'pessoas',
+      rotulo: 'Participantes pagantes',
+      ajuda: 'Quantos você espera vender, e não quantos cabem. Convidado não conta.',
+      obrigatorio: true,
+      positivo: true,
+      inteiro: true,
+      visivel: ehVaga,
+    },
+    {
+      id: 'por_pessoa',
+      etapa: 0,
+      tipo: 'reais',
+      rotulo: 'Gasto com cada participante',
+      ajuda: 'Lanche, entrada, seguro, brinde.',
+      visivel: ehVaga,
+    },
+    {
+      id: 'transporte',
+      etapa: 0,
+      tipo: 'reais',
+      rotulo: 'Transporte do grupo',
+      ajuda: 'Van, ônibus ou barco, ida e volta.',
+      visivel: ehVaga,
+    },
+    {
+      id: 'equipe',
+      etapa: 0,
+      tipo: 'reais',
+      rotulo: 'Guia e equipe',
+      ajuda: 'Quem trabalha naquele dia: guia, músicos, garçons.',
+      visivel: ehVaga,
+    },
+    {
+      id: 'espaco',
+      etapa: 0,
+      tipo: 'reais',
+      rotulo: 'Espaço e estrutura',
+      ajuda: 'Do dia inteiro: salão, som, palco, decoração.',
+      visivel: ehVaga,
+    },
+  ],
 }
 
+const peloMesDoTurismo = (c: Campos) => c.metodo_fixo === 'capacidade'
+/** Diária e vaga: o custo fixo do mês dividido pelo que se vende no mês. */
+const custoFixoDoTurismo: DefCampo[] = [
+  {
+    id: 'metodo_fixo',
+    etapa: 1,
+    tipo: 'escolha',
+    rotulo: 'Como informar o custo fixo?',
+    opcoes: [
+      {
+        valor: 'capacidade',
+        rotulo: 'Pelos gastos do mês',
+        ajuda: 'O app divide pelo que você vende.',
+      },
+      { valor: 'valor', rotulo: 'Já sei o valor', ajuda: 'Dado pelo orientador.' },
+      { valor: 'nenhum', rotulo: 'Sem custo fixo', ajuda: 'O lucro vai parecer maior.' },
+    ],
+  },
+  {
+    id: 'custos_fixos_mes',
+    etapa: 1,
+    tipo: 'reais',
+    rotulo: 'Custos fixos do mês',
+    ajuda:
+      'Aluguel, energia, salários com encargos, manutenção, internet, DAS do MEI. Sem os gastos da etapa 1.',
+    obrigatorio: true,
+    visivel: peloMesDoTurismo,
+  },
+  {
+    id: 'quartos',
+    etapa: 1,
+    tipo: 'quantidade',
+    unidade: 'quartos',
+    rotulo: 'Quartos para vender',
+    obrigatorio: true,
+    positivo: true,
+    inteiro: true,
+    visivel: (c) => peloMesDoTurismo(c) && ehDiaria(c),
+  },
+  {
+    id: 'dias_abertos',
+    etapa: 1,
+    tipo: 'quantidade',
+    unidade: 'dias',
+    rotulo: 'Dias abertos no mês',
+    obrigatorio: true,
+    positivo: true,
+    maximo: 31,
+    visivel: (c) => peloMesDoTurismo(c) && ehDiaria(c),
+  },
+  {
+    id: 'ocupacao',
+    etapa: 1,
+    tipo: 'percentual',
+    rotulo: 'Ocupação',
+    ajuda: 'De cada 100 diárias possíveis, quantas são vendidas. Use a média do ano.',
+    obrigatorio: true,
+    positivo: true,
+    visivel: (c) => peloMesDoTurismo(c) && ehDiaria(c),
+  },
+  {
+    id: 'saidas_mes',
+    etapa: 1,
+    tipo: 'quantidade',
+    rotulo: 'Saídas ou eventos no mês',
+    ajuda: 'Um a cada dois meses? Escreva 0,5.',
+    obrigatorio: true,
+    positivo: true,
+    visivel: (c) => peloMesDoTurismo(c) && ehVaga(c),
+  },
+  {
+    id: 'fixo_por_venda',
+    etapa: 1,
+    tipo: 'reais',
+    rotulo: 'Custo fixo em cada venda',
+    ajuda: 'Por diária ou por vaga.',
+    obrigatorio: true,
+    visivel: (c) => c.metodo_fixo === 'valor',
+  },
+]
+
 const custoFixo = (n: Nicho): DefCampo[] => {
+  if (n === 'turismo_eventos') return custoFixoDoTurismo
   const porHora = cobraPorHora(n)
   const peloMes: Opcao = porHora
     ? { valor: 'hora_mes', rotulo: 'Pelos gastos do mês', ajuda: 'O app calcula a hora.' }
@@ -377,8 +561,17 @@ const custoFixo = (n: Nicho): DefCampo[] => {
   ]
 }
 
+const ENTREGA: DefCampo = {
+  id: 'frete_venda',
+  etapa: 2,
+  tipo: 'reais',
+  rotulo: 'Entrega paga por você',
+  ajuda: 'Quando o cliente recebe com frete grátis.',
+}
+
 const venda = (n: Nicho): DefCampo[] => {
-  const canal = n === 'comercio_varejo' ? 'marketplace' : 'aplicativo'
+  const turismo = n === 'turismo_eventos'
+  const canal = turismo ? 'site' : n === 'comercio_varejo' ? 'marketplace' : 'aplicativo'
   const definicoes: DefCampo[] = [
     {
       id: 'regime',
@@ -443,9 +636,18 @@ const venda = (n: Nicho): DefCampo[] => {
       id: 'comissao',
       etapa: 2,
       tipo: 'percentual',
-      rotulo: n === 'beleza_estetica' ? 'Comissão do profissional' : 'Comissão do vendedor',
+      rotulo:
+        n === 'beleza_estetica'
+          ? 'Comissão do profissional'
+          : turismo
+            ? 'Comissão de quem indica'
+            : 'Comissão do vendedor',
       ajuda:
-        n === 'beleza_estetica' ? undefined : 'Vendedor com carteira: some os encargos à comissão.',
+        n === 'beleza_estetica'
+          ? undefined
+          : turismo
+            ? 'Agência, guia ou vendedor que traz o cliente.'
+            : 'Vendedor com carteira: some os encargos à comissão.',
     },
   ]
   if (n === 'beleza_estetica') {
@@ -475,11 +677,17 @@ const venda = (n: Nicho): DefCampo[] => {
       tipo: 'escolha',
       rotulo: 'Onde vende?',
       opcoes: [
-        { valor: 'proprio', rotulo: 'Loja própria', ajuda: 'Sem comissão por pedido.' },
+        turismo
+          ? { valor: 'proprio', rotulo: 'Direto com você', ajuda: 'Balcão, telefone, mensagem.' }
+          : { valor: 'proprio', rotulo: 'Loja própria', ajuda: 'Sem comissão por pedido.' },
         {
           valor: 'marketplace',
-          rotulo: canal === 'marketplace' ? 'Marketplace' : 'Aplicativo de entrega',
-          ajuda: 'Cobra por venda.',
+          rotulo: turismo
+            ? 'Site de reservas'
+            : canal === 'marketplace'
+              ? 'Marketplace'
+              : 'Aplicativo de entrega',
+          ajuda: turismo ? 'Ou de ingressos. Cobra por venda.' : 'Cobra por venda.',
         },
       ],
     },
@@ -492,7 +700,9 @@ const venda = (n: Nicho): DefCampo[] => {
       ajuda:
         n === 'gastronomia_alimentacao'
           ? 'Some a taxa de pagamento pelo app. Em 2026, por exemplo, 12% com entrega própria ou 23% com o entregador do app, mais 3,2%.'
-          : undefined,
+          : turismo
+            ? 'Está no contrato com o site. Muda conforme o plano.'
+            : undefined,
       obrigatorio: true,
       visivel: (c) => c.canal === 'marketplace',
     },
@@ -504,17 +714,13 @@ const venda = (n: Nicho): DefCampo[] => {
       ajuda:
         n === 'comercio_varejo'
           ? 'Muda com o preço e o peso: confira no site do canal.'
-          : 'Confira o seu plano no aplicativo.',
+          : turismo
+            ? 'Alguns cobram um valor por ingresso. Não tem? Escreva 0.'
+            : 'Confira o seu plano no aplicativo.',
       obrigatorio: true,
       visivel: (c) => c.canal === 'marketplace',
     },
-    {
-      id: 'frete_venda',
-      etapa: 2,
-      tipo: 'reais',
-      rotulo: 'Entrega paga por você',
-      ajuda: 'Quando o cliente recebe com frete grátis.',
-    },
+    ...(temEntrega(n) ? [ENTREGA] : []),
   ]
 }
 
@@ -533,6 +739,7 @@ const CAMPOS: Record<Nicho, DefCampo[]> = {
   gastronomia_alimentacao: montar('gastronomia_alimentacao'),
   beleza_estetica: montar('beleza_estetica'),
   gestao_servicos: montar('gestao_servicos'),
+  turismo_eventos: montar('turismo_eventos'),
 }
 
 /** Todos os campos da área, de todas as etapas. */
@@ -559,6 +766,9 @@ function conferir(def: DefCampo, texto: string): string | null {
   }
   if (def.maximo && v?.greaterThan(def.maximo)) {
     return `${def.rotulo}: o máximo é ${def.maximo}.`
+  }
+  if (def.tipo === 'quantidade' && def.inteiro && v && !v.isInteger()) {
+    return `${def.rotulo}: use um número inteiro.`
   }
   return leitor.erros[0]?.mensagem ?? null
 }

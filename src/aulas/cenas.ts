@@ -109,6 +109,80 @@ function mesa(produto: IconeAula): Forma[] {
   ]
 }
 
+/** Quarto da pousada: a janela para a serra, a cama arrumada, o café e o criado-mudo. */
+function quarto(): Forma[] {
+  return [
+    { d: ret(10, 272, 380, 12, 6), cor: 'suave' },
+    { d: ret(40, 30, 320, 244, 16), cor: 'clara' },
+    // janela
+    { d: ret(66, 50, 116, 92, 12), cor: 'media' },
+    { d: ret(76, 60, 96, 72, 6), cor: 'branco' },
+    { icone: 'trilha', x: 88, y: 58, tam: 74, cor: 'suave' },
+    // quadro com o horário do café
+    { d: ret(226, 54, 100, 66, 10), cor: 'branco' },
+    { icone: 'cafe', x: 252, y: 62, tam: 50, cor: 'media' },
+    // tapete, cama e criado-mudo com a luminária
+    { d: elipse(168, 262, 128, 12), cor: 'suave' },
+    { icone: 'cama', x: 62, y: 112, tam: 172, cor: 'marca' },
+    { d: ret(268, 206, 64, 62, 8), cor: 'marca' },
+    { d: ret(278, 218, 44, 16, 4), cor: 'media' },
+    { d: ret(296, 178, 8, 28), cor: 'escura' },
+    { d: 'M284,148H316L328,180H272Z', cor: 'media' },
+  ]
+}
+
+/** A trilha: serra ao fundo, a van parada e a placa com o lugar. */
+function passeio(): Forma[] {
+  return [
+    { d: ret(10, 272, 380, 12, 6), cor: 'suave' },
+    { d: ret(40, 30, 320, 244, 16), cor: 'clara' },
+    { d: bola(294, 78, 24), cor: 'branco' },
+    {
+      d: 'M40,214L124,92L176,166L222,110L360,236V258A16,16,0,0,1,344,274H56A16,16,0,0,1,40,258Z',
+      cor: 'suave',
+    },
+    { d: 'M124,92L148,126L132,134L118,122L104,130L98,130Z', cor: 'branco' },
+    {
+      d: 'M40,240C120,206,240,212,360,240V258A16,16,0,0,1,344,274H56A16,16,0,0,1,40,258Z',
+      cor: 'media',
+    },
+    { icone: 'van', x: 66, y: 142, tam: 148, cor: 'marca' },
+    // placa do caminho
+    { d: ret(284, 158, 12, 108, 4), cor: 'escura' },
+    {
+      d: 'M250,132H326L346,154L326,176H250A8,8,0,0,1,242,168V140A8,8,0,0,1,250,132Z',
+      cor: 'escura',
+    },
+    { icone: 'pessoas', x: 266, y: 134, tam: 40, cor: 'branco' },
+  ]
+}
+
+/** O jantar com show: bandeirolas, palco com microfone e a mesa posta. */
+function festa(): Forma[] {
+  const bandeiras: Forma[] = []
+  const cores: CorCena[] = ['media', 'marca', 'suave']
+  for (let i = 0; i < 9; i++) {
+    const x = 50 + i * 34
+    bandeiras.push({ d: `M${x},44H${x + 28}V82L${x + 14},70L${x},82Z`, cor: cores[i % 3]! })
+  }
+  return [
+    { d: ret(10, 272, 380, 12, 6), cor: 'suave' },
+    { d: ret(40, 30, 320, 244, 16), cor: 'clara' },
+    { d: ret(40, 38, 320, 6), cor: 'escura' },
+    ...bandeiras,
+    // palco
+    { d: elipse(142, 214, 78, 10), cor: 'branco' },
+    { icone: 'microfone', x: 82, y: 94, tam: 120, cor: 'marca' },
+    { d: ret(56, 216, 172, 18, 6), cor: 'escura' },
+    { d: ret(66, 234, 152, 38), cor: 'marca' },
+    // mesa posta
+    { icone: 'talheres', x: 266, y: 128, tam: 58, cor: 'media' },
+    { d: elipse(296, 200, 56, 12), cor: 'branco' },
+    { d: 'M240,200H352L340,238H252Z', cor: 'media' },
+    { d: ret(290, 238, 12, 34), cor: 'escura' },
+  ]
+}
+
 export const CENAS = {
   supermax: fachada('cesta', 'media'),
   maxlook: fachada('camiseta', 'suave'),
@@ -122,6 +196,9 @@ export const CENAS = {
   instalacao: mesa('ferramenta'),
   aula_particular: mesa('aula'),
   logotipo: mesa('pincel'),
+  diaria: quarto(),
+  trilha: passeio(),
+  jantar: festa(),
 } satisfies Record<string, Forma[]>
 
 export type NomeCena = keyof typeof CENAS

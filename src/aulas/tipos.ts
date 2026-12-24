@@ -83,7 +83,12 @@ export type Slide = Base &
   )
 
 export type Aula = {
-  nicho: 'comercio_varejo' | 'gastronomia_alimentacao' | 'beleza_estetica' | 'gestao_servicos'
+  nicho:
+    | 'comercio_varejo'
+    | 'gastronomia_alimentacao'
+    | 'beleza_estetica'
+    | 'gestao_servicos'
+    | 'turismo_eventos'
   titulo: string
   /** em public/aulas */
   arquivo: string

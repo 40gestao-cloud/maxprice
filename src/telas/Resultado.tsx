@@ -6,6 +6,7 @@ import { BarraPreco, Legenda } from '../componentes/BarraPreco'
 import { Simbolo } from '../componentes/Campo'
 import { Etiqueta } from '../componentes/Etiqueta'
 import { Icone } from '../componentes/Icone'
+import { Lotacao } from '../componentes/Lotacao'
 import { partesDe } from '../componentes/partesDoPreco'
 import { useCampoDeReais } from '../componentes/useCampoDeReais'
 import {
@@ -35,7 +36,12 @@ import {
 import { enderecos } from '../lib/rota'
 import type { Simulacao } from '../lib/simulacoes'
 import { avisosDosDados } from '../simulacao/avisos'
-import { custosFixosDoMes, entradaDosCampos, faltaParaOEquilibrio } from '../simulacao/interpretar'
+import {
+  custosFixosDoMes,
+  entradaDosCampos,
+  faltaParaOEquilibrio,
+  lotacaoDe,
+} from '../simulacao/interpretar'
 
 /** Lido a cada conta: a página pode ficar aberta na virada do ano. */
 const anoAtual = () => new Date().getFullYear()
@@ -85,6 +91,9 @@ export function Resultado({ sim }: { sim: Simulacao }) {
   }
   const p = r.valor
   const m = p.memoria
+  const doLugar = lotacaoDe(nicho, campos, m)
+  // sem conta para dividir, não há o que encher
+  const lotacao = doLugar?.contas.isZero() ? null : doLugar
   return (
     <>
       <Impressao />
@@ -111,16 +120,21 @@ export function Resultado({ sim }: { sim: Simulacao }) {
               </Aviso>
             ),
           )}
-          <Equilibrio
-            custos={custosFixosDoMes(nicho, campos)}
-            informados={lerBR(campos.custos_fixos_mes)}
-            falta={faltaParaOEquilibrio(nicho, campos)}
-            memoria={m}
-          />
+          {/* a lotação é alta: com ela, a conta vem para este lado e as colunas empatam */}
+          {lotacao ? (
+            <Conta formado={p} />
+          ) : (
+            <Equilibrio
+              custos={custosFixosDoMes(nicho, campos)}
+              informados={lerBR(campos.custos_fixos_mes)}
+              falta={faltaParaOEquilibrio(nicho, campos)}
+              memoria={m}
+            />
+          )}
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-4">
           <TestarPreco entrada={entrada.valor} calculado={m} />
-          <Conta formado={p} />
+          {lotacao ? <Lotacao lotacao={lotacao} memoria={m} /> : <Conta formado={p} />}
           <ErroComum entrada={entrada.valor} formado={p} />
         </div>
       </div>

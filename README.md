@@ -5,7 +5,7 @@ Serve para duas ocasiões: aula, com o orientador, e o Senac na Comunidade, even
 Tudo fica no aparelho de quem usa: o app não envia exercício nem resultado para ninguém.
 O plano completo está em [PLANO_DE_IMPLEMENTACAO.md](PLANO_DE_IMPLEMENTACAO.md).
 
-**Situação:** Fase 3 (simulador dos quatro nichos e treino guiado, instalável e offline), publicada em https://maxpriceoficial.vercel.app.
+**Situação:** Fase 3 (simulador das cinco áreas e treino guiado, instalável e offline), publicada em https://maxpriceoficial.vercel.app.
 
 | Comando | O que faz |
 | --- | --- |

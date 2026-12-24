@@ -35,6 +35,9 @@ import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
 
 const PASSOS: IdPasso[] = ['custo', 'percentuais', 'divisor', 'preco', 'lucro']
 
+/** Da área com menos casos à que tem mais; no empate, a ordem de sempre. */
+const AREAS = [...IDS_NICHOS].sort((a, b) => casosDoNicho(a).length - casosDoNicho(b).length)
+
 export function Casos() {
   const [progresso, setProgresso] = useState(lerProgresso)
   const [confirmar, setConfirmar] = useState(false)
@@ -118,13 +121,20 @@ export function Casos() {
         </Confirmar>
       )}
 
-      {/* em tela larga, duas áreas lado a lado: a lista não desce sem fim */}
+      {/* em tela larga, duas áreas por linha; a que tem mais casos vem por último e ocupa
+          a largura toda, para nenhuma deixar um vazio do lado */}
       <div className="mt-8 grid gap-8 min-[1400px]:grid-cols-2">
-        {IDS_NICHOS.map((n) => {
+        {AREAS.map((n) => {
           const casos = casosDoNicho(n)
           const daArea = casos.filter((c) => progresso[c.id]).length
+          const muitos = casos.length > 3
           return (
-            <section key={n} data-nicho={n} aria-labelledby={`area-${n}`}>
+            <section
+              key={n}
+              data-nicho={n}
+              aria-labelledby={`area-${n}`}
+              className={muitos ? 'min-[1400px]:col-span-2' : undefined}
+            >
               <div className="flex items-center gap-3">
                 <span className="rounded-xl bg-marca p-2 text-white">
                   <Icone nome={n} className="size-6" />
@@ -136,9 +146,18 @@ export function Casos() {
                   {daArea} de {casos.length}
                 </span>
               </div>
-              <ul className="mt-3 grid gap-4 sm:grid-cols-3">
+              <ul
+                className={`mt-3 grid gap-4 sm:grid-cols-3 ${muitos ? 'min-[1400px]:grid-cols-12!' : ''}`}
+              >
                 {casos.map((c) => (
-                  <li key={c.id}>
+                  <li
+                    key={c.id}
+                    className={
+                      muitos
+                        ? 'sm:max-[1399px]:last:nth-[3n+1]:col-span-3 min-[1400px]:col-span-3 min-[1400px]:nth-[n+5]:col-span-4'
+                        : undefined
+                    }
+                  >
                     <CartaoDoCaso caso={c} placar={progresso[c.id]} />
                   </li>
                 ))}
@@ -162,7 +181,7 @@ function CartaoDoCaso({ caso: c, placar }: { caso: Caso; placar: Placar | undefi
         <span className="flex items-center gap-2 bg-marca px-4 py-2.5 text-sm font-bold text-white">
           <Icone nome={c.nicho} className="size-5" />
           {NICHOS[c.nicho].documento}
-          <span className="ml-auto rounded-full bg-marca-escura px-2.5 py-0.5 text-xs">
+          <span className="ml-auto rounded-full bg-marca-escura px-2.5 py-0.5 text-xs whitespace-nowrap">
             Caso {CASOS.indexOf(c) + 1}
           </span>
         </span>

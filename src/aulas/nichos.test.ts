@@ -1,24 +1,31 @@
-// O motor confere os números das aulas de Gastronomia, Beleza e Serviços.
+// O motor confere os números das aulas de Gastronomia, Beleza, Serviços e Turismo e Eventos.
 import { describe, expect, it } from 'vitest'
 
 import {
   analisarPreco,
   baseDaBeleza,
+  baseDaDiaria,
   baseDaGastronomia,
+  baseDaVaga,
   type BasePreco,
   baseDoServico,
   comCustoFixoEmReais,
   custoDoInsumo,
+  custoFixoPorDiaria,
+  custoFixoPorVaga,
   custoHoraEstrutura,
   Decimal,
+  diariasVendidas,
   type EntradaBeleza,
   type EntradaGastronomia,
   type EntradaServico,
+  type EntradaVaga,
   formarPreco,
   horasProdutivas,
   type Numero,
   pontoDeEquilibrio,
   type Resultado,
+  vagasParaEmpatar,
 } from '../core'
 import { porcento, reais } from '../lib/numeros'
 import { AULA_BELEZA } from './beleza'
@@ -26,6 +33,7 @@ import { AULA_GASTRONOMIA } from './gastronomia'
 import { AULAS } from './index'
 import { AULA_SERVICOS } from './servicos'
 import type { Aula, Linha } from './tipos'
+import { AULA_TURISMO } from './turismo'
 
 const valor = <T>(r: Resultado<T>): T => {
   if (!r.ok) throw new Error(r.erros[0]?.mensagem)
@@ -363,10 +371,113 @@ describe('aula de Serviços', () => {
   })
 })
 
+describe('aula de Turismo e Eventos', () => {
+  const slide = leitorDe(AULA_TURISMO)
+  const pousada = { quartos: 8, diasMes: 30, ocupacao: 0.5 }
+  const fixo = valor(custoFixoPorDiaria(9600, pousada))
+  const taxas = { imposto: 0.06, taxaCartao: 0.04 }
+  const quarto = { hospedes: 2, porHospede: 15, doQuarto: 30 }
+  const rateio = (v: Numero) => ({ metodo: 'valor', valor: v }) as const
+  const diaria = formar(valor(baseDaDiaria({ ...taxas, ...quarto, rateio: rateio(fixo) })), 0.2)
+  const vaga = (e: Omit<EntradaVaga, 'imposto' | 'rateio'>, mes: number, saidas: number) =>
+    valor(
+      baseDaVaga({
+        ...taxas,
+        ...e,
+        rateio: rateio(valor(custoFixoPorVaga(mes, saidas, e.participantes))),
+      }),
+    )
+  const TRILHA = { transporte: 360, equipe: 240, porPessoa: 15 }
+  const trilha = formar(vaga({ ...TRILHA, participantes: 15 }, 2400, 8), 0.15)
+  const jantar = formar(vaga({ espaco: 4000, porPessoa: 60, participantes: 100 }, 1600, 2), 0.18)
+
+  it('as três vendas', () => {
+    const precos = [diaria, trilha, jantar].map((r) => {
+      expect(slide('O custo nas três')).toContain(custo(r.b))
+      expect(slide('A mesma conta')).toContain(divisor(r.markupDivisor))
+      expect(slide('A mesma conta')).toContain(rs(r.memoria.preco))
+      expect(slide('O que é lucro')).toContain(rs(r.memoria.lucro))
+      expect(slide('Lucro da venda')).toContain(rs(r.memoria.lucro))
+      const fixoDela = r.memoria.linhas.find((l) => l.id === 'custo_fixo')!.valor
+      expect(slide('O custo fixo nas três')).toContain(rs(fixoDela))
+      return rs(r.memoria.preco)
+    })
+    expect(precos).toEqual(['R$ 200,00', 'R$ 100,00', 'R$ 150,00'])
+    const doMes = [
+      [diaria, 120],
+      [trilha, 120],
+      [jantar, 200],
+    ] as const
+    for (const [r, vendas] of doMes)
+      expect(slide('Lucro da venda')).toContain(rs(r.memoria.lucro.times(vendas)))
+  })
+
+  it('ocupação, casa cheia e temporada', () => {
+    expect(valor(diariasVendidas(pousada)).toString()).toBe('120')
+    const cheia = valor(custoFixoPorDiaria(9600, { ...pousada, ocupacao: 1 }))
+    expect(slide('O erro de contar')).toContain(rs(cheia))
+    expect(slide('O erro de contar')).toContain(`faltariam ${rs(fixo.minus(cheia).times(120))}`)
+    for (const ocupacao of [0.8, 0.5, 0.4]) {
+      const texto = slide('Alta e baixa')
+      expect(texto).toContain(`"${valor(diariasVendidas({ ...pousada, ocupacao }))}"`)
+      expect(texto).toContain(rs(valor(custoFixoPorDiaria(9600, { ...pousada, ocupacao }))))
+    }
+    const parado = valor(baseDaDiaria({ ...taxas, ...quarto, rateio: rateio(100) }))
+    expect(slide('Alta e baixa')).toContain(`para ${rs(noPreco(parado, 200).lucro)}`)
+  })
+
+  it('grupo menor, custo maior', () => {
+    for (const participantes of [5, 10, 15]) {
+      const b = vaga({ ...TRILHA, participantes }, 2400, 8)
+      expect(slide('Gasto do grupo')).toContain(custo(b))
+    }
+  })
+
+  it('pelo site, o lucro cai e o preço precisa subir', () => {
+    const site = valor(
+      baseDaDiaria({
+        ...quarto,
+        imposto: 0.06,
+        canal: { comissao: 0.18, taxaFixa: 0 },
+        rateio: rateio(fixo),
+      }),
+    )
+    expect(slide('A mesma diária')).toContain(rs(noPreco(site, 200).lucro))
+    expect(slide('A mesma diária')).toContain(`para ${rs(formar(site, 0.2).memoria.preco)}`)
+  })
+
+  it('erro de somar, descontos, equilíbrio e grupo mínimo', () => {
+    expect(slide('O erro mais comum')).toContain(rs(noPreco(diaria.b, 182).lucro))
+    expect(slide('Margem e markup')).toContain(porcento(new Decimal(60).dividedBy(140)))
+    conferirDescontos(slide('Quanto custa dar desconto'), diaria.b, [200, 180, 160, 150])
+    const pe = valor(pontoDeEquilibrio(9600, diaria.memoria))
+    expect(slide('Quanto encher')).toContain(`${pe.unidades} diárias`)
+    const minimo = vagasParaEmpatar(new Decimal(900), trilha.memoria)
+    expect(slide('Sair ou cancelar')).toContain(`${minimo} pessoas`)
+    const naSaida = (n: number) => trilha.memoria.margemContribuicao.times(n).minus(900)
+    expect(slide('Sair ou cancelar')).toContain(`${rs(naSaida(15))} de lucro`)
+    expect(slide('Sair ou cancelar')).toContain(`Prejuízo de ${rs(naSaida(10).abs())}`)
+    expect(vagasParaEmpatar(new Decimal(4800), jantar.memoria)!.toString()).toBe('64')
+  })
+
+  it('exercícios do city tour e da oferta', () => {
+    const tour = formar(
+      vaga({ transporte: 400, equipe: 200, porPessoa: 15, participantes: 20 }, 300, 1),
+      0.15,
+    )
+    expect(slide('Sua vez: o custo')).toContain(custo(tour.b))
+    expect(slide('Sua vez: o preço')).toContain(rs(tour.memoria.preco))
+    expect(slide('Sua vez: o preço')).toContain(rs(tour.memoria.lucro))
+    const oferta = noPreco(diaria.b, 130)
+    expect(slide('Sua vez: o casal')).toContain(rs(oferta.margemContribuicao))
+    expect(slide('Sua vez: o casal')).toContain(`prejuízo de ${rs(oferta.lucro.abs())}`)
+  })
+})
+
 /** "− R$ 1.800,00" vira -1800; textos sem conta viram NaN */
 const numero = (t: string) => {
   const limpo = t
-    .replace(/R\$|\s|\u00a0|horas|vendas|clientes|serviços/g, '')
+    .replace(/R\$|\s|\u00a0|horas|vendas|clientes|serviços|diárias|pessoas/g, '')
     .replaceAll('.', '')
     .replace(',', '.')
     .replace('−', '-')
@@ -394,7 +505,9 @@ describe('as contas escritas em todas as aulas', () => {
       ]
       const conta = f.sinal === '÷' ? a / b : f.sinal === '×' ? a * b : a + b
       // unidades vendidas arredondam para cima
-      const certo = /vendas|clientes|serviços/.test(f.resultado.valor) ? Math.ceil(conta) : conta
+      const certo = /vendas|clientes|serviços|diárias|pessoas/.test(f.resultado.valor)
+        ? Math.ceil(conta)
+        : conta
       expect(certo, s.titulo).toBeCloseTo(r, 2)
     }
   })

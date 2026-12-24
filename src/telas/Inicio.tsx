@@ -24,13 +24,14 @@ export function Inicio() {
   return (
     <>
       <Titulo>O que você vai precificar?</Titulo>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* cinco áreas: numa linha só na tela larga; antes, a última ocupa a linha inteira */}
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5">
         {IDS_NICHOS.map((n) => (
           <a
             key={n}
             data-nicho={n}
             href={enderecos.area(n)}
-            className="relevo relative flex items-center gap-4 overflow-hidden rounded-2xl bg-marca p-4 text-white sm:flex-col sm:items-start sm:p-5"
+            className="relevo relative flex items-center gap-4 overflow-hidden rounded-2xl bg-marca p-4 text-white sm:flex-col sm:items-start sm:p-5 sm:last:col-span-2 lg:col-span-2 lg:nth-[n+4]:col-span-3 xl:col-span-1! xl:min-h-60"
           >
             <Icone
               nome={n}
@@ -80,7 +81,7 @@ export function Inicio() {
               <p className="font-bold">Começar um preço novo</p>
               <ul className="mt-2 grid grid-cols-2 gap-2 sm:gap-3">
                 {IDS_NICHOS.map((n) => (
-                  <li key={n} data-nicho={n}>
+                  <li key={n} data-nicho={n} className="last:col-span-2">
                     <a
                       href={enderecos.nova(n)}
                       className="group flex min-h-12 items-center gap-2 rounded-xl bg-white py-1.5 pr-2 pl-1.5 font-extrabold max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:py-2 max-sm:text-center max-sm:text-sm text-marca shadow-[0_3px_0_var(--color-marca-escura)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 motion-reduce:transition-none"
@@ -100,7 +101,7 @@ export function Inicio() {
             </nav>
           </section>
         )}
-        <section className="rounded-2xl bg-marca-clara p-4 shadow-[0_3px_0_var(--color-marca-suave)] sm:p-6">
+        <section className="flex flex-col rounded-2xl bg-marca-clara p-4 shadow-[0_3px_0_var(--color-marca-suave)] sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <SubTitulo>Treinar com casos prontos</SubTitulo>
             <Atalho href={enderecos.casos} fundo="claro">
@@ -109,12 +110,20 @@ export function Inicio() {
           </div>
           <p className="mt-1">Você faz a conta e o app mostra onde errou.</p>
           <ul
-            className={`mt-4 grid gap-3 sm:grid-cols-2 ${recentes.length > 0 ? '' : 'lg:grid-cols-4'}`}
+            className={`mt-4 grid flex-1 gap-3 sm:grid-cols-2 ${recentes.length > 0 ? '' : 'lg:grid-cols-6 xl:grid-cols-5'}`}
           >
             {IDS_NICHOS.map((n) => {
               const caso = casosDoNicho(n)[0]!
               return (
-                <li key={n} data-nicho={n}>
+                <li
+                  key={n}
+                  data-nicho={n}
+                  className={
+                    recentes.length > 0
+                      ? 'sm:last:col-span-2'
+                      : 'sm:last:col-span-2 lg:col-span-2 lg:nth-[n+4]:col-span-3 xl:col-span-1!'
+                  }
+                >
                   <a
                     href={enderecos.treino(caso.id)}
                     className="recibo-base group block h-full rounded-t-xl transition-transform hover:-translate-y-1 motion-reduce:transition-none"

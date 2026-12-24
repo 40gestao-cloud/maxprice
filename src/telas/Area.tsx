@@ -12,10 +12,19 @@ import type { Nicho } from '../simulacao/nichos'
 export function Area({ nicho }: { nicho: Nicho }) {
   const aula = AULAS[nicho]
   const capa = aula?.slides[0]
+  const casos = casosDoNicho(nicho)
+  // com muitos casos, a lista numa coluna só abriria um vazio no meio dos vizinhos:
+  // em tela larga ela ganha duas colunas; na média, fica ao lado dos dois empilhados
+  const muitos = casos.length > 4
+  const colunas = !aula
+    ? 'lg:grid-cols-2'
+    : muitos
+      ? 'lg:grid-cols-2 xl:grid-cols-[1fr_1.4fr_1fr]'
+      : 'lg:grid-cols-3'
   return (
     <div data-nicho={nicho}>
       <Titulo nicho={nicho}>Como você quer começar?</Titulo>
-      <div className={`mt-5 grid gap-4 ${aula ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+      <div className={`mt-5 grid gap-4 ${colunas}`}>
         {aula && (
           <Caminho
             titulo="Aprender"
@@ -47,10 +56,23 @@ export function Area({ nicho }: { nicho: Nicho }) {
             </div>
           </Caminho>
         )}
-        <Caminho titulo="Treinar" texto="Você faz a conta e o app mostra onde errou.">
-          <ul className="mt-4 grid flex-1 auto-rows-fr gap-3">
-            {casosDoNicho(nicho).map((c) => (
-              <li key={c.id}>
+        <Caminho
+          titulo="Treinar"
+          texto="Você faz a conta e o app mostra onde errou."
+          className={muitos ? 'lg:max-xl:row-span-2' : ''}
+        >
+          <ul
+            className={`mt-4 grid flex-1 auto-rows-fr gap-3 ${muitos ? 'sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2' : ''}`}
+          >
+            {casos.map((c) => (
+              <li
+                key={c.id}
+                className={
+                  muitos
+                    ? 'sm:last:odd:col-span-2 lg:last:odd:col-span-1 xl:last:odd:col-span-2'
+                    : undefined
+                }
+              >
                 <a
                   href={enderecos.treino(c.id)}
                   className="flex min-h-16 items-center h-full justify-between gap-3 rounded-xl bg-marca-clara px-4 py-3 text-lg leading-snug font-extrabold text-marca hover:bg-marca hover:text-white"
@@ -87,10 +109,10 @@ export function Area({ nicho }: { nicho: Nicho }) {
   )
 }
 
-type Props = { titulo: string; texto: string; children: ReactNode }
+type Props = { titulo: string; texto: string; className?: string; children: ReactNode }
 
-const Caminho = ({ titulo, texto, children }: Props) => (
-  <Painel className="flex flex-col">
+const Caminho = ({ titulo, texto, className = '', children }: Props) => (
+  <Painel className={`flex flex-col ${className}`}>
     <h2 className="text-2xl font-extrabold text-marca">{titulo}</h2>
     <p className="mt-1">{texto}</p>
     {children}

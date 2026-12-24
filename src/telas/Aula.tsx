@@ -335,7 +335,7 @@ function Corpo({ slide: s, aula }: { slide: Conteudo; aula: TAula }) {
                     ),
                   )
                 }
-                className="relevo flex w-full items-center gap-4 rounded-2xl bg-white p-3 text-left [--relevo:var(--color-linha)] palco:h-52 palco:flex-col palco:items-start palco:gap-4 palco:p-7"
+                className="relevo flex w-full items-center gap-4 rounded-2xl bg-white p-3 text-left [--relevo:var(--color-linha)] palco:h-full palco:min-h-52 palco:flex-col palco:items-start palco:gap-4 palco:p-7"
               >
                 <span className="flex items-center gap-4 palco:w-full palco:justify-between">
                   <span className="rounded-xl bg-marca-clara p-2 text-marca palco:p-3">
@@ -569,7 +569,7 @@ const CORES_PLACA: Record<string, string> = {
 
 const Total = ({ linha, duvida, icone }: { linha: Linha; duvida?: Duvida; icone?: IconeAula }) => (
   <div
-    className={`relative mt-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 font-extrabold palco:mt-6 palco:px-6 palco:text-[30px] ${duvida ? 'palco:py-2' : 'palco:py-4'} ${corDoTotal(
+    className={`relative mt-4 flex items-center justify-between rounded-xl py-3 font-extrabold palco:mt-6 palco:gap-3 palco:px-6 palco:text-[30px] ${duvida ? 'gap-2 px-3 palco:py-2' : 'gap-3 px-4 palco:py-4'} ${corDoTotal(
       linha.rotulo,
     )}`}
   >
@@ -578,7 +578,9 @@ const Total = ({ linha, duvida, icone }: { linha: Linha; duvida?: Duvida; icone?
       {linha.rotulo}
       {duvida && icone && <CliqueAqui duvida={duvida} icone={icone} tom="branco" />}
     </span>
-    <span className="text-2xl whitespace-nowrap palco:text-[42px] palco:leading-none">
+    <span
+      className={`${duvida ? 'text-xl' : 'text-2xl'} whitespace-nowrap palco:text-[42px] palco:leading-none`}
+    >
       {linha.valor}
     </span>
   </div>
@@ -703,14 +705,14 @@ function Quadro({ slide: s }: { slide: Extract<Slide, { tipo: 'quadro' }> }) {
             <tr key={l.rotulo}>
               <th
                 scope="row"
-                className={`rounded-l-xl py-2.5 pr-0.5 pl-2 text-left font-semibold palco:pl-8 ${alto} ${cor}`}
+                className={`w-[58px] rounded-l-xl py-2.5 pr-0.5 pl-2 text-left font-semibold palco:w-auto palco:pl-8 ${alto} ${cor}`}
               >
                 {l.rotulo}
               </th>
               {l.valores.map((v, i) => (
                 <td
                   key={i}
-                  className={`px-0.5 text-center font-extrabold last:rounded-r-xl palco:px-4 palco:whitespace-nowrap ${cor}`}
+                  className={`px-0.5 text-center font-extrabold tracking-tight last:rounded-r-xl palco:px-4 palco:tracking-normal palco:whitespace-nowrap ${cor}`}
                 >
                   {v}
                 </td>

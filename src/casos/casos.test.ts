@@ -24,6 +24,14 @@ const GABARITO: Record<string, [string, string, string]> = {
   computador: ['115.00', '29', '161.97'],
   consultoria: ['1010.00', '35', '1553.85'],
   treinamento: ['660.00', '40', '1100.00'],
+  suporte: ['810.00', '30', '1157.14'],
+  riscos: ['495.00', '34', '750.00'],
+  marca: ['1160.00', '38', '1870.97'],
+  pintura: ['507.00', '23', '658.44'],
+  // 36 + 24 + 100 · 45 + 15 + 27 + 15 · 15 + 20 + 35 + 5 + 3
+  pousada: ['160.00', '32', '235.29'],
+  barco: ['102.00', '36', '159.38'],
+  junina: ['78.00', '32', '114.71'],
 }
 const caso = (id: string) => casoPorId(id)!
 const passo = (id: string, p: IdPasso) =>
@@ -81,6 +89,19 @@ describe('outros enganos', () => {
     ['coloracao', 'custo', '97,35', 'aproveitamento_esquecido'],
     // mão de obra de 2 h em vez de 1 h 30
     ['coloracao', 'custo', '123,35', 'pausa_esquecida'],
+    // 60 + 18.000 ÷ 300, a casa cheia
+    ['pousada', 'custo', '120', 'ocupacao_esquecida'],
+    ['pousada', 'custo', '142', 'hospedes_esquecidos'],
+    ['pousada', 'custo', '136', 'limpeza_esquecida'],
+    ['pousada', 'custo', '60', 'custo_fixo_esquecido'],
+    // 900 + 300 + 27 + 15
+    ['barco', 'custo', '1242', 'grupo_inteiro'],
+    ['barco', 'custo', '42', 'grupo_esquecido'],
+    // 87 + 2.400 ÷ 8 e 87 + 2.400 ÷ 20
+    ['barco', 'custo', '387', 'fixo_da_saida_inteira'],
+    ['barco', 'custo', '207', 'saidas_esquecidas'],
+    ['barco', 'custo', '75', 'por_pessoa_esquecido'],
+    ['junina', 'custo', '75', 'taxa_fixa_esquecida'],
     ['cafe', 'percentuais', '33', 'lucro_esquecido'],
     ['cafe', 'percentuais', '23', 'custo_fixo_esquecido'],
     ['cafe', 'divisor', '0,48', 'percentual_no_lugar_do_divisor'],
@@ -97,6 +118,19 @@ describe('outros enganos', () => {
       mensagem: 'Ainda não. O valor certo é menor.',
     })
     expect(avaliar(passo('cafe', 'preco'), 'abc')).toMatchObject({ certo: false, codigo: null })
+  })
+})
+
+describe('dois enganos com o mesmo número', () => {
+  it('mostra os dois, sem afirmar o que pode não ser', () => {
+    // 2 × 20 + 20 + 100 = 160: sem a limpeza ou com um hóspede só, 140
+    const campos = { ...caso('pousada').campos, por_hospede: '20,00', do_quarto: '20,00' }
+    const r = avaliar(passosDoCaso('turismo_eventos', campos)[0]!, '140')
+    expect(r).toMatchObject({ certo: false, codigo: 'hospedes_esquecidos' })
+    expect(r).toHaveProperty(
+      'mensagem',
+      'Dois enganos dão esse número. Veja qual foi o seu: Você contou um hóspede só. Multiplique o gasto pelo número de hóspedes no quarto. Ou: Faltou a limpeza e a lavanderia.',
+    )
   })
 })
 

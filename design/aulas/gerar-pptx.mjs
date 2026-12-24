@@ -14,8 +14,9 @@ import { AULA_GASTRONOMIA } from '../../src/aulas/gastronomia.ts'
 import { ICONES_AULA } from '../../src/aulas/icones.ts'
 import { numeroDaParte } from '../../src/aulas/roteiro.ts'
 import { AULA_SERVICOS } from '../../src/aulas/servicos.ts'
+import { AULA_TURISMO } from '../../src/aulas/turismo.ts'
 
-const AULAS = [AULA_COMERCIO, AULA_GASTRONOMIA, AULA_BELEZA, AULA_SERVICOS]
+const AULAS = [AULA_COMERCIO, AULA_GASTRONOMIA, AULA_BELEZA, AULA_SERVICOS, AULA_TURISMO]
 
 // as medidas são as da tela, 1280 × 720, em um slide de 20 × 11,25 polegadas
 const P = 64
@@ -557,7 +558,9 @@ function desenhar(aula) {
       T('R$ ?', 860, 452, 240, 168, { t: 80, cor: C.marca })
       T('MaxPrice', 80, 170, 500, 44, { t: 30, cor: BRANCO })
       T(slide.titulo, 80, 226, 900, 114, { t: 100, cor: BRANCO })
-      T(slide.destaque, 80, 340, 900, 114, { t: 100, cor: C.suave })
+      // nome de área comprido encolhe para caber numa linha só
+      const t = Math.min(100, Math.floor(1400 / slide.destaque.length))
+      T(slide.destaque, 80, 340, 900, 114, { t, cor: C.suave })
       T(slide.texto, 80, 482, 660, 100, { t: 34, cor: BRANCO, v: 'top', leve: true, l: 1.1 })
       return
     }

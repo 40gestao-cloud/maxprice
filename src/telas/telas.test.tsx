@@ -86,6 +86,36 @@ describe('Ponto de equilíbrio', () => {
   })
 })
 
+describe('Quanto precisa encher', () => {
+  const pousada = casoPorId('pousada')!
+  const painel = async (campos: Partial<typeof cafe.campos>) => {
+    render(<Resultado sim={await guardada(pousada, campos)} />)
+    return screen.getByRole('heading', { name: 'Quanto precisa encher' }).parentElement!.textContent
+  }
+
+  // 18.000 ÷ 151,76 = 118,6 → 119 de 300 diárias = 39,7%
+  it('na diária, diz a ocupação que paga as contas', async () => {
+    const texto = await painel({})
+    expect(texto).toContain('Com 119 diárias no mês, ou 39,7% de ocupação, você empata.')
+    expect(texto).toMatch(/Só a metade90 diáriasPrejuízo de R\$\s4\.341,60/)
+    expect(screen.queryByRole('heading', { name: 'Ponto de equilíbrio' })).toBeNull()
+  })
+
+  it('sem lucro, o esperado é o próprio mínimo, sem falso prejuízo de centavos', async () => {
+    const texto = await painel({ lucro: '0' })
+    expect(texto).toContain('Com 180 diárias no mês')
+    expect(texto).toContain('Empata')
+    expect(texto).not.toMatch(/-\d|NaN|Infinity/)
+  })
+
+  it('sem os gastos do mês, fica o ponto de equilíbrio pedindo o dado', async () => {
+    const s = await guardada(pousada, { metodo_fixo: 'valor', fixo_por_venda: '100' })
+    render(<Resultado sim={s} />)
+    expect(screen.getByRole('heading', { name: 'Ponto de equilíbrio' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Quanto precisa encher' })).toBeNull()
+  })
+})
+
 describe('O erro mais comum', () => {
   const doQuadro = (campos: Partial<typeof cafe.campos>) => {
     render(<Resultado sim={novaSimulacao('comercio_varejo', { ...cafe.campos, ...campos })} />)

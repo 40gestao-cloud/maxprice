@@ -4,9 +4,9 @@
 // teria esquecido. Assim a causa sai do mesmo motor, sem fórmula repetida.
 import { centavos, Decimal, UM } from '../core'
 import { contaDaCalculadora, enxuto, lerBR, porcento, reais } from '../lib/numeros'
-import type { Campos, Item } from '../simulacao/campos'
+import { type Campos, ehDiaria, type Item } from '../simulacao/campos'
 import { precoDosCampos } from '../simulacao/interpretar'
-import type { Nicho } from '../simulacao/nichos'
+import { fixoEmReais, type Nicho } from '../simulacao/nichos'
 
 export type IdPasso = 'custo' | 'percentuais' | 'divisor' | 'preco' | 'lucro'
 
@@ -118,16 +118,82 @@ function enganosDeCusto(nicho: Nicho, c: Campos): Engano[] {
   se(c.deslocamento !== '', 'deslocamento_esquecido', 'Faltou o deslocamento.', {
     deslocamento: '',
   })
+  if (nicho === 'turismo_eventos') lista.push(...enganosDoTurismo(c))
+  return lista
+}
+
+/** A diária e a vaga: quase todo engano é dividir por um número que não é o das vendas. */
+function enganosDoTurismo(c: Campos): Engano[] {
+  const lista: Engano[] = []
+  const se = (vale: boolean, codigo: string, mensagem: string, mudanca: Partial<Campos>) => {
+    if (vale) lista.push({ codigo, mensagem, campos: { ...c, ...mudanca } })
+  }
+  const peloMes = c.metodo_fixo === 'capacidade'
+  se(
+    c.metodo_fixo !== 'nenhum',
+    'custo_fixo_esquecido',
+    'Faltou o custo fixo. As contas do mês chegam mesmo sem nenhuma reserva.',
+    { metodo_fixo: 'nenhum' },
+  )
+  if (ehDiaria(c)) {
+    se(
+      peloMes,
+      'ocupacao_esquecida',
+      'Você dividiu pela casa cheia. Conte só as diárias vendidas: quartos × dias × ocupação.',
+      { ocupacao: '100' },
+    )
+    se(
+      !n(c.hospedes).equals(1),
+      'hospedes_esquecidos',
+      'Você contou um hóspede só. Multiplique o gasto pelo número de hóspedes no quarto.',
+      { hospedes: '1' },
+    )
+    se(c.do_quarto !== '', 'limpeza_esquecida', 'Faltou a limpeza e a lavanderia.', {
+      do_quarto: '',
+    })
+    return lista
+  }
+  const vezes = (t: string) => (t === '' ? '' : digitar(n(t).times(n(c.participantes))))
+  const temGrupo = [c.transporte, c.equipe, c.espaco].some((t) => t !== '')
+  se(
+    temGrupo,
+    'grupo_inteiro',
+    'Você somou o gasto do grupo inteiro. Divida pelo número de participantes pagantes.',
+    { transporte: vezes(c.transporte), equipe: vezes(c.equipe), espaco: vezes(c.espaco) },
+  )
+  se(
+    temGrupo && c.por_pessoa !== '',
+    'grupo_esquecido',
+    'Faltou a parte de cada um nos gastos do grupo: transporte, equipe e espaço.',
+    { transporte: '', equipe: '', espaco: '' },
+  )
+  se(
+    peloMes,
+    'fixo_da_saida_inteira',
+    'Você achou o custo fixo de cada saída. Falta dividir pelo número de participantes.',
+    { custos_fixos_mes: vezes(c.custos_fixos_mes) },
+  )
+  se(
+    peloMes && !n(c.saidas_mes).equals(1),
+    'saidas_esquecidas',
+    'Você pôs as contas do mês inteiro numa saída só. Divida pelas saídas do mês.',
+    { saidas_mes: '1' },
+  )
+  se(c.por_pessoa !== '', 'por_pessoa_esquecido', 'Faltou o gasto com cada participante.', {
+    por_pessoa: '',
+  })
   return lista
 }
 
 const CENTAVO = new Decimal('0.01')
-const UNIDADE: Record<Nicho, string> = {
+const UNIDADE: Record<Exclude<Nicho, 'turismo_eventos'>, string> = {
   comercio_varejo: 'cada unidade',
   gastronomia_alimentacao: 'cada porção',
   beleza_estetica: 'cada atendimento',
   gestao_servicos: 'esse serviço',
 }
+const unidadeDe = (nicho: Nicho, c: Campos) =>
+  nicho !== 'turismo_eventos' ? UNIDADE[nicho] : ehDiaria(c) ? 'cada diária' : 'cada vaga'
 
 /** Percentuais de venda do caso, sem lucro e sem custo fixo. */
 function somarTaxas(c: Campos): Decimal {
@@ -153,7 +219,6 @@ export function passosDoCaso(nicho: Nicho, campos: Campos): Passo[] {
   // o custo com as casas que o aluno precisa para a divisão bater na calculadora
   const custoExato = contaDaCalculadora(custoTotal, divisor).custo
   const lucroExato = centavos(preco.times(lucroPct))
-  const porHora = campos.metodo_fixo === 'hora' || campos.metodo_fixo === 'hora_mes'
 
   const errosDeCusto = enganosDeCusto(nicho, campos).flatMap((e) => {
     const errado = precoDosCampos(nicho, e.campos)
@@ -165,7 +230,7 @@ export function passosDoCaso(nicho: Nicho, campos: Campos): Passo[] {
   return [
     {
       id: 'custo',
-      pergunta: `Quanto custa ${UNIDADE[nicho]}, com tudo o que é pago em reais?`,
+      pergunta: `Quanto custa ${unidadeDe(nicho, campos)}, com tudo o que é pago em reais?`,
       unidade: 'R$',
       certo: custo,
       tolerancia: new Decimal('0.02'),
@@ -180,8 +245,8 @@ export function passosDoCaso(nicho: Nicho, campos: Campos): Passo[] {
       certo: percentuais.times(100),
       tolerancia: new Decimal('0.05'),
       resposta: porcento(percentuais, 4),
-      explicacao: porHora
-        ? 'Some impostos, taxas, comissões e lucro. O custo fixo já entrou pela hora da estrutura e não conta de novo.'
+      explicacao: fixoEmReais(nicho)
+        ? `Some impostos, taxas, comissões e lucro. O custo fixo já entrou ${nicho === 'turismo_eventos' ? 'em reais' : 'pela hora da estrutura'} e não conta de novo.`
         : 'Some impostos, taxas, comissões, custo fixo e lucro.',
       erros: [
         {
@@ -291,8 +356,20 @@ export function avaliar(passo: Passo, texto: string): Avaliacao {
   const v = new Decimal(lido)
   const perto = (alvo: Decimal) => v.minus(alvo).abs().lessThanOrEqualTo(passo.tolerancia)
   if (perto(passo.certo)) return { certo: true }
-  const conhecido = passo.erros.find((e) => perto(e.valor))
-  if (conhecido) return { certo: false, codigo: conhecido.codigo, mensagem: conhecido.mensagem }
+  const conhecidos = passo.erros.filter((e) => perto(e.valor))
+  if (conhecidos[0]) {
+    // com números sorteados, enganos diferentes podem dar o mesmo valor: não dá para afirmar um só
+    const mensagens = [...new Set(conhecidos.map((e) => e.mensagem))]
+    const quantos = mensagens.length === 2 ? 'Dois' : 'Mais de dois'
+    return {
+      certo: false,
+      codigo: conhecidos[0].codigo,
+      mensagem:
+        mensagens.length === 1
+          ? mensagens[0]!
+          : `${quantos} enganos dão esse número. Veja qual foi o seu: ${mensagens.join(' Ou: ')}`,
+    }
+  }
   return {
     certo: false,
     codigo: null,

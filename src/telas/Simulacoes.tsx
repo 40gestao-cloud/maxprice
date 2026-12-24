@@ -53,9 +53,13 @@ function PastaVazia() {
           </p>
           <nav aria-label="Começar um preço" className="mt-6">
             <p className="font-extrabold">Começar por</p>
-            <ul className="mt-3 grid grid-cols-2 gap-3 min-[1500px]:grid-cols-4">
+            <ul className="mt-3 grid grid-cols-2 gap-3 min-[1500px]:grid-cols-6">
               {IDS_NICHOS.map((n) => (
-                <li key={n} data-nicho={n}>
+                <li
+                  key={n}
+                  data-nicho={n}
+                  className="last:col-span-2 min-[1500px]:col-span-2 min-[1500px]:nth-[n+4]:col-span-3"
+                >
                   <a
                     href={enderecos.nova(n)}
                     className="group flex min-h-14 items-center gap-3 rounded-2xl bg-white p-2 pr-3 font-extrabold text-marca shadow-[0_4px_0_var(--color-marca-escura)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 motion-reduce:transition-none max-sm:flex-col max-sm:gap-1.5 max-sm:pr-2 max-sm:text-center"

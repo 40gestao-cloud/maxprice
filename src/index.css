@@ -57,6 +57,14 @@
   --color-marca-media: #7f8c45;
   --color-marca-suave: #c4cc9d;
 }
+/* barro, o da cerâmica marajoara */
+[data-nicho='turismo_eventos'] {
+  --color-marca: #6e3912;
+  --color-marca-escura: #4e270a;
+  --color-marca-clara: #f7e9dc;
+  --color-marca-media: #a96c38;
+  --color-marca-suave: #e0bd9b;
+}
 
 @layer components {
   /* acabamento: base sólida, sem sombra borrada */

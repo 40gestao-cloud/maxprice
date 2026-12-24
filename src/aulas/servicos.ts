@@ -547,7 +547,7 @@ export const AULA_SERVICOS: Aula = {
       titulo: 'O erro mais comum: somar no custo',
       lados: [
         {
-          titulo: 'R$\u00a0450,00 + 25%',
+          titulo: 'Custo + 25%',
           marca: 'errado',
           linhas: [
             { rotulo: 'Preço', valor: 'R$\u00a0562,50' },
@@ -564,7 +564,7 @@ export const AULA_SERVICOS: Aula = {
           },
         },
         {
-          titulo: 'R$\u00a0450,00 ÷ 0,75',
+          titulo: 'Custo ÷ 0,75',
           marca: 'certo',
           linhas: [
             { rotulo: 'Preço', valor: 'R$\u00a0600,00' },

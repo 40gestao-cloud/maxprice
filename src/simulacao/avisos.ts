@@ -1,6 +1,7 @@
 // Alertas que não impedem o preço: limites da lei e dados que não combinam entre si.
 import {
   type Decimal,
+  diariasVendidas,
   empregadosDoMei,
   horasProdutivas,
   ler,
@@ -8,12 +9,15 @@ import {
   tetoDoMei,
 } from '../core'
 import { enxuto, lerBR, reais } from '../lib/numeros'
-import type { Campos } from './campos'
-import { jornadaDe, simplesDe } from './interpretar'
+import { type Campos, ehDiaria } from './campos'
+import { hospedagemDe, jornadaDe, simplesDe } from './interpretar'
 import type { Nicho } from './nichos'
 
 /** LC 238/2026, art. 3º: o aumento do teto do MEI só vale se couber na lei orçamentária. */
 const NOVO_TETO_DESDE = 2027
+
+/** Ocupação, em %, que quase nenhuma hospedagem mantém o ano inteiro. */
+const CASA_CHEIA = 95
 
 type AvisoDosDados = { codigo: string; mensagem: string }
 
@@ -25,12 +29,31 @@ function faturamentoDoAno(
   n: Nicho,
   c: Campos,
   preco: Decimal | null,
-): { valor: Decimal; atendimentos?: Decimal } | null {
+): { valor: Decimal; origem?: string } | null {
   if (c.metodo_fixo === 'mes') {
     const mes = ler(lerBR(c.faturamento_mes))
     return mes ? { valor: mes.times(12) } : null
   }
-  if (c.metodo_fixo !== 'hora_mes' || !preco) return null
+  if (!preco) return null
+  if (n === 'turismo_eventos' && c.metodo_fixo === 'capacidade') {
+    if (ehDiaria(c)) {
+      const diarias = diariasVendidas(hospedagemDe(c))
+      if (!diarias.ok) return null
+      return {
+        valor: diarias.valor.times(preco).times(12),
+        origem: `Com essa ocupação, são ${enxuto(diarias.valor, 1)} diárias por mês`,
+      }
+    }
+    const pessoas = ler(lerBR(c.participantes))
+    const saidas = ler(lerBR(c.saidas_mes))
+    if (!pessoas || !saidas) return null
+    const vagas = pessoas.times(saidas)
+    return {
+      valor: vagas.times(preco).times(12),
+      origem: `Com essas saídas, são ${enxuto(vagas, 1)} vagas por mês`,
+    }
+  }
+  if (c.metodo_fixo !== 'hora_mes') return null
   const horasDoMes = horasProdutivas(jornadaDe(c))
   // na pausa o profissional atende outra pessoa: conta só o tempo dele em cada atendimento
   const pausa = ler(lerBR(c.minutos_pausa)) ?? null
@@ -40,7 +63,10 @@ function faturamentoDoAno(
     n === 'beleza_estetica' ? doProfissional?.dividedBy(60) : ler(lerBR(c.horas))
   if (!horasDoMes.ok || !porAtendimento || porAtendimento.isZero()) return null
   const atendimentos = horasDoMes.valor.dividedBy(porAtendimento).floor()
-  return { valor: atendimentos.times(preco).times(12), atendimentos }
+  return {
+    valor: atendimentos.times(preco).times(12),
+    origem: `Com a jornada e o aproveitamento informados, são ${enxuto(atendimentos, 0)} atendimentos por mês`,
+  }
 }
 
 function avisosDoMei(n: Nicho, c: Campos, ano: number, preco: Decimal | null): AvisoDosDados[] {
@@ -49,8 +75,8 @@ function avisosDoMei(n: Nicho, c: Campos, ano: number, preco: Decimal | null): A
   const teto = tetoDoMei(ano)
   const doAno = faturamentoDoAno(n, c, preco)
   if (doAno?.valor.greaterThan(teto)) {
-    const origem = doAno.atendimentos
-      ? `Com a jornada e o aproveitamento informados, são ${enxuto(doAno.atendimentos, 0)} atendimentos por mês a ${reais(preco!)}: ${reais(doAno.valor)} por ano.`
+    const origem = doAno.origem
+      ? `${doAno.origem} a ${reais(preco!)}: ${reais(doAno.valor)} por ano.`
       : `Esse faturamento dá ${reais(doAno.valor)} por ano.`
     avisos.push({
       codigo: 'teto_do_mei',
@@ -90,6 +116,19 @@ export function avisosDosDados(
       codigo: 'inss_fora',
       mensagem:
         'No Anexo IV, o INSS da empresa sobre a folha é pago à parte. Some esse valor ao salário.',
+    })
+  }
+
+  if (
+    n === 'turismo_eventos' &&
+    c.metodo_fixo === 'capacidade' &&
+    ehDiaria(c) &&
+    ler(lerBR(c.ocupacao))?.greaterThanOrEqualTo(CASA_CHEIA)
+  ) {
+    avisos.push({
+      codigo: 'casa_cheia',
+      mensagem:
+        'Você contou com a casa cheia quase todos os dias. Quando sobrar quarto, o custo fixo não será pago: use a ocupação média do ano.',
     })
   }
 

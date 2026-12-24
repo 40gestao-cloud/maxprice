@@ -41,6 +41,13 @@ const ESTRUTURA = [
   'regime',
   'canal',
   'imposto_por_fora',
+  'reserva',
+  'hospedes',
+  'participantes',
+  'quartos',
+  'dias_abertos',
+  'ocupacao',
+  'saidas_mes',
 ] as const
 
 /** Os campos que o sorteio muda. */
@@ -53,6 +60,13 @@ const SORTEADOS = [
   'deslocamento',
   'marketplace_fixa',
   'frete_venda',
+  'por_hospede',
+  'do_quarto',
+  'por_pessoa',
+  'transporte',
+  'equipe',
+  'espaco',
+  'fixo_por_venda',
   'valor_hora',
   'hora_estrutura',
   'custos_fixos_mes',

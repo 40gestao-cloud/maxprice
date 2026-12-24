@@ -23,7 +23,7 @@ import {
   primeiraEtapaComErro,
   simplesDe,
 } from '../simulacao/interpretar'
-import { cobraPorHora, type Nicho, NICHOS, temItens } from '../simulacao/nichos'
+import { fixoEmReais, type Nicho, NICHOS, temItens } from '../simulacao/nichos'
 
 type Props = {
   id: string
@@ -185,8 +185,8 @@ function AteAqui({ nicho, campos }: { nicho: Nicho; campos: Campos }) {
     { parte: 'custo_fixo', nome: 'Custo fixo', fracao: custoFixo },
     { parte: 'lucro', nome: 'Lucro', fracao: lucro },
   ]
-  // nos serviços o custo fixo entra em reais, pela hora
-  const visiveis = partes.filter((p) => p.parte !== 'custo_fixo' || !cobraPorHora(nicho))
+  // nos serviços e no turismo o custo fixo entra em reais, junto do custo
+  const visiveis = partes.filter((p) => p.parte !== 'custo_fixo' || !fixoEmReais(nicho))
   return (
     <Painel className="lg:sticky lg:top-24">
       <p className="font-bold">{NICHOS[nicho].custo}</p>

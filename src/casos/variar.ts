@@ -7,7 +7,7 @@
 import { Decimal, UM } from '../core'
 import { decimalBR, lerBR } from '../lib/numeros'
 import { avisosDosDados } from '../simulacao/avisos'
-import type { Campos, IdCampo, Item } from '../simulacao/campos'
+import { type Campos, ehDiaria, type IdCampo, type Item } from '../simulacao/campos'
 import { precoDosCampos, primeiraEtapaComErro } from '../simulacao/interpretar'
 import { type Caso, casoPorId } from './casos'
 import { avaliar, passosDoCaso } from './diagnostico'
@@ -73,7 +73,13 @@ const REAIS: IdCampo[] = [
   'deslocamento',
   'marketplace_fixa',
   'frete_venda',
+  'por_hospede',
+  'do_quarto',
+  'por_pessoa',
+  'fixo_por_venda',
 ]
+/** Do grupo inteiro: sorteados por participante. */
+const DO_GRUPO: IdCampo[] = ['transporte', 'equipe', 'espaco']
 /** Hora em reais inteiros: a conta com minutos já tem casas que bastem. */
 const HORAS: IdCampo[] = ['valor_hora', 'hora_estrutura']
 /** [campo, quanto pode subir ou descer, mínimo, máximo], em pontos percentuais */
@@ -106,6 +112,27 @@ function sortearCampos(c: Campos, sorteio: Sorteio): Campos {
     const qtd = ler(c.quantidade_comprada)
     const porUnidade = redondo(ler(c.frete_pedido).dividedBy(qtd).times(fator(sorteio)))
     novo.frete_pedido = escrever(porUnidade.times(qtd))
+  }
+
+  // gastos do grupo: a parte de cada participante fica em valor redondo
+  if (tem('participantes')) {
+    const pessoas = ler(c.participantes)
+    for (const id of DO_GRUPO) {
+      if (!tem(id)) continue
+      const cada = redondo(ler(c[id]).dividedBy(pessoas).times(fator(sorteio)))
+      novo[id] = escrever(cada.times(pessoas))
+    }
+  }
+
+  // gastos do mês divididos pelas diárias ou vagas: cada uma paga reais inteiros
+  if (c.metodo_fixo === 'capacidade' && tem('custos_fixos_mes')) {
+    const vendas = ehDiaria(c)
+      ? ler(c.quartos).times(ler(c.dias_abertos)).times(ler(c.ocupacao)).dividedBy(100)
+      : ler(c.saidas_mes).times(ler(c.participantes))
+    if (vendas.greaterThan(0)) {
+      const cada = ler(c.custos_fixos_mes).dividedBy(vendas).times(fator(sorteio))
+      novo.custos_fixos_mes = escrever(redondo(cada, 1).times(vendas))
+    }
   }
 
   // gastos do mês: faturamento redondo e custo fixo num percentual inteiro

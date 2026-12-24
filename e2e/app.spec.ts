@@ -248,3 +248,64 @@ test('zerar o progresso do Treinar, para a próxima pessoa do evento', async ({ 
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await semRolarParaOLado(page)
 })
+
+test('turismo: um passeio do zero, com erro no caminho, até quanto precisa encher', async ({
+  page,
+}) => {
+  const erros = vigiarErros(page)
+  await page.goto('/#/nova/turismo_eventos')
+  await page.getByRole('radio', { name: /Vaga ou ingresso/ }).check()
+  const seguir = page.getByRole('button', { name: /Continuar|Ver o preço/ })
+  await seguir.click()
+  await expect(page.getByText(/pelo menos um gasto/)).toBeVisible()
+  await semRolarParaOLado(page)
+  const preencher = async (campos: [RegExp, string][]) => {
+    for (const [nome, valor] of campos) await page.getByLabel(nome).fill(valor)
+    await seguir.click()
+  }
+  await preencher([
+    [/Participantes pagantes/, '15'],
+    [/Gasto com cada participante/, '15'],
+    [/Transporte do grupo/, '360'],
+    [/Guia e equipe/, '240'],
+  ])
+  await expect(page).toHaveURL(/\/2$/)
+  // trocar para diária e voltar não apaga o que foi digitado
+  await page.goBack()
+  await page.getByRole('radio', { name: /Diária/ }).check()
+  await expect(page.getByLabel(/Hóspedes no quarto/)).toHaveValue('2')
+  await page.getByRole('radio', { name: /Vaga ou ingresso/ }).check()
+  await expect(page.getByLabel(/Participantes pagantes/)).toHaveValue('15')
+  await seguir.click()
+  await preencher([
+    [/Custos fixos do mês/, '2400'],
+    [/Saídas ou eventos no mês/, '8'],
+  ])
+  await preencher([
+    [/Imposto sobre a venda/, '6'],
+    [/Taxa do cartão/, '4'],
+  ])
+  await preencher([[/Lucro desejado/, '15']])
+  await expect(page).toHaveURL(/#\/resultado\//)
+  await expect(page.getByText(/R\$\s100,00/).first()).toBeVisible()
+  await expect(page.getByText(/Com 12 vagas na saída, você empata/)).toBeVisible()
+  await semRolarParaOLado(page)
+  expect(erros).toEqual([])
+})
+
+test('turismo: o treino aponta a casa cheia e chega ao fim', async ({ page }) => {
+  const erros = vigiarErros(page)
+  await page.goto('/#/treino/barco')
+  const resposta = page.locator('#resposta')
+  const conferir = page.getByRole('button', { name: 'Conferir' })
+  // 1.200 do grupo sem dividir por 20
+  await resposta.fill('1242')
+  await conferir.click()
+  await expect(page.getByText(/grupo/i).first()).toBeVisible()
+  for (const certa of ['102', '36', '0,64', '159,38', '31,88']) {
+    await resposta.fill(certa)
+    await conferir.click()
+  }
+  await expect(page.getByRole('button', { name: 'Refazer' })).toBeVisible()
+  expect(erros).toEqual([])
+})

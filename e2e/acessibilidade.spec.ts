@@ -25,6 +25,11 @@ const SIMPLES = [
   ['caso do treinar com números sorteados', '/#/treino/cafe/4821'],
   ['minhas simulações vazia', '/#/simulacoes'],
   ['dados', '/#/nova/gastronomia_alimentacao'],
+  ['área do turismo', '/#/area/turismo_eventos'],
+  ['caso do turismo', '/#/treino/pousada'],
+  ['aula do turismo: desenhos', '/#/aula/turismo_eventos/4'],
+  ['aula do turismo: conta', '/#/aula/turismo_eventos/28'],
+  ['resultado do turismo: quanto precisa encher', '/#/nova/turismo_eventos/pousada'],
 ] as const
 
 for (const [onde, endereco] of SIMPLES) {
