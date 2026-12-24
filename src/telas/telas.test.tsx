@@ -13,6 +13,7 @@ import {
   type Simulacao,
   tirarRestosDoEnvio,
 } from '../lib/simulacoes'
+import { gerarCopia } from '../lib/copia'
 import { copiarTexto } from '../lib/copiarTexto'
 import { Comparar } from './Comparar'
 import { Resultado } from './Resultado'
@@ -361,6 +362,66 @@ describe('Limpar este aparelho', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Limpar este aparelho' })).toBeNull(),
     )
+  })
+})
+
+describe('Navegador que recusa', () => {
+  const recusar = (metodo: 'put' | 'delete' | 'clear', nome: string) =>
+    vi.spyOn(IDBObjectStore.prototype, metodo).mockImplementation(() => {
+      throw new DOMException('recusado', nome)
+    })
+
+  it('apagar uma ou limpar tudo: diz o que continua no aparelho, e some quando dá certo', async () => {
+    // como no Chrome novo, em que rolar devolve uma promessa
+    const rolar = vi.fn(() => Promise.resolve())
+    Object.assign(Element.prototype, { scrollIntoView: rolar })
+    await guardada(cafe)
+    render(<Simulacoes />)
+    const umaSo = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Apagar Café 500 g' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Apagar' }))
+    }
+    const tudo = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Limpar este aparelho' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Apagar tudo' }))
+    }
+    const semApagar = recusar('delete', 'UnknownError')
+    await umaSo()
+    expect(await screen.findByText(/não deixou apagar “Café 500 g”/)).toBeTruthy()
+    semApagar.mockRestore()
+
+    const semLimpar = recusar('clear', 'UnknownError')
+    await tudo()
+    expect(await screen.findByText(/não deixou apagar as simulações deste aparelho/)).toBeTruthy()
+    expect(screen.queryByText(/não deixou apagar “Café 500 g”/)).toBeNull()
+    expect(screen.getByText('Café 500 g')).toBeTruthy()
+    semLimpar.mockRestore()
+
+    await tudo()
+    expect(await screen.findByText('Seu primeiro preço começa aqui')).toBeTruthy()
+    expect(screen.queryByText(/não deixou apagar/)).toBeNull()
+    expect(rolar).toHaveBeenCalledTimes(2)
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
+  it('abrir cópia: separa falta de espaço de outra recusa', async () => {
+    const copia = gerarCopia([await guardada(cafe)], {})
+    await clear(createStore('maxprice', 'simulacoes'))
+    const { container } = render(<Simulacoes />)
+    await screen.findByText('Cópia de segurança')
+    const arquivo = { size: copia.length, text: async () => copia }
+    for (const [nome, texto] of [
+      ['QuotaExceededError', /Faltou espaço neste aparelho/],
+      ['UnknownError', /Não deu para abrir a cópia neste navegador/],
+    ] as const) {
+      const recusa = recusar('put', nome)
+      fireEvent.change(container.querySelector('input[type=file]')!, {
+        target: { files: [arquivo] },
+      })
+      expect(await screen.findByText(texto)).toBeTruthy()
+      recusa.mockRestore()
+    }
+    expect(await listar()).toHaveLength(0)
   })
 })
 

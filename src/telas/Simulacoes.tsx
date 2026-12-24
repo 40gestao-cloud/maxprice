@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { Atalho, Aviso, Botao, classesBotao, Confirmar, Titulo } from '../componentes/base'
@@ -113,6 +113,8 @@ const quando = new Intl.DateTimeFormat('pt-BR', {
 export function Simulacoes() {
   const [lista, setLista] = useState<Simulacao[] | null>(null)
   const [falhou, setFalhou] = useState(false)
+  /** o que o navegador recusou apagar: continua no aparelho, e a pessoa precisa saber */
+  const [naoApagou, setNaoApagou] = useState<Simulacao | 'tudo' | null>(null)
   const [confirmar, setConfirmar] = useState<Simulacao | 'tudo' | null>(null)
   const [filtro, setFiltro] = useState<Nicho | null>(null)
 
@@ -125,6 +127,7 @@ export function Simulacoes() {
   const recarregar = () => listar().then(setLista, () => setFalhou(true))
 
   const remover = async (alvo: Simulacao | 'tudo') => {
+    setNaoApagou(null)
     try {
       if (alvo === 'tudo') {
         apagarProgresso()
@@ -132,6 +135,10 @@ export function Simulacoes() {
       } else {
         await apagar(alvo.id)
       }
+    } catch {
+      return setNaoApagou(alvo)
+    }
+    try {
       const restou = await listar()
       // o botão que abriu a janela sai junto com o cartão: o foco vai para o título
       flushSync(() => setLista(restou))
@@ -175,6 +182,9 @@ export function Simulacoes() {
           <Aviso tipo="erro">Este navegador não deixou acessar os dados salvos.</Aviso>
         </div>
       )}
+      {naoApagou && naoApagou !== 'tudo' && (
+        <NaoApagou>O navegador não deixou apagar “{nomeDe(naoApagou)}”. Tente de novo.</NaoApagou>
+      )}
       {lista?.length === 0 && <PastaVazia />}
       {lista && lista.length > 0 && (
         <>
@@ -214,8 +224,14 @@ export function Simulacoes() {
           <CopiaDeSeguranca aoTrazer={() => void recarregar()} />
         </div>
       )}
-      {temOQueLimpar && (
+      {(temOQueLimpar || naoApagou === 'tudo') && (
         <>
+          {naoApagou === 'tudo' && (
+            <NaoApagou>
+              O navegador não deixou apagar as simulações deste aparelho. Tente de novo ou, antes de
+              sair, limpe os dados deste site nas configurações do navegador.
+            </NaoApagou>
+          )}
           <div className="cartao mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-white p-4 sm:p-5">
             <span className="rounded-2xl bg-erro-claro p-3 text-erro max-[359px]:hidden">
               <Icone nome="lixeira" className="size-7" />
@@ -248,6 +264,20 @@ export function Simulacoes() {
         </Confirmar>
       )}
     </>
+  )
+}
+
+/** Traz o aviso para a vista: quem apagou pode estar no fim de uma lista comprida. */
+function NaoApagou({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // com chaves: no Chrome novo, rolar devolve uma promessa, e o efeito não pode devolvê-la
+    ref.current?.scrollIntoView?.({ block: 'center' })
+  }, [])
+  return (
+    <div ref={ref} className="mt-4">
+      <Aviso tipo="erro">{children}</Aviso>
+    </div>
   )
 }
 

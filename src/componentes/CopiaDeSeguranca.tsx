@@ -70,8 +70,15 @@ export function CopiaDeSeguranca({ aoTrazer }: { aoTrazer: () => void }) {
         }),
       })
       aoTrazer()
-    } catch {
-      setRecado({ tipo: 'erro', texto: 'Não deu para abrir a cópia neste navegador.' })
+    } catch (erro) {
+      // as simulações entram todas juntas: se uma não coube, nenhuma ficou
+      const semEspaco = (erro as DOMException | null)?.name === 'QuotaExceededError'
+      setRecado({
+        tipo: 'erro',
+        texto: semEspaco
+          ? 'Faltou espaço neste aparelho, e nada da cópia foi trazido. Libere espaço e abra a cópia de novo.'
+          : 'Não deu para abrir a cópia neste navegador. Nada mudou neste aparelho.',
+      })
     }
   }
 
