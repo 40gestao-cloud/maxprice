@@ -52,13 +52,16 @@ function trechoInserido(e: ChangeEvent<HTMLInputElement>) {
     if (antes === null || antes.startsWith(data)) return null
     if (data.startsWith(antes) && data.length - antes.length < 2) return null
   } else if (!/^insert(Text|FromDrop|ReplacementText)$/.test(inputType ?? '')) return null
-  // o campo tira a quebra de linha; `data` ainda tem
-  const noCampo = data.replace(/[\r\n]/g, '')
-  const fim = e.target.selectionEnd ?? e.target.value.length
   // valor arrastado fica selecionado: o fim é o do trecho, nos dois casos
-  const inicio = fim - noCampo.length
-  if (inicio < 0 || e.target.value.slice(inicio, fim) !== noCampo) return null
-  return { texto: data.trim(), inicio, fim }
+  const fim = e.target.selectionEnd ?? e.target.value.length
+  // `data` ainda tem a quebra de linha, que o campo tira ou, no Firefox, troca por espaço
+  for (const noCampo of [data.replace(/[\r\n]/g, ''), data.replace(/\r\n?|\n/g, ' ')]) {
+    const inicio = fim - noCampo.length
+    if (inicio >= 0 && e.target.value.slice(inicio, fim) === noCampo) {
+      return { texto: data.trim(), inicio, fim }
+    }
+  }
+  return null
 }
 
 /** O que mudou num campo de quantidade ou percentual, com dois números sempre à vista. */
