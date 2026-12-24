@@ -3,7 +3,7 @@
 // Os erros do custo são simulados refazendo a conta com os dados que o aluno
 // teria esquecido. Assim a causa sai do mesmo motor, sem fórmula repetida.
 import { centavos, Decimal, UM } from '../core'
-import { custoDaConta, enxuto, lerBR, porcento, reais } from '../lib/numeros'
+import { contaDaCalculadora, enxuto, lerBR, porcento, reais } from '../lib/numeros'
 import type { Campos, Item } from '../simulacao/campos'
 import { precoDosCampos } from '../simulacao/interpretar'
 import type { Nicho } from '../simulacao/nichos'
@@ -151,7 +151,7 @@ export function passosDoCaso(nicho: Nicho, campos: Campos): Passo[] {
   const preco = memoria.precoAoCliente
   const custo = centavos(custoTotal)
   // o custo com as casas que o aluno precisa para a divisão bater na calculadora
-  const custoExato = custoDaConta(custoTotal, divisor)
+  const custoExato = contaDaCalculadora(custoTotal, divisor).custo
   const lucroExato = centavos(preco.times(lucroPct))
   const porHora = campos.metodo_fixo === 'hora' || campos.metodo_fixo === 'hora_mes'
 

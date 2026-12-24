@@ -174,8 +174,9 @@ export function comCustoFixoEmReais(base: BasePreco, { linhas }: Memoria): BaseP
 }
 
 /**
- * O menor preço que não dá prejuízo, com o custo fixo em reais do preço calculado.
- * É o preço com lucro zero: o centavo que o arredondamento criaria sai na memória.
+ * O preço com lucro zero, com o custo fixo em reais do preço calculado: a mesma
+ * divisão que o aluno faz na calculadora. O arredondamento das parcelas ainda pode
+ * deixar um centavo ao testar este preço; a tela trata como empate.
  */
 export function precoMinimo(base: BasePreco, referencia: Memoria): Resultado<Decimal> {
   const presa = comCustoFixoEmReais(base, referencia)

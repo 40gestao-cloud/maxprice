@@ -7,10 +7,11 @@ import { CriarCopia } from '../componentes/CriarCopia'
 import { Icone } from '../componentes/Icone'
 import { nomeDe } from '../componentes/LinhaSimulacao'
 import { partesDe } from '../componentes/partesDoPreco'
+import { SemAcesso } from '../componentes/SemAcesso'
 import { compararLados, conclusao, type Lado } from '../lib/comparar'
 import { ehValorLongo, reais } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
-import { abrir, listar, type Simulacao } from '../lib/simulacoes'
+import { aoMudarEmOutraAba, listar, type Simulacao } from '../lib/simulacoes'
 import { custosFixosDoMes, precoDosCampos } from '../simulacao/interpretar'
 import { NICHOS } from '../simulacao/nichos'
 
@@ -28,19 +29,19 @@ export function Comparar({ a, b }: Props) {
   const [falhou, setFalhou] = useState(false)
 
   useEffect(() => {
-    listar().then(setLista, () => setFalhou(true))
+    const ler = () => void listar().then(setLista, () => setFalhou(true))
+    ler()
+    // mudou ou foi apagada em outra aba: os dois lados acompanham
+    return aoMudarEmOutraAba(ler)
   }, [])
 
-  // a recém-aberta ainda pode não estar na lista: abre direto pelo id
-  const [simA, setSimA] = useState<Simulacao | null | undefined>(undefined)
-  useEffect(() => {
-    abrir(a).then(setSimA, () => setSimA(null))
-  }, [a])
-
+  // a que já está na tela continua, mesmo que uma leitura de depois falhe
+  if (!lista) return falhou ? <SemAcesso /> : null
+  const simA = lista.find((s) => s.id === a)
+  const simB = b ? lista.find((s) => s.id === b) : undefined
   // a original foi apagada, mas a cópia segue aqui: compara com ela
-  const simB = b ? lista?.find((s) => s.id === b) : undefined
-  if (simA === null && simB) return <Escolher base={simB} lista={lista ?? []} semOriginal />
-  if (falhou || (simA === null && (lista || !b))) {
+  if (!simA && simB) return <Escolher base={simB} lista={lista} semOriginal />
+  if (!simA) {
     return (
       <Vazio
         icone="simulacoes"
@@ -54,9 +55,7 @@ export function Comparar({ a, b }: Props) {
       </Vazio>
     )
   }
-  if (!lista || !simA) return null
-
-  if (!b || !simB) return <Escolher base={simA} lista={lista} />
+  if (!simB) return <Escolher base={simA} lista={lista} />
   return <LadoALado simA={simA} simB={simB} />
 }
 

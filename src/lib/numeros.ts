@@ -1,12 +1,27 @@
 // Números do jeito que se escreve no Brasil, na entrada e na tela.
 import { Decimal } from '../core'
 
+/** Espaço no lugar do ponto de milhar: "1 234,56". Quebra de linha e tabulação não valem. */
+const MILHAR_COM_ESPACO = /^\D*\d{1,3}([^\S\t\r\n]\d{3})+([.,]\d+)?\D*$/
+
+/** "10 20", ou duas células da planilha: são dois números, e não 1020. */
+export const saoDoisNumeros = (texto: string) =>
+  /\d\s+\d/.test(texto) && !MILHAR_COM_ESPACO.test(texto)
+
+/**
+ * Dois números colados num campo só: ficam à vista como vieram, com "; " entre
+ * eles, e a conta aponta o erro.
+ */
+export const separarNumeros = (texto: string) =>
+  texto.replace(/(\d)\s+(?=\d)/g, '$1; ').replace(/\s+/g, ' ')
+
 /**
  * "1.234,56" → "1234.56". Devolve null quando não dá para entender.
  * Sem vírgula, ponto seguido de 3 algarismos é milhar ("1.500" = mil e quinhentos);
  * "0.125" e "1.5" são decimais. Sem nada antes da vírgula ou do ponto, é zero: ",5" = 0,5.
  */
 export function lerBR(texto: string): string | null {
+  if (saoDoisNumeros(texto)) return null
   const t = texto.replace(/R\$|%|\s/g, '')
   if (/^-?\d+(,\d+)?$/.test(t)) return t.replace(',', '.')
   if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) return t.replaceAll('.', '').replace(',', '.')
@@ -33,18 +48,25 @@ export function reais(valor: Decimal, casas = 2): string {
 export const ehValorLongo = (valor: Decimal) => valor.abs().greaterThanOrEqualTo(1_000_000)
 
 /**
- * O custo com as casas que bastam para "custo ÷ divisor" dar o preço na calculadora
- * do aluno: em centavos quando ele é exato, mais casas só quando fazem falta.
+ * As casas que bastam para "custo ÷ divisor" dar o preço na calculadora do aluno:
+ * o custo em centavos quando ele é exato e o divisor com até 6 casas; mais só
+ * quando fazem falta, como num preço de muitos milhares de reais.
  */
-export function custoDaConta(custo: Decimal, divisor: Decimal): string {
-  const visto = divisor.toDecimalPlaces(6)
+export function contaDaCalculadora(
+  custo: Decimal,
+  divisor: Decimal,
+): { custo: string; casas: number } {
   const preco = custo.dividedBy(divisor).toFixed(2)
-  const casas = [2, 4, 6].find(
-    (n) =>
-      (n > 2 || custo.equals(custo.toDecimalPlaces(2))) &&
-      custo.toDecimalPlaces(n).dividedBy(visto).toFixed(2) === preco,
-  )
-  return reais(custo, casas ?? 6)
+  for (const casas of [6, 8, 10, 12]) {
+    const visto = divisor.toDecimalPlaces(casas)
+    const doCusto = [2, 4, 6, 8].find(
+      (n) =>
+        (n > 2 || custo.equals(custo.toDecimalPlaces(2))) &&
+        custo.toDecimalPlaces(n).dividedBy(visto).toFixed(2) === preco,
+    )
+    if (doCusto) return { custo: reais(custo, doCusto), casas }
+  }
+  return { custo: reais(custo, 8), casas: 12 }
 }
 
 /** Até `casas` casas, sem zeros sobrando: 0,51 · 0,44272 */
@@ -106,8 +128,7 @@ export function paraDigitarReais(texto: string): string {
  * sobra daria outro número sem a pessoa perceber.
  */
 export function lerColado(texto: string): string | null {
-  // dois números, como duas células da planilha, não são um só; "1 234,56" é
-  if (/\d\s+\d/.test(texto) && !/^\D*\d{1,3}([^\S\t\r\n]\d{3})+(,\d+)?\D*$/.test(texto)) return null
+  if (saoDoisNumeros(texto)) return null
   const t = texto.replace(/R\$|\s/g, '').replace(/\D+$/, '')
   const emIngles = /^[1-9]\d{0,2}((,\d{3})+\.\d+|(,\d{3}){2,})$/.test(t)
   const lido = lerBR(emIngles ? t.replaceAll(',', '') : t)

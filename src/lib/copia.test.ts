@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { casoPorId } from '../casos/casos'
-import { gerarCopia, lerCopia, nomeDoArquivo, TAMANHO_MAXIMO } from './copia'
+import { gerarCopia, lerCopia, nomeDoArquivo, recadoDaCopia, TAMANHO_MAXIMO } from './copia'
 import { novaSimulacao, type Simulacao } from './simulacoes'
 
 const cafe = casoPorId('cafe')!
@@ -11,8 +11,8 @@ const uma = (mudanca: Partial<Simulacao> = {}): Simulacao => ({
 })
 
 describe('cópia de segurança', () => {
-  it('volta igual: simulações, quem mandou, a original e o placar', () => {
-    const s = [uma({ autor: 'Ana' }), uma({ base: 'abc-1' })]
+  it('volta igual: simulações, a original e o placar', () => {
+    const s = [uma(), uma({ base: 'abc-1' })]
     const lida = lerCopia(gerarCopia(s, { cafe: { acertos: 4, total: 5 } }))
     expect(lida).toEqual({
       simulacoes: s,
@@ -48,7 +48,7 @@ describe('cópia de segurança', () => {
     expect(lida.ignoradas).toBe(4)
   })
 
-  it('limpa campos, datas, autor e placar estranhos', () => {
+  it('limpa campos, datas e placar estranhos', () => {
     const arquivo = {
       app: 'maxprice',
       versao: 1,
@@ -87,16 +87,53 @@ describe('cópia de segurança', () => {
   })
 })
 
-describe('cópia de segurança com desafios', () => {
-  it('guarda o gabarito e o enunciado; recusa marca de gabarito em recebida', () => {
-    const gabarito = uma({ desafio: 'd1', gabarito: true, enunciado: 'Use 20%.' })
-    const recebida = uma({ desafio: 'd1', gabarito: true, autor: 'Bia' })
-    const estranha = uma({ desafio: '<x>' as string, gabarito: true })
-    const lida = lerCopia(gerarCopia([gabarito, recebida, estranha], {}))
-    const [g, r, e] = lida!.simulacoes
-    expect(g).toMatchObject({ desafio: 'd1', gabarito: true, enunciado: 'Use 20%.' })
-    expect(r?.gabarito).toBeUndefined()
-    expect(e?.desafio).toBeUndefined()
-    expect(e?.gabarito).toBeUndefined()
+describe('cópias grandes ou antigas', () => {
+  it('mais de 2.000 simulações voltam todas, sem "defeito" nenhum', () => {
+    const lida = lerCopia(
+      gerarCopia(
+        Array.from({ length: 2500 }, () => uma()),
+        {},
+      ),
+    )!
+    expect(lida.simulacoes).toHaveLength(2500)
+    expect(lida.ignoradas).toBe(0)
+  })
+
+  it('a de antes, com nome de quem mandou e desafio, volta como simulação comum', () => {
+    const s = uma()
+    const antiga = { ...s, autor: 'Ana', feitaEm: 5, desafio: 'd1', gabarito: true, enunciado: 'x' }
+    expect(lerCopia(gerarCopia([antiga], {}))!.simulacoes).toEqual([s])
+  })
+})
+
+describe('o que dizer depois de abrir a cópia', () => {
+  const nada = {
+    trazidas: 0,
+    jaEstavam: 0,
+    ignoradas: 0,
+    casos: 0,
+    temPlacar: false,
+    placarFalhou: false,
+  }
+  it.each([
+    [{ trazidas: 1 }, '1 simulação trazida.'],
+    [{ jaEstavam: 1, temPlacar: true }, '0 simulações trazidas, 1 já estava aqui.'],
+    [
+      { trazidas: 3, jaEstavam: 2, ignoradas: 1 },
+      '3 simulações trazidas, 2 já estavam aqui, 1 com defeito ficou de fora.',
+    ],
+    [
+      { trazidas: 1, casos: 2, temPlacar: true },
+      '1 simulação trazida. Treinar: 2 casos atualizados.',
+    ],
+    [{ casos: 1, temPlacar: true }, 'Treinar: 1 caso atualizado.'],
+    [{ temPlacar: true }, 'O progresso do Treinar desta cópia já estava aqui.'],
+    [
+      { trazidas: 1, temPlacar: true, placarFalhou: true },
+      '1 simulação trazida. Este navegador não deixou guardar o progresso do Treinar.',
+    ],
+    [{}, 'Esta cópia está vazia.'],
+  ])('%o', (r, texto) => {
+    expect(recadoDaCopia({ ...nada, ...r })).toBe(texto)
   })
 })

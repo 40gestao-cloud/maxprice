@@ -16,12 +16,8 @@ export type Rota =
   | { tela: 'nova'; nicho: Nicho; caso?: string; semente?: number }
   | { tela: 'dados'; id: string; etapa: number }
   | { tela: 'resultado'; id: string }
-  /** simulação recebida por link: guarda no aparelho e mostra o preço */
-  | { tela: 'abrir'; nicho: Nicho; pacote: string }
   /** duas simulações lado a lado; sem `b`, escolhe com qual comparar */
   | { tela: 'comparar'; a: string; b?: string }
-  /** desafio que o professor mandou para a turma */
-  | { tela: 'desafio'; nicho: Nicho; pacote: string }
 
 export function lerRota(hash: string): Rota {
   const [, tela, id, etapa, extra] = hash.replace(/^#/, '').split('/')
@@ -47,8 +43,6 @@ export function lerRota(hash: string): Rota {
     return { tela, id, etapa: n >= 1 && n <= 4 ? Math.floor(n) - 1 : 0 }
   }
   if (tela === 'resultado' && id) return { tela, id }
-  if (tela === 'abrir' && ehNicho(id) && etapa) return { tela, nicho: id, pacote: etapa }
-  if (tela === 'desafio' && ehNicho(id) && etapa) return { tela, nicho: id, pacote: etapa }
   if (tela === 'comparar' && id) return etapa ? { tela, a: id, b: etapa } : { tela, a: id }
   return { tela: 'inicio' }
 }

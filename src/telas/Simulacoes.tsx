@@ -8,19 +8,9 @@ import { CopiaDeSeguranca } from '../componentes/CopiaDeSeguranca'
 import { Icone } from '../componentes/Icone'
 import { nomeDe } from '../componentes/LinhaSimulacao'
 import { partesDe } from '../componentes/partesDoPreco'
-import { Recebidas } from '../componentes/Recebidas'
 import { porcento, reais } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
-import { apagarNome, nomeGuardado } from '../lib/nome'
-import {
-  aoMudarEmOutraAba,
-  apagar,
-  apagarTudo,
-  apagarVarias,
-  foiRecebida,
-  listar,
-  type Simulacao,
-} from '../lib/simulacoes'
+import { aoMudarEmOutraAba, apagar, apagarTudo, listar, type Simulacao } from '../lib/simulacoes'
 import { apagarProgresso, lerProgresso } from '../lib/treino'
 import { precoDosCampos } from '../simulacao/interpretar'
 import { IDS_NICHOS, type Nicho, NICHOS } from '../simulacao/nichos'
@@ -29,7 +19,7 @@ import { IDS_NICHOS, type Nicho, NICHOS } from '../simulacao/nichos'
 const SERVE_PARA = [
   { icone: 'simulacoes', texto: 'Voltar e mudar a conta' },
   { icone: 'comparar', texto: 'Comparar dois cenários' },
-  { icone: 'compartilhar', texto: 'Mandar para o professor' },
+  { icone: 'imprimir', texto: 'Imprimir a conta' },
 ] as const
 
 /**
@@ -63,7 +53,7 @@ function PastaVazia() {
           </p>
           <nav aria-label="Começar um preço" className="mt-6">
             <p className="font-extrabold">Começar por</p>
-            <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <ul className="mt-3 grid grid-cols-2 gap-3 min-[1500px]:grid-cols-4">
               {IDS_NICHOS.map((n) => (
                 <li key={n} data-nicho={n}>
                   <a
@@ -119,7 +109,7 @@ const quando = new Intl.DateTimeFormat('pt-BR', {
 export function Simulacoes() {
   const [lista, setLista] = useState<Simulacao[] | null>(null)
   const [falhou, setFalhou] = useState(false)
-  const [confirmar, setConfirmar] = useState<Simulacao | 'tudo' | 'recebidas' | null>(null)
+  const [confirmar, setConfirmar] = useState<Simulacao | 'tudo' | null>(null)
   const [filtro, setFiltro] = useState<Nicho | null>(null)
 
   useEffect(() => {
@@ -130,14 +120,11 @@ export function Simulacoes() {
 
   const recarregar = () => listar().then(setLista, () => setFalhou(true))
 
-  const remover = async (alvo: Simulacao | 'tudo' | 'recebidas') => {
+  const remover = async (alvo: Simulacao | 'tudo') => {
     try {
       if (alvo === 'tudo') {
         apagarProgresso()
-        apagarNome()
         await apagarTudo()
-      } else if (alvo === 'recebidas') {
-        await apagarVarias(recebidas.map((r) => r.id))
       } else {
         await apagar(alvo.id)
       }
@@ -152,13 +139,10 @@ export function Simulacoes() {
     }
   }
 
-  // as que chegaram por link ficam na caixa do professor, fora dos cartões
-  const recebidas = lista?.filter(foiRecebida) ?? []
-  const minhas = lista?.filter((s) => !foiRecebida(s)) ?? []
-  // quem só treinou, ou só deixou o nome, também tem o que apagar
+  const minhas = lista ?? []
+  // quem só treinou também tem o que apagar
   const carregou = lista !== null || falhou
-  const temOQueLimpar =
-    carregou && (!!lista?.length || Object.keys(lerProgresso()).length > 0 || nomeGuardado() !== '')
+  const temOQueLimpar = carregou && (!!lista?.length || Object.keys(lerProgresso()).length > 0)
   const areas = IDS_NICHOS.filter((n) => minhas.some((s) => s.nicho === n))
   // a área filtrada pode ficar vazia depois de apagar
   const ativo = filtro && areas.includes(filtro) ? filtro : null
@@ -217,14 +201,6 @@ export function Simulacoes() {
               </li>
             ))}
           </ul>
-          {recebidas.length > 0 && (
-            <Recebidas
-              recebidas={recebidas}
-              minhas={minhas}
-              aoApagar={(r) => setConfirmar(r)}
-              aoApagarTodas={() => setConfirmar('recebidas')}
-            />
-          )}
         </>
       )}
       {/* num lugar só, com ou sem simulações: o recado de "trazidas" não some
@@ -257,22 +233,14 @@ export function Simulacoes() {
       )}
       {confirmar && (
         <Confirmar
-          titulo={
-            confirmar === 'tudo'
-              ? 'Limpar este aparelho?'
-              : confirmar === 'recebidas'
-                ? 'Apagar as recebidas?'
-                : `Apagar “${nomeDe(confirmar)}”${confirmar.autor ? ` de ${confirmar.autor}` : ''}?`
-          }
+          titulo={confirmar === 'tudo' ? 'Limpar este aparelho?' : `Apagar “${nomeDe(confirmar)}”?`}
           acao={confirmar === 'tudo' ? 'Apagar tudo' : 'Apagar'}
           aoConfirmar={() => void remover(confirmar)}
           aoFechar={() => setConfirmar(null)}
         >
           {confirmar === 'tudo'
-            ? 'As simulações, o progresso do Treinar e o seu nome salvos aqui serão apagados. Não dá para desfazer.'
-            : confirmar === 'recebidas'
-              ? `${recebidas.length === 1 ? 'A simulação que chegou da turma será apagada' : `As ${recebidas.length} simulações que chegaram da turma serão apagadas`}. As suas ficam. Não dá para desfazer.`
-              : 'Não dá para desfazer.'}
+            ? 'As simulações e o progresso do Treinar salvos aqui serão apagados. Não dá para desfazer.'
+            : 'Não dá para desfazer.'}
         </Confirmar>
       )}
     </>

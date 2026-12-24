@@ -14,6 +14,9 @@ const MEDIDAS = {
 }
 export const medidaDe = (i: Item) => MEDIDAS[i.unidade as keyof typeof MEDIDAS] ?? MEDIDAS.kg
 
+/** Bem mais que uma receita usa, e pouco para a cópia de segurança levar inteira. */
+const MAXIMO_DE_ITENS = 60
+
 type Props = { nicho: Nicho; itens: Item[]; erros: Erros; aoMudar: (itens: Item[]) => void }
 
 export function Itens({ nicho, itens, erros, aoMudar }: Props) {
@@ -124,13 +127,18 @@ export function Itens({ nicho, itens, erros, aoMudar }: Props) {
       {erros.itens && <p className="mt-2 text-sm font-bold text-erro">{erros.itens}</p>}
       <Botao
         estilo="secundario"
-        className="mt-3"
+        className="mt-3 disabled:opacity-50"
         data-erro={erros.itens ? '' : undefined}
+        disabled={itens.length >= MAXIMO_DE_ITENS}
         onClick={() => aoMudar([...itens, { ...ITEM_VAZIO }])}
       >
         <Icone nome="mais" className="size-5" />
         {receita ? 'Adicionar ingrediente' : 'Adicionar produto'}
       </Botao>
+      <p role="status" className="mt-2 text-sm text-secundario empty:hidden">
+        {itens.length >= MAXIMO_DE_ITENS &&
+          `Cabem até ${MAXIMO_DE_ITENS} ${receita ? 'ingredientes' : 'produtos'} em cada conta.`}
+      </p>
     </fieldset>
   )
 }

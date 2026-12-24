@@ -35,15 +35,17 @@ export function lerProgresso(): Progresso {
   }
 }
 
-/** Guarda o placar, sem apagar um melhor que já estava lá. */
-export function guardarPlacar(id: string, placar: Placar) {
+/** Guarda o placar, sem apagar um melhor que já estava lá. Diz como terminou. */
+export function guardarPlacar(id: string, placar: Placar): 'guardou' | 'jaEstava' | 'falhou' {
   const progresso = lerProgresso()
   const antes = progresso[id]
-  if (antes && antes.acertos >= placar.acertos) return
+  if (antes && antes.acertos >= placar.acertos) return 'jaEstava'
   try {
     localStorage.setItem(CHAVE, JSON.stringify({ ...progresso, [id]: placar }))
+    return 'guardou'
   } catch {
     // sem armazenamento, o treino funciona do mesmo jeito
+    return 'falhou'
   }
 }
 

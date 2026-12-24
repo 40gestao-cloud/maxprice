@@ -1,7 +1,7 @@
 // O mesmo caso com outros números, para a turma não copiar a resposta do colega.
 //
 // O sorteio parte de uma semente: o mesmo número dá sempre os mesmos valores,
-// então a página recarregada e o telão do professor mostram a mesma conta.
+// então a página recarregada e o telão do orientador mostram a mesma conta.
 // Só mudam valores em reais e percentuais. Quantidades, tempos, pesos e o jeito
 // de calcular ficam como no caso, porque são eles que ensinam o tema.
 import { Decimal, UM } from '../core'

@@ -1,4 +1,4 @@
-import { type FormEvent, Fragment, type ReactNode, useState } from 'react'
+import { type FormEvent, Fragment, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { Aviso, Botao, Painel, Titulo } from '../componentes/base'
@@ -31,13 +31,9 @@ type Props = {
   etapa: number
   campos: Campos
   aoMudar: (c: Campos) => void
-  /** conta que chegou por link: os campos aparecem, mas não mudam */
-  soParaVer?: boolean
-  /** logo abaixo do título: o enunciado do desafio */
-  antes?: ReactNode
 }
 
-export function Dados({ id, nicho, etapa, campos, aoMudar, soParaVer = false, antes }: Props) {
+export function Dados({ id, nicho, etapa, campos, aoMudar }: Props) {
   const etapas = NICHOS[nicho].etapas
   const [erros, setErros] = useState<Erros>({})
   const [problema, setProblema] = useState<string | null>(null)
@@ -45,10 +41,6 @@ export function Dados({ id, nicho, etapa, campos, aoMudar, soParaVer = false, an
 
   const continuar = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
-    // só vendo: passa pelas etapas sem cobrar o que o aluno deixou em branco
-    if (soParaVer) {
-      return irPara(ultima ? enderecos.resultado(id) : enderecos.dados(id, etapa + 1))
-    }
     const daEtapa = errosDaEtapa(nicho, etapa, campos)
     // desenha os erros antes de procurar o primeiro para receber o foco
     flushSync(() => {
@@ -84,7 +76,6 @@ export function Dados({ id, nicho, etapa, campos, aoMudar, soParaVer = false, an
   return (
     <>
       <Titulo nicho={nicho}>{etapas[etapa]}</Titulo>
-      {antes}
       <nav aria-label="Etapas" className="cartao mt-4 rounded-2xl bg-white px-2 py-3">
         <ol className="isolate grid grid-cols-4">
           {etapas.map((nome, i) => (
@@ -118,7 +109,7 @@ export function Dados({ id, nicho, etapa, campos, aoMudar, soParaVer = false, an
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
         <Painel>
           <form onSubmit={continuar} noValidate>
-            <fieldset disabled={soParaVer} className="grid min-w-0 gap-5 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-5 sm:grid-cols-2">
               {camposDaEtapa(nicho, etapa, campos).map((def) => (
                 <Fragment key={def.id}>
                   <Campo
@@ -135,7 +126,7 @@ export function Dados({ id, nicho, etapa, campos, aoMudar, soParaVer = false, an
                   )}
                 </Fragment>
               ))}
-            </fieldset>
+            </div>
             {problema && (
               <div className="mt-5">
                 <Aviso tipo="erro">{problema}</Aviso>

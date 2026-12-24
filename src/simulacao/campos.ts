@@ -110,7 +110,7 @@ const maoDeObra = (ajudaSalario: string, horas: string, ajudaHoras: string): Def
     rotulo: 'Como informar a mão de obra?',
     opcoes: [
       { valor: 'salario', rotulo: 'Pelo salário do mês', ajuda: 'O app calcula a hora.' },
-      { valor: 'hora', rotulo: 'Já sei a hora', ajuda: 'Dada pelo professor.' },
+      { valor: 'hora', rotulo: 'Já sei a hora', ajuda: 'Dada pelo orientador.' },
     ],
   },
   {
@@ -289,8 +289,8 @@ const custoFixo = (n: Nicho): DefCampo[] => {
       opcoes: [
         peloMes,
         porHora
-          ? { valor: 'hora', rotulo: 'Já sei a hora', ajuda: 'Dada pelo professor.' }
-          : { valor: 'percentual', rotulo: 'Já sei o percentual', ajuda: 'Dado pelo professor.' },
+          ? { valor: 'hora', rotulo: 'Já sei a hora', ajuda: 'Dada pelo orientador.' }
+          : { valor: 'percentual', rotulo: 'Já sei o percentual', ajuda: 'Dado pelo orientador.' },
         { valor: 'nenhum', rotulo: 'Sem custo fixo', ajuda: 'O lucro vai parecer maior.' },
       ],
     },
@@ -386,7 +386,7 @@ const venda = (n: Nicho): DefCampo[] => {
       tipo: 'escolha',
       rotulo: 'Qual é o imposto?',
       opcoes: [
-        { valor: 'percentual', rotulo: 'Percentual pronto', ajuda: 'Dado pelo professor.' },
+        { valor: 'percentual', rotulo: 'Percentual pronto', ajuda: 'Dado pelo orientador.' },
         { valor: 'mei', rotulo: 'MEI', ajuda: 'Paga DAS fixo, já no custo do mês.' },
         { valor: 'simples', rotulo: 'Simples Nacional', ajuda: 'Calcula a alíquota efetiva.' },
       ],

@@ -2,15 +2,14 @@
 // outro aparelho, ou guarda antes de limpar o navegador. Nada sai do aparelho
 // sem a pessoa baixar o arquivo; e o que entra é conferido campo a campo.
 import { ehNicho } from '../simulacao/nichos'
-import { dataDeFora, ehCodigoDeDesafio, LIMITE_DO_ENUNCIADO, limparCampos } from './compartilhar'
+import { limparCampos } from './limpar'
 import { type Simulacao, VISITANTE } from './simulacoes'
 import { limparProgresso, type Progresso } from './treino'
 
 const APP = 'maxprice'
 const VERSAO = 1
-/** Bem mais que uma turma inteira cabe aqui; acima disso não é cópia do app. */
-export const TAMANHO_MAXIMO = 5 * 1024 * 1024
-const MAXIMO_DE_SIMULACOES = 2000
+/** Cabem milhares de simulações. Baixar respeita o mesmo limite de abrir. */
+export const TAMANHO_MAXIMO = 20 * 1024 * 1024
 
 type Arquivo = {
   app: typeof APP
@@ -56,16 +55,8 @@ function lerSimulacao(bruta: unknown): Simulacao | null {
     criadaEm,
     atualizadaEm: data(s.atualizadaEm) ?? criadaEm,
   }
-  const autor = texto(typeof s.autor === 'string' ? s.autor.trim() : undefined, 60)
-  if (autor) lida.autor = autor
-  const feitaEm = dataDeFora(s.feitaEm)
-  if (feitaEm) lida.feitaEm = feitaEm
   const base = texto(s.base, 100)
   if (base) lida.base = base
-  if (ehCodigoDeDesafio(s.desafio)) lida.desafio = s.desafio
-  if (s.gabarito === true && lida.desafio && !lida.autor) lida.gabarito = true
-  const enunciado = texto(s.enunciado, LIMITE_DO_ENUNCIADO)
-  if (enunciado) lida.enunciado = enunciado
   return lida
 }
 
@@ -83,11 +74,44 @@ export function lerCopia(conteudo: string): CopiaLida | null {
   if (typeof bruto !== 'object' || bruto === null) return null
   const a = bruto as Partial<Arquivo>
   if (a.app !== APP || a.versao !== VERSAO || !Array.isArray(a.simulacoes)) return null
-  const lidas = a.simulacoes.slice(0, MAXIMO_DE_SIMULACOES).map(lerSimulacao)
+  const lidas = a.simulacoes.map(lerSimulacao)
   const simulacoes = lidas.filter((s): s is Simulacao => s !== null)
   return {
     simulacoes,
     treino: limparProgresso(a.treino),
     ignoradas: a.simulacoes.length - simulacoes.length,
   }
+}
+
+type Resumo = {
+  trazidas: number
+  jaEstavam: number
+  ignoradas: number
+  /** casos do Treinar que melhoraram, e se a cópia trazia algum */
+  casos: number
+  temPlacar: boolean
+  placarFalhou: boolean
+}
+
+/** O que dizer depois de abrir a cópia: as simulações e o Treinar, cada um na sua frase. */
+export function recadoDaCopia(r: Resumo): string {
+  const frases: string[] = []
+  if (r.trazidas + r.jaEstavam + r.ignoradas > 0) {
+    const partes = [r.trazidas === 1 ? '1 simulação trazida' : `${r.trazidas} simulações trazidas`]
+    if (r.jaEstavam > 0) {
+      partes.push(`${r.jaEstavam} já ${r.jaEstavam === 1 ? 'estava' : 'estavam'} aqui`)
+    }
+    if (r.ignoradas > 0) {
+      partes.push(`${r.ignoradas} com defeito ${r.ignoradas === 1 ? 'ficou' : 'ficaram'} de fora`)
+    }
+    frases.push(`${partes.join(', ')}.`)
+  }
+  if (r.placarFalhou) {
+    frases.push('Este navegador não deixou guardar o progresso do Treinar.')
+  } else if (r.casos > 0) {
+    frases.push(`Treinar: ${r.casos === 1 ? '1 caso atualizado' : `${r.casos} casos atualizados`}.`)
+  } else if (r.temPlacar && frases.length === 0) {
+    frases.push('O progresso do Treinar desta cópia já estava aqui.')
+  }
+  return frases.join(' ') || 'Esta cópia está vazia.'
 }

@@ -6,16 +6,16 @@ import { duplicar, type Simulacao } from '../lib/simulacoes'
 import { Aviso, Botao } from './base'
 import { Icone } from './Icone'
 
-type Props = { sim: Simulacao; rotulo: string; etapa?: number }
+type Props = { sim: Simulacao; rotulo: string }
 
-export function CriarCopia({ sim, rotulo, etapa = 0 }: Props) {
+export function CriarCopia({ sim, rotulo }: Props) {
   const [criando, setCriando] = useState(false)
   const [falhou, setFalhou] = useState(false)
   const criar = async () => {
     setCriando(true)
     setFalhou(false)
     try {
-      irPara(enderecos.dados((await duplicar(sim)).id, etapa))
+      irPara(enderecos.dados((await duplicar(sim)).id))
     } catch {
       setCriando(false)
       setFalhou(true)
@@ -35,18 +35,3 @@ export function CriarCopia({ sim, rotulo, etapa = 0 }: Props) {
     </>
   )
 }
-
-/** Na conta que chegou por link: dá para ver tudo, e mexer só numa cópia. */
-export const SoParaVer = ({ sim, etapa }: { sim: Simulacao; etapa: number }) => (
-  <section
-    aria-label="Conta recebida"
-    className="mt-3 rounded-2xl border-2 border-marca bg-white px-4 py-3"
-  >
-    <p className="flex items-center gap-2 font-extrabold text-marca">
-      <Icone nome="corrigir" className="size-5" />
-      {sim.autor ? `Conta de ${sim.autor}` : 'Conta recebida sem nome'}
-    </p>
-    <p className="mt-1">Os dados ficam como chegaram. Para mudar algum, use uma cópia.</p>
-    <CriarCopia sim={sim} rotulo="Criar cópia para mudar" etapa={etapa} />
-  </section>
-)

@@ -2,7 +2,7 @@
 // laboratório para casa ou guardar antes de limpar o navegador.
 import { type ChangeEvent, useRef, useState } from 'react'
 
-import { gerarCopia, lerCopia, nomeDoArquivo, TAMANHO_MAXIMO } from '../lib/copia'
+import { gerarCopia, lerCopia, nomeDoArquivo, recadoDaCopia, TAMANHO_MAXIMO } from '../lib/copia'
 import { listar, trazer } from '../lib/simulacoes'
 import { guardarPlacar, lerProgresso } from '../lib/treino'
 import { Aviso, Botao } from './base'
@@ -17,7 +17,14 @@ export function CopiaDeSeguranca({ aoTrazer }: { aoTrazer: () => void }) {
   const baixar = async () => {
     try {
       const conteudo = gerarCopia(await listar(), lerProgresso())
-      const url = URL.createObjectURL(new Blob([conteudo], { type: 'application/json' }))
+      const arquivo = new Blob([conteudo], { type: 'application/json' })
+      if (arquivo.size > TAMANHO_MAXIMO) {
+        return setRecado({
+          tipo: 'erro',
+          texto: 'São simulações demais para uma cópia só. Apague as que não usa e baixe de novo.',
+        })
+      }
+      const url = URL.createObjectURL(arquivo)
       const a = document.createElement('a')
       a.href = url
       a.download = nomeDoArquivo()
@@ -49,13 +56,19 @@ export function CopiaDeSeguranca({ aoTrazer }: { aoTrazer: () => void }) {
         })
       }
       const { trazidas, jaEstavam } = await trazer(lida.simulacoes)
-      for (const [id, placar] of Object.entries(lida.treino)) guardarPlacar(id, placar)
-      const partes = [
-        trazidas === 1 ? '1 simulação trazida' : `${trazidas} simulações trazidas`,
-        jaEstavam > 0 ? `${jaEstavam} já ${jaEstavam === 1 ? 'estava' : 'estavam'} aqui` : '',
-        lida.ignoradas > 0 ? `${lida.ignoradas} com defeito ficaram de fora` : '',
-      ].filter(Boolean)
-      setRecado({ tipo: 'ok', texto: `${partes.join(', ')}.` })
+      const placares = Object.entries(lida.treino).map(([id, placar]) => guardarPlacar(id, placar))
+      const placarFalhou = placares.includes('falhou')
+      setRecado({
+        tipo: placarFalhou ? 'erro' : 'ok',
+        texto: recadoDaCopia({
+          trazidas,
+          jaEstavam,
+          ignoradas: lida.ignoradas,
+          casos: placares.filter((x) => x === 'guardou').length,
+          temPlacar: placares.length > 0,
+          placarFalhou,
+        }),
+      })
       aoTrazer()
     } catch {
       setRecado({ tipo: 'erro', texto: 'Não deu para abrir a cópia neste navegador.' })

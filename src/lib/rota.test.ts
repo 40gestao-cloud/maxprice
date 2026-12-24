@@ -41,19 +41,15 @@ describe('rotas', () => {
     expect(lerRota(enderecos.resultado('x'))).toEqual({ tela: 'resultado', id: 'x' })
     expect(lerRota(enderecos.comparar('a'))).toEqual({ tela: 'comparar', a: 'a' })
     expect(lerRota(enderecos.comparar('a', 'b'))).toEqual({ tela: 'comparar', a: 'a', b: 'b' })
-    expect(lerRota('#/abrir/gastronomia_alimentacao/eyJ2Ijox')).toEqual({
-      tela: 'abrir',
-      nicho: 'gastronomia_alimentacao',
-      pacote: 'eyJ2Ijox',
-    })
   })
 
   it('endereço estranho cai no início', () => {
     expect(lerRota('')).toEqual({ tela: 'inicio' })
     expect(lerRota('#/qualquer')).toEqual({ tela: 'inicio' })
     expect(lerRota('#/area/padaria')).toEqual({ tela: 'inicio' })
-    expect(lerRota('#/abrir/padaria/eyJ2')).toEqual({ tela: 'inicio' })
-    expect(lerRota('#/abrir/comercio_varejo')).toEqual({ tela: 'inicio' })
+    // links de quando dava para mandar a conta ao professor
+    expect(lerRota('#/abrir/comercio_varejo/eyJ2Ijox')).toEqual({ tela: 'inicio' })
+    expect(lerRota('#/desafio/comercio_varejo/eyJ2Ijox')).toEqual({ tela: 'inicio' })
     expect(lerRota('#/comparar')).toEqual({ tela: 'inicio' })
   })
 

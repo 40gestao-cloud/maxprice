@@ -31,7 +31,7 @@ const DESTINOS: Destino[] = [
     rotulo: 'Minhas simulações',
     curto: 'Simulações',
     // a simulação aberta já está salva aqui
-    telas: ['simulacoes', 'nova', 'dados', 'resultado', 'abrir', 'comparar', 'desafio'],
+    telas: ['simulacoes', 'nova', 'dados', 'resultado', 'comparar'],
   },
 ]
 

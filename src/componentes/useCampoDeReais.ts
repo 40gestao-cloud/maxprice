@@ -20,10 +20,29 @@ import {
   marcasAntes,
   paraDigitarReais,
   posicaoDaMarca,
+  saoDoisNumeros,
+  separarNumeros,
 } from '../lib/numeros'
 
 /** O mesmo limite de quem digita nestes campos. */
 const MAXIMO_COLADO = 20
+
+const comOColado = (valor: string, inicio: number, fim: number, colado: string) =>
+  `${valor.slice(0, inicio)}${colado}${valor.slice(fim)}`.slice(0, MAXIMO_COLADO)
+
+/**
+ * Colar num campo de quantidade ou percentual. O navegador tira a quebra de linha,
+ * e duas células da planilha ("10" e "20") virariam 1020.
+ */
+export const aoColarNumero =
+  (valor: string, aoMudar: (v: string) => void) => (e: ClipboardEvent<HTMLInputElement>) => {
+    const texto = e.clipboardData.getData('text').trim()
+    if (!saoDoisNumeros(texto)) return
+    e.preventDefault()
+    const inicio = e.currentTarget.selectionStart ?? valor.length
+    const fim = e.currentTarget.selectionEnd ?? inicio
+    aoMudar(comOColado(valor, inicio, fim, separarNumeros(texto)))
+  }
 
 export type PropsDeReais = {
   ref: RefObject<HTMLInputElement | null>
@@ -123,11 +142,8 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
       const inicio = el.selectionStart ?? valor.length
       const fim = el.selectionEnd ?? inicio
       if (colado === null) {
-        // não dá para usar: fica à vista como veio, e a conta aponta o erro.
-        // Dois números ganham "; " entre eles: só com espaço, seriam lidos como um
-        const visto = texto.replace(/(\d)\s+(?=\d)/g, '$1; ').replace(/\s+/g, ' ')
-        const cru = `${valor.slice(0, inicio)}${visto}${valor.slice(fim)}`.slice(0, MAXIMO_COLADO)
-        if (texto !== '') aoMudar(cru)
+        // não dá para usar: fica à vista como veio, e a conta aponta o erro
+        if (texto !== '') aoMudar(comOColado(valor, inicio, fim, separarNumeros(texto)))
         return
       }
       trocar(`${valor.slice(0, inicio)}${colado}${valor.slice(fim)}`, inicio + colado.length)

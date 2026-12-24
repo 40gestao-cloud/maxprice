@@ -6,6 +6,7 @@ import {
   Aviso,
   Botao,
   classesBotao,
+  Confirmar,
   Painel,
   Situacao,
   SubTitulo,
@@ -14,16 +15,15 @@ import {
 } from '../componentes/base'
 import { Etiqueta } from '../componentes/Etiqueta'
 import { FichaDoCaso } from '../componentes/FichaDoCaso'
-import { useCampoDeReais } from '../componentes/useCampoDeReais'
+import { aoColarNumero, useCampoDeReais } from '../componentes/useCampoDeReais'
 import { Icone } from '../componentes/Icone'
 import { type Caso, CASOS, casosDoNicho } from '../casos/casos'
 import { casoDoTreino, novaSemente } from '../casos/variar'
 import { type Avaliacao, avaliar, type IdPasso, passosDoCaso } from '../casos/diagnostico'
 import { lerBR } from '../lib/numeros'
-import { MandarAoProfessor } from '../componentes/Compartilhar'
-import { resumoDoPlacar } from '../lib/placar'
 import { enderecos } from '../lib/rota'
 import {
+  apagarProgresso,
   type Fim,
   guardarAndamento,
   guardarPlacar,
@@ -36,7 +36,13 @@ import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
 const PASSOS: IdPasso[] = ['custo', 'percentuais', 'divisor', 'preco', 'lucro']
 
 export function Casos() {
-  const [progresso] = useState(lerProgresso)
+  const [progresso, setProgresso] = useState(lerProgresso)
+  const [confirmar, setConfirmar] = useState(false)
+  // o botão que abriu a janela some junto com o placar: o foco vai para o título
+  const [zerou, setZerou] = useState(false)
+  useEffect(() => {
+    if (zerou) document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
+  }, [zerou])
   const feitos = CASOS.filter((c) => progresso[c.id]).length
   const proximo = CASOS.find((c) => !progresso[c.id])
   return (
@@ -90,18 +96,27 @@ export function Casos() {
             </p>
           )}
           {feitos > 0 && (
-            <MandarAoProfessor
-              estilo="contorno"
-              rotulo="Mandar o placar"
-              explicacao="Vai quantos casos você fez e quantas respostas acertou de primeira."
-              montar={(nome) => {
-                const texto = resumoDoPlacar(progresso, nome)
-                return { previa: texto.replaceAll('*', ''), mensagem: texto }
-              }}
-            />
+            <Botao estilo="contorno" onClick={() => setConfirmar(true)}>
+              Zerar o progresso
+            </Botao>
           )}
         </div>
       </section>
+      {confirmar && (
+        <Confirmar
+          titulo="Zerar o progresso?"
+          acao="Zerar"
+          aoConfirmar={() => {
+            apagarProgresso()
+            setProgresso({})
+            setZerou(true)
+          }}
+          aoFechar={() => setConfirmar(false)}
+        >
+          Os casos feitos neste aparelho voltam para “Não feito”. As simulações ficam. Não dá para
+          desfazer.
+        </Confirmar>
+      )}
 
       {/* em tela larga, duas áreas lado a lado: a lista não desce sem fim */}
       <div className="mt-8 grid gap-8 min-[1400px]:grid-cols-2">
@@ -221,6 +236,7 @@ function Exercicio({ caso }: { caso: Caso }) {
   const [texto, setTexto] = useState('')
   const [tentativas, setTentativas] = useState(inicial.tentativas)
   const [retorno, setRetorno] = useState<Avaliacao | null>(null)
+  const [semSalvar, setSemSalvar] = useState(false)
   const [rever, setRever] = useState<string[]>(inicial.rever)
   useEffect(
     () => guardarAndamento(chave, passos.length, { fins, tentativas, rever }),
@@ -230,7 +246,12 @@ function Exercicio({ caso }: { caso: Caso }) {
   const deReais = useCampoDeReais(texto, setTexto)
 
   const fechar = (fim: Fim) => {
-    setFins([...fins, fim])
+    const novos = [...fins, fim]
+    setFins(novos)
+    if (novos.length === passos.length) {
+      const acertos = novos.filter((f) => f === 'primeira').length
+      setSemSalvar(guardarPlacar(caso.id, { acertos, total: novos.length }) === 'falhou')
+    }
     setTexto('')
     setTentativas(0)
     setRetorno(null)
@@ -263,7 +284,15 @@ function Exercicio({ caso }: { caso: Caso }) {
       <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <FichaDoCaso caso={caso} />
         <div className="grid min-w-0 grid-cols-1 gap-4">
-          {!atual && <Fechamento caso={caso} fins={fins} rever={rever} aoRecomecar={recomecar} />}
+          {!atual && (
+            <Fechamento
+              caso={caso}
+              fins={fins}
+              rever={rever}
+              semSalvar={semSalvar}
+              aoRecomecar={recomecar}
+            />
+          )}
           {fins.length > 0 && (
             <ol className="cartao divide-y divide-linha rounded-2xl bg-white px-4 sm:px-6">
               {fins.map((fim, i) => {
@@ -334,6 +363,7 @@ function Exercicio({ caso }: { caso: Caso }) {
                     id="resposta"
                     value={texto}
                     onChange={(e) => setTexto(e.target.value)}
+                    onPaste={aoColarNumero(texto, setTexto)}
                     inputMode="decimal"
                     autoComplete="off"
                     maxLength={20}
@@ -417,17 +447,19 @@ function Sorteio({ caso }: { caso: Caso }) {
   )
 }
 
-type PropsFechamento = { caso: Caso; fins: Fim[]; rever: string[]; aoRecomecar: () => void }
+type PropsFechamento = {
+  caso: Caso
+  fins: Fim[]
+  rever: string[]
+  semSalvar: boolean
+  aoRecomecar: () => void
+}
 
-function Fechamento({ caso, fins, rever, aoRecomecar }: PropsFechamento) {
+function Fechamento({ caso, fins, rever, semSalvar, aoRecomecar }: PropsFechamento) {
   const dePrimeira = fins.filter((f) => f === 'primeira').length
   const placar = useRef<HTMLParagraphElement>(null)
   // traz o resultado para a tela e faz o leitor de tela anunciar
   useEffect(() => placar.current?.focus(), [])
-  useEffect(
-    () => guardarPlacar(caso.id, { acertos: dePrimeira, total: fins.length }),
-    [caso.id, dePrimeira, fins.length],
-  )
   // pelo id: o caso sorteado é uma cópia, com outros números
   const proximo = CASOS[(CASOS.findIndex((c) => c.id === caso.id) + 1) % CASOS.length]!
   return (
@@ -450,6 +482,11 @@ function Fechamento({ caso, fins, rever, aoRecomecar }: PropsFechamento) {
           ))}
         </span>
       </Etiqueta>
+      {semSalvar && (
+        <Aviso tipo="aviso">
+          Este navegador não deixou guardar o resultado. Na lista, este caso não muda.
+        </Aviso>
+      )}
       <Painel>
         {rever.length > 0 ? (
           <>

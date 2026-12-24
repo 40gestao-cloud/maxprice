@@ -1,24 +1,28 @@
 // @vitest-environment jsdom
 // Os caminhos principais de quem usa o app, do jeito que a pessoa faz: tocando.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { clear, createStore, set } from 'idb-keyval'
+import { clear, createStore, get, set } from 'idb-keyval'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { casoPorId } from '../casos/casos'
-import { empacotar, empacotarDesafio } from '../lib/compartilhar'
-import { listar, nomeDaCopia, novaSimulacao, salvar, type Simulacao } from '../lib/simulacoes'
+import {
+  listar,
+  nomeDaCopia,
+  novaSimulacao,
+  salvar,
+  type Simulacao,
+  tirarRestosDoEnvio,
+} from '../lib/simulacoes'
 import { copiarTexto } from '../lib/copiarTexto'
 import { Comparar } from './Comparar'
-import { Desafio } from './Desafio'
-import { Inicio } from './Inicio'
 import { Resultado } from './Resultado'
 import { Simulacoes } from './Simulacoes'
 import { useState } from 'react'
 
 import { Entrada } from '../componentes/Campo'
 import { ErroNaTela } from '../componentes/ErroNaTela'
-import { Receber, Simulador } from './Simulador'
-import { Treino } from './Treino'
+import { Simulador } from './Simulador'
+import { Casos, Treino } from './Treino'
 
 const cafe = casoPorId('cafe')!
 const corte = casoPorId('corte')!
@@ -63,43 +67,20 @@ describe('Minhas simulações', () => {
   })
 })
 
-describe('Mandar para o professor', () => {
-  it('monta a mensagem com o nome, o resumo e o link', async () => {
-    const copiar = vi.fn(() => Promise.resolve())
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: copiar },
-      configurable: true,
-    })
-    const s = await guardada(cafe)
-    render(<Resultado sim={s} aoMudar={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Mandar para o professor' }))
-    const janela = await screen.findByRole('dialog')
-    fireEvent.change(within(janela).getByLabelText(/Seu nome/), { target: { value: 'Ana' } })
-    fireEvent.click(within(janela).getByRole('button', { name: /Copiar/ }))
-    await waitFor(() => expect(within(janela).getByText('Copiado')).toBeTruthy())
-    const mensagem = (copiar.mock.calls[0] as unknown as [string])[0]
-    expect(mensagem).toContain('*Café 500 g* (Comércio)')
-    expect(mensagem).toContain('Feita por Ana')
-    expect(mensagem).toMatch(/\/#\/abrir\/comercio_varejo\/[\w-]+$/)
-    // o nome fica guardado para a próxima vez
-    expect(localStorage.getItem('maxprice:nome')).toBe('Ana')
-  })
-})
-
 describe('Ponto de equilíbrio', () => {
   // Conta feita fora do motor: custo 12 + 80 ÷ 40 = 14; fixo 45.000 ÷ 180.000 = 25%;
   // divisor 1 − 0,48 = 0,52; preço 26,92; imposto 1,62; cartão 0,54;
   // margem de contribuição 10,76; 45.000 ÷ 10,76 = 4.182,2 → 4.183 vendas;
   // 45.000 × 26,92 ÷ 10,76 = R$ 112.583,64.
   it('mostra as vendas e o faturamento do mês', async () => {
-    render(<Resultado sim={await guardada(cafe)} aoMudar={() => {}} />)
+    render(<Resultado sim={await guardada(cafe)} />)
     const painel = screen.getByRole('heading', { name: 'Ponto de equilíbrio' }).parentElement!
     expect(painel.textContent).toContain('4.183 vendas')
     expect(painel.textContent).toMatch(/vendas por mês, cerca de R\$\s112\.583,64 em vendas\./)
   })
 
   it('avisa que o faturamento não tem o imposto por fora', async () => {
-    render(<Resultado sim={await guardada(cafe, { imposto_por_fora: '10' })} aoMudar={() => {}} />)
+    render(<Resultado sim={await guardada(cafe, { imposto_por_fora: '10' })} />)
     const painel = screen.getByRole('heading', { name: 'Ponto de equilíbrio' }).parentElement!
     expect(painel.textContent).toContain('em vendas, sem contar o imposto por fora.')
   })
@@ -107,12 +88,7 @@ describe('Ponto de equilíbrio', () => {
 
 describe('O erro mais comum', () => {
   const doQuadro = (campos: Partial<typeof cafe.campos>) => {
-    render(
-      <Resultado
-        sim={novaSimulacao('comercio_varejo', { ...cafe.campos, ...campos })}
-        aoMudar={() => {}}
-      />,
-    )
+    render(<Resultado sim={novaSimulacao('comercio_varejo', { ...cafe.campos, ...campos })} />)
     const quadro = screen.getByRole('heading', { name: 'O erro mais comum' }).parentElement!
     return quadro.textContent.replace(/\s/g, ' ')
   }
@@ -137,35 +113,6 @@ describe('O erro mais comum', () => {
   it('o cartão segue cobrado sobre o total que o cliente paga', () => {
     const texto = doQuadro({ ...simples, cartao: '5', imposto_por_fora: '10' })
     expect(texto).toContain('daria R$ 125,50, com lucro de R$ 18,60')
-  })
-})
-
-describe('Desafio no computador da escola', () => {
-  const pacote = empacotarDesafio({
-    codigo: 'turma-1',
-    produto: 'Caneca',
-    enunciado: 'Use os dados do quadro.',
-    professor: 'Rui',
-  })
-  const tela = () => render(<Desafio nicho="comercio_varejo" pacote={pacote} />)
-
-  it('o segundo aluno começa a dele, sem mexer na do primeiro', async () => {
-    tela()
-    fireEvent.click(await screen.findByRole('button', { name: 'Começar a resposta' }))
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/dados\//))
-    const [primeira] = await listar()
-    await salvar({ ...primeira!, campos: { ...primeira!.campos, preco_unitario: '12,00' } })
-    cleanup()
-
-    tela()
-    expect(await screen.findByRole('link', { name: 'Continuar a minha resposta' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Começar outra resposta' }))
-    await waitFor(async () => expect(await listar()).toHaveLength(2))
-    const todas = await listar()
-    const segunda = todas.find((s) => s.id !== primeira!.id)!
-    expect(segunda).toMatchObject({ desafio: 'turma-1', enunciado: 'Use os dados do quadro.' })
-    expect(segunda.campos).toMatchObject({ produto: 'Caneca', preco_unitario: '' })
-    expect(todas.find((s) => s.id === primeira!.id)!.campos.preco_unitario).toBe('12,00')
   })
 })
 
@@ -297,68 +244,6 @@ describe('Campo de valor em reais', () => {
   })
 })
 
-describe('Link recebido', () => {
-  it('guarda a simulação, com quem mandou, e abre no preço', async () => {
-    const pacote = empacotar(cafe.nicho, cafe.campos, 'Bruno')
-    render(<Receber nicho={cafe.nicho} pacote={pacote} />)
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/resultado\/recebida-/))
-    const [s] = await listar()
-    expect(s).toMatchObject({ autor: 'Bruno', nicho: 'comercio_varejo' })
-    expect(s!.campos).toEqual(cafe.campos)
-  })
-
-  it('avisa o professor quando o aparelho não deixou guardar', async () => {
-    const pacote = empacotar(cafe.nicho, cafe.campos, 'Bruno')
-    const aviso = /não deixou salvar/
-    const abrirLink = async () => {
-      window.location.hash = ''
-      render(<Receber nicho={cafe.nicho} pacote={pacote} />)
-      await waitFor(() => expect(window.location.hash).toMatch(/^#\/resultado\/recebida-/))
-      cleanup()
-      render(<Simulador id={window.location.hash.split('/')[2]!} etapa={null} />)
-      await screen.findByText('Venda por')
-    }
-    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
-      throw new DOMException('cheio', 'QuotaExceededError')
-    })
-    await abrirLink()
-    expect(await screen.findByText(aviso)).toBeTruthy()
-    put.mockRestore()
-    cleanup()
-    // com espaço, o mesmo link é guardado e não há o que avisar
-    await abrirLink()
-    expect(await listar()).toHaveLength(1)
-    await new Promise((r) => setTimeout(r, 50))
-    expect(screen.queryByText(aviso)).toBeNull()
-  })
-
-  it('quem manda de novo aparece uma vez, com o último envio na frente', async () => {
-    const mandar = async (lucro: string, feitaEm: number) => {
-      const campos = { ...cafe.campos, lucro }
-      const pacote = empacotar(cafe.nicho, campos, 'Bruno', undefined, feitaEm)
-      window.location.hash = ''
-      render(<Receber nicho={cafe.nicho} pacote={pacote} />)
-      await waitFor(() => expect(window.location.hash).toMatch(/^#\/resultado\/recebida-/))
-      cleanup()
-    }
-    // o professor abriu primeiro o envio mais novo
-    await mandar('15', new Date(2026, 10, 5, 10, 30).getTime())
-    await mandar('20', new Date(2026, 10, 5, 9, 15).getTime())
-    render(<Simulacoes />)
-    expect(await screen.findByText(/^1 simulação/)).toBeTruthy()
-    expect(screen.getByText(/1 de 1 confere/)).toBeTruthy()
-    expect(screen.getByText('Feita em 05/11, 10:30')).toBeTruthy()
-    const antes = screen.getByText('1 envio anterior').closest('details')!
-    expect(within(antes).getByText('Feita em 05/11, 09:15')).toBeTruthy()
-  })
-
-  it('link cortado avisa, sem quebrar', async () => {
-    render(<Receber nicho={cafe.nicho} pacote="eyJ2IjoxLCJj" />)
-    expect(await screen.findByText('Link incompleto')).toBeTruthy()
-    expect(await listar()).toHaveLength(0)
-  })
-})
-
 describe('Comparar cenários', () => {
   it('cria a cópia para testar e leva aos dados dela', async () => {
     const a = await guardada(cafe)
@@ -407,34 +292,6 @@ describe('Copiar sem a área de transferência nova', () => {
     // não deixa a caixa invisível para trás
     expect(document.querySelector('textarea')).toBeNull()
   })
-
-  it('na janela, avisa quando não deu para copiar', async () => {
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: () => Promise.reject(new Error('negado')) },
-      configurable: true,
-    })
-    document.execCommand = vi.fn(() => false)
-    render(<Resultado sim={await guardada(cafe)} aoMudar={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Mandar para o professor' }))
-    fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: /Copiar/ }),
-    )
-    expect(await screen.findByRole('alert')).toBeTruthy()
-    expect(screen.queryByText('Copiado')).toBeNull()
-  })
-})
-
-describe('Início do professor', () => {
-  it('o Continuar mostra só as dele, não as que os alunos mandaram', async () => {
-    await guardada(cafe)
-    await salvar({ ...novaSimulacao(corte.nicho, corte.campos), autor: 'Ana' })
-    render(<Inicio />)
-    const titulo = await screen.findByRole('heading', { name: 'Continuar' })
-    const continuar = titulo.closest('section')!
-    expect(within(continuar).getByText('Café 500 g')).toBeTruthy()
-    // "Corte masculino" também é um caso do Treinar, mais abaixo: aqui não pode estar
-    expect(within(continuar).queryByText('Corte masculino')).toBeNull()
-  })
 })
 
 describe('Dúvida comum na aula', () => {
@@ -464,32 +321,13 @@ describe('Dúvida comum na aula', () => {
   })
 })
 
-describe('Conta recebida sem nome', () => {
-  it('vai para a caixa do professor e não vira desafio', async () => {
-    render(<Receber nicho={cafe.nicho} pacote={empacotar(cafe.nicho, cafe.campos)} />)
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/resultado\/recebida-/))
-    cleanup()
-    const [s] = await listar()
-    render(<Resultado sim={s!} aoMudar={() => {}} />)
-    expect(screen.getByText('Recebida sem nome')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Mandar como desafio' })).toBeNull()
-    cleanup()
-    render(<Simulacoes />)
-    expect(await screen.findByText('Recebidas da turma')).toBeTruthy()
-    expect(screen.getByText('Sem nome')).toBeTruthy()
-    expect(screen.getByText('Confere com o gabarito')).toBeTruthy()
-  })
-})
-
 describe('Limpar este aparelho', () => {
-  it('apaga também o nome, e aparece para quem só treinou', async () => {
-    localStorage.setItem('maxprice:nome', 'Ana')
+  it('aparece também para quem só treinou', async () => {
     localStorage.setItem('maxprice:treino', JSON.stringify({ cafe: { acertos: 3, total: 5 } }))
     render(<Simulacoes />)
     fireEvent.click(await screen.findByRole('button', { name: 'Limpar este aparelho' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Apagar tudo' }))
-    await waitFor(() => expect(localStorage.getItem('maxprice:nome')).toBeNull())
-    expect(localStorage.getItem('maxprice:treino')).toBeNull()
+    await waitFor(() => expect(localStorage.getItem('maxprice:treino')).toBeNull())
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Limpar este aparelho' })).toBeNull(),
     )
@@ -523,5 +361,181 @@ describe('Registro estragado', () => {
     )
     expect(screen.getByText('Algo deu errado nesta tela')).toBeTruthy()
     calar.mockRestore()
+  })
+})
+
+describe('O app não manda nada ao professor', () => {
+  it('o preço e o Treinar não têm mais o que mandar', async () => {
+    localStorage.setItem('maxprice:treino', JSON.stringify({ cafe: { acertos: 4, total: 5 } }))
+    render(<Resultado sim={await guardada(cafe)} />)
+    render(<Casos />)
+    expect(screen.queryByRole('button', { name: /mandar/i })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/professor/i)
+    localStorage.clear()
+  })
+
+  it('a conta que tinha chegado por link fica como simulação comum, sem o nome de quem mandou', async () => {
+    const guarda = createStore('maxprice', 'simulacoes')
+    const antiga = novaSimulacao(cafe.nicho, cafe.campos)
+    const resto = { autor: 'Ana', feitaEm: 5, desafio: 'd1', gabarito: true, enunciado: 'Use 20%.' }
+    await set('recebida-1', { ...antiga, id: 'recebida-1', ...resto }, guarda)
+    await set('y', null, guarda)
+    const minha = await guardada(corte)
+    localStorage.setItem('maxprice:nome', 'Rui')
+    await tirarRestosDoEnvio()
+    expect(await get('recebida-1', guarda)).toEqual({ ...antiga, id: 'recebida-1' })
+    expect(await get(minha.id, guarda)).toEqual(minha)
+    expect(localStorage.getItem('maxprice:nome')).toBeNull()
+    render(<Simulacoes />)
+    expect(await screen.findByText('Café 500 g')).toBeTruthy()
+    // e pode ser mudada como as outras
+    cleanup()
+    render(<Simulador id="recebida-1" etapa={0} />)
+    expect(
+      ((await screen.findByLabelText(/Preço de compra/)) as HTMLInputElement).matches(':disabled'),
+    ).toBe(false)
+  })
+})
+
+describe('Leitura que falha', () => {
+  const semLeitura = () => {
+    const calar = () => {
+      throw new DOMException('negado', 'UnknownError')
+    }
+    return [
+      vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(calar),
+      vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(calar),
+    ]
+  }
+  it('não diz que a simulação foi apagada', async () => {
+    const s = await guardada(cafe)
+    // a recém-criada abre da memória: criar outra tira esta de lá
+    novaSimulacao(corte.nicho)
+    const espioes = semLeitura()
+    for (const tela of [
+      <Simulador key="p" id={s.id} etapa={null} />,
+      <Simulador key="d" id={s.id} etapa={1} />,
+      <Comparar key="c" a={s.id} />,
+    ]) {
+      render(tela)
+      expect(await screen.findByText('Não deu para abrir')).toBeTruthy()
+      expect(screen.queryByText('Simulação não encontrada')).toBeNull()
+      cleanup()
+    }
+    espioes.forEach((e) => e.mockRestore())
+  })
+})
+
+describe('Comparar com outra aba aberta', () => {
+  it('mostra o que a outra aba gravou e percebe o que ela apagou', async () => {
+    const a = await guardada(cafe)
+    const b = await guardada(cafe, { lucro: '20' })
+    render(<Comparar a={a.id} b={b.id} />)
+    expect(await screen.findByRole('row', { name: /Margem de lucro 15% 20%/ })).toBeTruthy()
+    const guarda = createStore('maxprice', 'simulacoes')
+    await set(b.id, { ...b, campos: { ...b.campos, lucro: '10' } }, guarda)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(await screen.findByRole('row', { name: /Margem de lucro 15% 10%/ })).toBeTruthy()
+    await clear(guarda)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(await screen.findByText('Simulação não encontrada')).toBeTruthy()
+  })
+})
+
+describe('Dois números colados', () => {
+  function Quantidade() {
+    const [valor, setValor] = useState('')
+    return <Entrada id="q" rotulo="Quantidade" valor={valor} aoMudar={setValor} />
+  }
+  it('na quantidade, 10 e 20 não viram 1020', () => {
+    render(<Quantidade />)
+    const campo = screen.getByLabelText('Quantidade') as HTMLInputElement
+    fireEvent.paste(campo, { clipboardData: { getData: () => '10\n20' } })
+    expect(campo.value).toBe('10; 20')
+    // um número só segue o caminho normal do navegador
+    expect(fireEvent.paste(campo, { clipboardData: { getData: () => '1 500' } })).toBe(true)
+  })
+  it('na resposta do Treinar também', () => {
+    render(<Treino id="cafe" />)
+    fireEvent.change(screen.getByLabelText(/Quanto custa/), { target: { value: '14' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Conferir' }))
+    const campo = screen.getByLabelText(/Quanto somam/) as HTMLInputElement
+    fireEvent.paste(campo, { clipboardData: { getData: () => '4\t8' } })
+    expect(campo.value).toBe('4; 8')
+  })
+})
+
+describe('Progresso do Treinar', () => {
+  it('zera só depois de confirmar, e o foco vai para o título', async () => {
+    localStorage.setItem('maxprice:treino', JSON.stringify({ cafe: { acertos: 4, total: 5 } }))
+    render(<Casos />)
+    fireEvent.click(screen.getByRole('button', { name: 'Zerar o progresso' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }))
+    expect(localStorage.getItem('maxprice:treino')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Zerar o progresso' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Zerar' }))
+    expect(localStorage.getItem('maxprice:treino')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Zerar o progresso' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+  })
+
+  it('avisa quando o navegador não deixou guardar o resultado', () => {
+    render(<Treino id="cafe" />)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('cheio', 'QuotaExceededError')
+    })
+    for (let passo = 0; passo < 5; passo++) {
+      for (let erro = 0; erro < 2; erro++) {
+        fireEvent.change(document.getElementById('resposta')!, { target: { value: '99999' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Conferir' }))
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Ver a resposta' }))
+    }
+    expect(screen.getByText(/não deixou guardar o resultado/)).toBeTruthy()
+    setItem.mockRestore()
+    sessionStorage.clear()
+  })
+})
+
+describe('Preço mínimo', () => {
+  it('testado, dá nem lucro nem prejuízo, mesmo com o centavo do arredondamento', async () => {
+    // vários custos: em parte deles, a soma das parcelas arredondadas deixava R$ 0,01
+    for (let c = 1; c <= 40; c++) {
+      const campos = { ...cafe.campos, preco_unitario: `${c},37` }
+      render(<Resultado sim={novaSimulacao(cafe.nicho, campos)} />)
+      const minimo = screen
+        .getByText(/Preço sem lucro e sem prejuízo/)
+        .textContent.match(/[\d.]+,\d\d/)![0]
+      fireEvent.change(screen.getByLabelText('Se eu vender por'), { target: { value: minimo } })
+      expect(screen.getByText('Nem lucro nem prejuízo')).toBeTruthy()
+      expect(screen.getByText('Margem de 0% sobre o preço')).toBeTruthy()
+      cleanup()
+    }
+  })
+})
+
+describe('Virada do ano com a página aberta', () => {
+  it('o aviso do MEI usa o ano do dia', async () => {
+    const mei = {
+      ...cafe.campos,
+      regime: 'mei',
+      metodo_fixo: 'mes',
+      custos_fixos_mes: '900,00',
+      faturamento_mes: '9.000,00',
+    }
+    const sim = novaSimulacao(cafe.nicho, mei as typeof cafe.campos)
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 31) })
+    const { rerender } = render(<Resultado sim={sim} />)
+    const antes = document.body.textContent
+    vi.setSystemTime(new Date(2027, 0, 1))
+    rerender(<Resultado sim={{ ...sim }} />)
+    fireEvent(window, new Event('beforeprint'))
+    const depois = document.body.textContent
+    vi.useRealTimers()
+    expect(antes).toContain('31 de dezembro de 2026')
+    expect(depois).toContain('1 de janeiro de 2027')
+    const aviso = (t: string) => t.match(/MEI[^.]*\./)?.[0]
+    expect(aviso(antes)).toBeTruthy()
+    expect(aviso(depois)).not.toBe(aviso(antes))
   })
 })

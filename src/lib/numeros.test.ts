@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Decimal } from '../core'
 import {
   completarReais,
+  contaDaCalculadora,
   digitarReais,
   enxuto,
   lerBR,
@@ -115,5 +116,43 @@ describe('exibição', () => {
     expect(porcento(new Decimal('0.2'))).toBe('20%')
     expect(porcento(new Decimal('0.230769'))).toBe('23,08%')
     expect(enxuto(new Decimal('0.442720'), 6)).toBe('0,44272')
+  })
+})
+
+describe('dois números num campo só', () => {
+  it.each(['10 20', '10\n20', '10\t20', '1 5', '12 3456', '10\n200'])('%j não é um número', (t) => {
+    expect(lerBR(t)).toBeNull()
+  })
+  it.each([
+    ['1 000', '1000'],
+    ['R$ 1 234,56', '1234.56'],
+    ['1 234.56', '1234.56'],
+    ['12 ', '12'],
+    ['12 kg'.replace(' kg', ' %'), '12'],
+  ])('%j continua valendo', (t, lido) => {
+    expect(lerBR(t)).toBe(lido)
+  })
+})
+
+describe('a conta na calculadora', () => {
+  it('fecha com o preço, dos centavos aos milhões', () => {
+    let casasAMais = 0
+    for (let i = 1; i <= 6000; i++) {
+      const custo = new Decimal(i * i * 0.37 + i / 7).toDecimalPlaces(i % 2 ? 2 : 9)
+      const divisor = new Decimal(1).minus(
+        new Decimal(200 + (i % 500)).dividedBy(i % 3 ? 997 : 1000).toDecimalPlaces(15),
+      )
+      const c = contaDaCalculadora(custo, divisor)
+      const digitado = new Decimal(lerBR(c.custo)!).dividedBy(lerBR(enxuto(divisor, c.casas))!)
+      expect(digitado.toFixed(2)).toBe(custo.dividedBy(divisor).toFixed(2))
+      if (c.casas > 6) casasAMais++
+    }
+    expect(casasAMais).toBeGreaterThan(0)
+  })
+  it('não põe casas a mais quando não precisa', () => {
+    expect(contaDaCalculadora(new Decimal(14), new Decimal('0.52'))).toEqual({
+      custo: 'R$ 14,00',
+      casas: 6,
+    })
   })
 })

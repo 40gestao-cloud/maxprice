@@ -1,5 +1,5 @@
-// Os caminhos principais, num navegador de verdade, como o aluno e o professor usam.
-import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+// Os caminhos principais, num navegador de verdade, como quem está na aula usa.
+import { expect, type Page, test } from '@playwright/test'
 
 /** Erros no console fazem o teste falhar: nada pode quebrar em silêncio. */
 function vigiarErros(page: Page) {
@@ -27,20 +27,6 @@ async function simularCafe(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Café 500 g' })).toBeVisible()
 }
 
-/** O texto que o app mandaria: pega no lugar da área de transferência. */
-async function mensagemCopiada(page: Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as { copiado?: string }
-    navigator.clipboard.writeText = async (t: string) => {
-      w.copiado = t
-    }
-  })
-  const janela = page.getByRole('dialog')
-  await janela.getByRole('button', { name: /Copiar/ }).click()
-  await expect(janela.getByText('Copiado')).toBeVisible()
-  return page.evaluate(() => (window as unknown as { copiado: string }).copiado)
-}
-
 test('as telas principais abrem sem erro e sem rolar para o lado', async ({ page }) => {
   const erros = vigiarErros(page)
   for (const endereco of ['/#/', '/#/treino', '/#/simulacoes', '/#/area/gastronomia_alimentacao']) {
@@ -52,30 +38,6 @@ test('as telas principais abrem sem erro e sem rolar para o lado', async ({ page
   await expect(page.getByText(/R\$\s26,92/).first()).toBeVisible()
   await semRolarParaOLado(page)
   expect(erros).toEqual([])
-})
-
-test('o aluno manda, o professor abre a mesma conta e vê a correção', async ({ page, browser }) => {
-  await simularCafe(page)
-  await page.getByRole('button', { name: 'Mandar para o professor' }).click()
-  await page.getByLabel(/Seu nome/).fill('Ana')
-  const mensagem = await mensagemCopiada(page)
-  expect(mensagem).toContain('Feita por Ana')
-  const link = new URL(mensagem.split('\n').at(-1)!)
-
-  // o professor, em outro aparelho: sem nada salvo
-  const professor: BrowserContext = await browser.newContext()
-  const outra = await professor.newPage()
-  const erros = vigiarErros(outra)
-  await outra.goto(`/${link.hash}`)
-  await expect(outra.getByText('Recebida de Ana')).toBeVisible()
-  await expect(outra.getByText(/R\$\s26,92/).first()).toBeVisible()
-
-  await outra.goto('/#/simulacoes')
-  const caixa = outra.getByRole('region', { name: 'Recebidas da turma' })
-  await expect(caixa.getByText('Ana', { exact: true })).toBeVisible()
-  await expect(caixa.getByText('Confere com o gabarito', { exact: true })).toBeVisible()
-  expect(erros).toEqual([])
-  await professor.close()
 })
 
 test('a janela de apagar fecha pelo Esc e abre de novo', async ({ page }) => {
@@ -140,18 +102,6 @@ test('arquivo que não é cópia do app é recusado', async ({ page }) => {
   await expect(page.getByText(/não é uma cópia do MaxPrice/)).toBeVisible()
 })
 
-test('o placar do Treinar vai para o professor', async ({ page }) => {
-  await page.goto('/#/treino')
-  await page.evaluate(() =>
-    localStorage.setItem('maxprice:treino', JSON.stringify({ cafe: { acertos: 4, total: 5 } })),
-  )
-  await page.reload()
-  await page.getByRole('button', { name: 'Mandar o placar' }).click()
-  const mensagem = await mensagemCopiada(page)
-  expect(mensagem).toContain('1 de 12 casos feitos, 4 de 5 respostas certas de primeira')
-  expect(mensagem).toContain('Café 500 g: 4 de 5 certas')
-})
-
 test('treino com números sorteados: outro número, a mesma conta ao recarregar', async ({
   page,
 }) => {
@@ -178,84 +128,6 @@ test('treino com números sorteados: outro número, a mesma conta ao recarregar'
   expect(erros).toEqual([])
 })
 
-test('desafio do professor: a turma responde e a correção usa o gabarito dele', async ({
-  page,
-  browser,
-}) => {
-  const erros = vigiarErros(page)
-  // o professor monta a conta dele: o mesmo café, mas com 20% de lucro
-  await simularCafe(page)
-  const gabarito = page.url().split('/').at(-1)!
-  await page.goto(`/#/dados/${gabarito}/4`)
-  await page.getByLabel('Lucro desejado sobre o preço').fill('20')
-  await page.goto(`/#/resultado/${gabarito}`)
-  await page.getByRole('button', { name: 'Mandar como desafio' }).click()
-  await page.getByLabel(/Seu nome/).fill('Prof. Rui')
-  await page.getByLabel(/Enunciado/).fill('Café a R$ 12, frete de R$ 80 e 20% de lucro.')
-  const mensagem = await mensagemCopiada(page)
-  expect(mensagem).toContain('*Desafio de preço*')
-  expect(mensagem).toContain('De Prof. Rui')
-  // o link não leva os dados do professor
-  expect(mensagem).not.toContain('45.000')
-  const link = new URL(mensagem.split('\n').at(-1)!)
-  expect(link.hash).toMatch(/^#\/desafio\/comercio_varejo\//)
-  await page.keyboard.press('Escape')
-  await expect(page.getByText(/é o gabarito de um desafio/)).toBeVisible()
-
-  // o aluno, em outro aparelho
-  const aluno = await browser.newContext()
-  const tela = await aluno.newPage()
-  const errosAluno = vigiarErros(tela)
-  await tela.goto(`/${link.hash}`)
-  await expect(tela.getByRole('heading', { level: 1, name: 'Café 500 g' })).toBeVisible()
-  await expect(tela.getByText('Desafio de Prof. Rui', { exact: false })).toBeVisible()
-  await expect(tela.getByText('Café a R$ 12, frete de R$ 80 e 20% de lucro.')).toBeVisible()
-  await semRolarParaOLado(tela)
-  await tela.getByRole('button', { name: 'Começar a resposta' }).click()
-  await expect(tela).toHaveURL(/#\/dados\//)
-  // o enunciado segue à vista enquanto ele preenche
-  await expect(tela.getByText('Café a R$ 12, frete de R$ 80 e 20% de lucro.')).toBeVisible()
-  const resposta = tela.url().split('/')[5]!
-  const preencher = async (etapa: number, dados: [string, string][]) => {
-    await tela.goto(`/#/dados/${resposta}/${etapa}`)
-    for (const [rotulo, valor] of dados) {
-      await tela.getByRole('textbox', { name: new RegExp(`^${rotulo}`) }).fill(valor)
-    }
-  }
-  await preencher(1, [
-    ['Quantidade comprada', '40'],
-    ['Preço de compra de cada um', '12,00'],
-    ['Frete do pedido inteiro', '80,00'],
-  ])
-  await preencher(2, [
-    ['Custos fixos do mês', '45.000,00'],
-    ['Faturamento do mês', '180.000,00'],
-  ])
-  await preencher(3, [
-    ['Imposto sobre a venda', '6'],
-    ['Taxa do cartão', '2'],
-  ])
-  await preencher(4, [['Lucro desejado sobre o preço', '20']])
-  await tela.goto(`/#/resultado/${resposta}`)
-  await tela.getByRole('button', { name: 'Mandar para o professor' }).click()
-  await tela.getByLabel(/Seu nome/).fill('Bia')
-  const respostaDaBia = new URL((await mensagemCopiada(tela)).split('\n').at(-1)!)
-  // voltar ao link do desafio não cria outra resposta
-  await tela.goto(`/${link.hash}`)
-  await expect(tela.getByRole('link', { name: /Continuar a minha resposta/ })).toBeVisible()
-  expect(errosAluno).toEqual([])
-  await aluno.close()
-
-  // de volta ao professor: corrigida pela conta dele, não pela do Treinar
-  await page.goto(`/${respostaDaBia.hash}`)
-  await expect(page.getByText('Recebida de Bia')).toBeVisible()
-  await page.goto('/#/simulacoes')
-  const caixa = page.getByRole('region', { name: 'Recebidas da turma' })
-  await expect(caixa.getByText('Bia', { exact: true })).toBeVisible()
-  await expect(caixa.getByText('Confere com o gabarito', { exact: true })).toBeVisible()
-  expect(erros).toEqual([])
-})
-
 test('valor teclado com ponto de milhar não vira centavos', async ({ page }) => {
   await page.goto('/#/nova/comercio_varejo')
   const campo = page.getByLabel(/Preço de compra/)
@@ -274,36 +146,6 @@ test('valor teclado com ponto de milhar não vira centavos', async ({ page }) =>
     await campo.blur()
     await expect(campo).toHaveValue(fica)
   }
-})
-
-test('a conta recebida não muda: só numa cópia', async ({ page, browser }) => {
-  await simularCafe(page)
-  // pelo teclado: no Safari, o clique não dá foco ao botão
-  await page.getByRole('button', { name: 'Mandar para o professor' }).press('Enter')
-  const link = new URL((await mensagemCopiada(page)).split('\n').at(-1)!)
-  // ao fechar a janela, o foco volta ao botão que abriu
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'Mandar para o professor' })).toBeFocused()
-
-  const professor = await browser.newContext()
-  const outra = await professor.newPage()
-  await outra.goto(`/${link.hash}`)
-  await outra.getByRole('link', { name: 'Ver os dados' }).click()
-  await expect(outra.getByLabel(/Preço de compra/)).toBeDisabled()
-  await semRolarParaOLado(outra)
-  await outra.getByRole('button', { name: 'Criar cópia para mudar' }).click()
-  await expect(outra.getByLabel(/Preço de compra/)).toBeEnabled()
-  await outra.goto('/#/simulacoes')
-  await expect(outra.getByRole('region', { name: 'Recebidas da turma' })).toBeVisible()
-
-  // a recebida apagada não deixa a cópia sem ter com o que comparar
-  await outra.getByRole('button', { name: 'Apagar as recebidas' }).click()
-  await expect(outra.getByText(/^A simulação que chegou da turma será apagada/)).toBeVisible()
-  await outra.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click()
-  await outra.getByRole('link', { name: 'Ver o preço' }).click()
-  await outra.getByRole('link', { name: 'Comparar com a original' }).click()
-  await expect(outra.getByText(/A simulação original foi apagada/)).toBeVisible()
-  await professor.close()
 })
 
 test('aula no celular deitado dá para ler', async ({ page }) => {
@@ -349,4 +191,60 @@ test('recarregar no meio do treino continua do mesmo passo', async ({ page }) =>
   await expect(page.getByText('Passo 1 de 5')).toBeAttached()
   await page.reload()
   await expect(page.getByText('Passo 1 de 5')).toBeAttached()
+})
+
+test('links antigos de mandar ao professor caem no início, sem erro', async ({ page }) => {
+  const erros = vigiarErros(page)
+  for (const rota of ['abrir', 'desafio']) {
+    await page.goto('about:blank')
+    await page.goto(`/#/${rota}/comercio_varejo/eyJ2IjoxLCJjIjp7fX0`)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'O que você vai precificar?' }),
+    ).toBeVisible()
+  }
+  await page.goto('/#/simulacoes')
+  await expect(page.getByRole('heading', { name: 'Seu primeiro preço começa aqui' })).toBeVisible()
+  expect(erros).toEqual([])
+})
+
+test('conta guardada do tempo do envio continua no aparelho, sem o nome', async ({ page }) => {
+  await simularCafe(page)
+  const id = page.url().split('/').at(-1)!
+  const mexer = (acao: 'por' | 'ler') =>
+    page.evaluate(
+      ([chave, oQue]) =>
+        new Promise<string>((certo) => {
+          indexedDB.open('maxprice').onsuccess = (e) => {
+            const loja = (e.target as IDBOpenDBRequest).result
+              .transaction('simulacoes', 'readwrite')
+              .objectStore('simulacoes')
+            loja.get(chave!).onsuccess = (g) => {
+              const s = (g.target as IDBRequest).result
+              if (oQue === 'por') loja.put({ ...s, autor: 'Ana', desafio: 'd1' }, chave)
+              certo(JSON.stringify(s))
+            }
+          }
+        }),
+      [id, acao],
+    )
+  await mexer('por')
+  expect(await mexer('ler')).toContain('Ana')
+  await page.reload()
+  await expect.poll(() => mexer('ler')).not.toContain('Ana')
+  await page.goto('/#/simulacoes')
+  await expect(page.getByRole('link', { name: 'Ver o preço' })).toBeVisible()
+})
+
+test('zerar o progresso do Treinar, para a próxima pessoa do evento', async ({ page }) => {
+  await page.goto('/#/treino')
+  await page.evaluate(() =>
+    localStorage.setItem('maxprice:treino', JSON.stringify({ cafe: { acertos: 4, total: 5 } })),
+  )
+  await page.reload()
+  await expect(page.getByText('4 de 5 de primeira')).toBeVisible()
+  await page.getByRole('button', { name: 'Zerar o progresso' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Zerar' }).click()
+  await expect(page.getByText('4 de 5 de primeira')).toBeHidden()
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await semRolarParaOLado(page)
 })

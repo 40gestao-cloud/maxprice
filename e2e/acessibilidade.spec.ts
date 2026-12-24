@@ -34,32 +34,10 @@ for (const [onde, endereco] of SIMPLES) {
   })
 }
 
-test('acessível: desafio que o aluno abre', async ({ page }) => {
-  const pacote = Buffer.from(
-    JSON.stringify({ v: 1, d: 'abc123', p: 'Café 500 g', e: 'Use 20% de lucro.', n: 'Rui' }),
-  ).toString('base64url')
-  await page.goto(`/#/desafio/comercio_varejo/${pacote}`)
-  await expect(page.getByRole('button', { name: 'Começar a resposta' })).toBeVisible()
-  await conferir(page, 'desafio')
-  await page.getByRole('button', { name: 'Começar a resposta' }).click()
-  await expect(page).toHaveURL(/#\/dados\//)
-  await conferir(page, 'dados com o enunciado')
-})
-
 test('acessível: resultado, janelas, lista, comparar e aula', async ({ page }) => {
   await page.goto('/#/nova/comercio_varejo/cafe')
   await expect(page).toHaveURL(/#\/resultado\//)
   await conferir(page, 'resultado')
-
-  await page.getByRole('button', { name: 'Mandar para o professor' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await conferir(page, 'janela de mandar')
-  await page.keyboard.press('Escape')
-
-  await page.getByRole('button', { name: 'Mandar como desafio' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await conferir(page, 'janela do desafio')
-  await page.keyboard.press('Escape')
 
   await page.getByRole('link', { name: 'Comparar cenários' }).click()
   await conferir(page, 'comparar: escolher')

@@ -17,6 +17,7 @@ O MaxPrice é um app educacional e gratuito da família PortalMax. O docente usa
 
 | Tema | Decisão | Motivo |
 |---|---|---|
+| Finalidade | Só aula, conduzida pelo orientador, e Senac na Comunidade (evento do Senac). O aluno não manda exercício nem placar para ninguém | Decisão de 23/12/2026. Cancela o que este plano previa de turmas, atividades enviadas e correção |
 | Nome | **MaxPrice** em todo lugar | Igual ao repositório e ao banco |
 | Frontend | React + Vite + TypeScript + Tailwind 4 | Padrão dos apps irmãos; o cálculo roda no navegador |
 | PWA | `vite-plugin-pwa`, com atualização em modo `prompt` | Igual ao DigitaMax: versão nova nunca recarrega no meio da atividade |

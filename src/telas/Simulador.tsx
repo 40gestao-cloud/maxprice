@@ -2,18 +2,14 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { Aviso, classesBotao, Vazio } from '../componentes/base'
-import { SoParaVer } from '../componentes/CriarCopia'
-import { Enunciado } from '../componentes/Desafio'
+import { SemAcesso } from '../componentes/SemAcesso'
 import { casoDoTreino } from '../casos/variar'
 import { enderecos, trocarPor } from '../lib/rota'
-import { desempacotar, idDoPacote } from '../lib/compartilhar'
 import {
   abrir,
   aoMudarEmOutraAba,
-  foiRecebida,
   lerGuardada,
   novaSimulacao,
-  receber,
   salvar,
   type Simulacao,
 } from '../lib/simulacoes'
@@ -38,43 +34,12 @@ export function Nova({ nicho, caso, semente }: { nicho: Nicho; caso?: string; se
   return null
 }
 
-/** Simulação que chegou por link: fica guardada e abre no preço. */
-export function Receber({ nicho, pacote }: { nicho: Nicho; pacote: string }) {
-  // App dá uma `key` por link, então o pacote não muda nesta tela
-  const [lido] = useState(() => desempacotar(nicho, pacote))
-  const jaAbriu = useRef(false)
-  useEffect(() => {
-    if (jaAbriu.current || !lido) return
-    jaAbriu.current = true
-    void receber(
-      idDoPacote(nicho, pacote),
-      nicho,
-      lido.campos,
-      lido.autor,
-      lido.desafio,
-      lido.feitaEm,
-    ).then((s) => trocarPor(enderecos.resultado(s.id)))
-  }, [nicho, pacote, lido])
-  if (lido) return null
-  return (
-    <Vazio
-      icone="simulacoes"
-      titulo="Link incompleto"
-      selo="Link cortado"
-      texto="Este link de simulação chegou cortado. Peça para mandarem de novo."
-    >
-      <a href={enderecos.inicio} className={classesBotao('claro')}>
-        Ir para o início
-      </a>
-    </Vazio>
-  )
-}
-
 type Props = { id: string; etapa: number | null }
 
 export function Simulador({ id, etapa }: Props) {
   const [sim, setSim] = useState<Simulacao | null>(null)
   const [sumiu, setSumiu] = useState(false)
+  const [semAcesso, setSemAcesso] = useState(false)
   const [semSalvar, setSemSalvar] = useState(false)
   const fila = useRef<Promise<unknown>>(Promise.resolve())
   const naEtapa = etapa !== null
@@ -86,14 +51,17 @@ export function Simulador({ id, etapa }: Props) {
     jaAbriu.current = true
     // página recarregada antes de digitar: não há o que recuperar
     const naoAchou = () => (naEtapa ? trocarPor(enderecos.inicio) : setSumiu(true))
-    abrir(id).then((s) => (s ? setSim(s) : naoAchou()), naoAchou)
+    abrir(id).then(
+      (s) => (s ? setSim(s) : naoAchou()),
+      () => setSemAcesso(true),
+    )
   }, [id, naEtapa])
 
   // a mesma simulação aberta em outra aba: esta mostra sempre a gravação mais nova
   const jaGuardada = useRef(false)
   useEffect(() => {
     // no preço, tudo o que abre já devia estar guardado: se não está, o aparelho
-    // recusou, e a pessoa precisa saber (o professor perderia a conta do aluno)
+    // recusou, e a pessoa precisa saber
     const naoFicou = () => !jaGuardada.current && !naEtapa && setSemSalvar(true)
     const lerDepoisDaFila = () => fila.current.then(() => lerGuardada(id))
     const reler = () =>
@@ -126,10 +94,10 @@ export function Simulador({ id, etapa }: Props) {
       </Vazio>
     )
   }
-  if (!sim) return null
+  if (!sim) return semAcesso ? <SemAcesso /> : null
 
-  const trocar = (s: Simulacao) => {
-    const nova = { ...s, atualizadaEm: Date.now() }
+  const mudar = (campos: Campos) => {
+    const nova = { ...sim, campos, atualizadaEm: Date.now() }
     setSim(nova)
     // em fila: a última digitação é sempre a última gravação
     fila.current = fila.current
@@ -142,8 +110,6 @@ export function Simulador({ id, etapa }: Props) {
         () => setSemSalvar(true),
       )
   }
-  const recebida = foiRecebida(sim)
-  const mudar = (campos: Campos) => trocar({ ...sim, campos })
 
   return (
     <div data-nicho={sim.nicho}>
@@ -155,7 +121,7 @@ export function Simulador({ id, etapa }: Props) {
         </div>
       )}
       {etapa === null ? (
-        <Resultado sim={sim} aoMudar={trocar} />
+        <Resultado sim={sim} />
       ) : (
         <Dados
           key={etapa}
@@ -164,13 +130,6 @@ export function Simulador({ id, etapa }: Props) {
           etapa={etapa}
           campos={sim.campos}
           aoMudar={mudar}
-          soParaVer={recebida}
-          antes={
-            <>
-              {recebida && <SoParaVer sim={sim} etapa={etapa} />}
-              <Enunciado sim={sim} />
-            </>
-          }
         />
       )}
     </div>

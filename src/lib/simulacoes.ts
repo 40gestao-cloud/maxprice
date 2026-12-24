@@ -1,6 +1,16 @@
 // Simulações guardadas no aparelho (IndexedDB), separadas por pessoa.
 // Sem login, o dono é "visitante"; o login do portal entra na Fase 4.
-import { clear, createStore, del, delMany, entries, get, getMany, set, setMany } from 'idb-keyval'
+import {
+  clear,
+  createStore,
+  del,
+  entries,
+  get,
+  getMany,
+  promisifyRequest,
+  set,
+  setMany,
+} from 'idb-keyval'
 
 import {
   type Campos,
@@ -20,29 +30,9 @@ export type Simulacao = {
   campos: Campos
   criadaEm: number
   atualizadaEm: number
-  /** quem mandou, quando a simulação chegou por link */
-  autor?: string
-  /** quando quem mandou fez a conta, pelo relógio do aparelho dele */
-  feitaEm?: number
   /** a simulação de onde esta foi copiada, para comparar as duas */
   base?: string
-  /**
-   * Código do desafio. Na do professor, ela é o gabarito; na do aluno, é o
-   * desafio que ela responde.
-   */
-  desafio?: string
-  /** é a conta certa de um desafio do professor */
-  gabarito?: boolean
-  /** o enunciado que foi para a turma: na do professor e na resposta do aluno */
-  enunciado?: string
 }
-
-/**
- * Chegou por link, com ou sem o nome de quem mandou. O gabarito é sempre do
- * professor, mesmo quando ele partiu de uma conta recebida sem nome.
- */
-export const foiRecebida = (s: Simulacao) =>
-  !!s.autor || (s.id.startsWith('recebida-') && !s.gabarito)
 
 const guarda = createStore('maxprice', 'simulacoes')
 
@@ -73,11 +63,7 @@ export function aoMudarEmOutraAba(f: () => void): () => void {
 /** A que acabou de ser aberta: só vai para o aparelho quando a pessoa digita. */
 let recemCriada: Simulacao | null = null
 
-export function novaSimulacao(
-  nicho: Nicho,
-  campos = camposIniciais(nicho),
-  desafio?: string,
-): Simulacao {
+export function novaSimulacao(nicho: Nicho, campos = camposIniciais(nicho)): Simulacao {
   const agora = Date.now()
   recemCriada = {
     id: crypto.randomUUID(),
@@ -86,7 +72,6 @@ export function novaSimulacao(
     campos,
     criadaEm: agora,
     atualizadaEm: agora,
-    ...(desafio ? { desafio } : {}),
   }
   return recemCriada
 }
@@ -192,33 +177,6 @@ export async function duplicar(s: Simulacao): Promise<Simulacao> {
 }
 
 /**
- * Guarda a simulação recebida; o mesmo link abre sempre a mesma. Se o navegador
- * não deixa guardar, ela abre do mesmo jeito, só nesta visita.
- */
-export async function receber(
-  id: string,
-  nicho: Nicho,
-  campos: Campos,
-  autor: string,
-  desafio?: string,
-  feitaEm?: number,
-): Promise<Simulacao> {
-  const agora = Date.now()
-  const s: Simulacao = { id, dono: VISITANTE, nicho, campos, criadaEm: agora, atualizadaEm: agora }
-  if (autor) s.autor = autor
-  if (desafio) s.desafio = desafio
-  if (feitaEm) s.feitaEm = feitaEm
-  try {
-    const ja = await get<unknown>(id, guarda)
-    if (serve(ja)) return completar(ja)
-    await salvar(s)
-  } catch {
-    recemCriada = s
-  }
-  return s
-}
-
-/**
  * Traz as simulações de uma cópia. A que já existe aqui só é trocada pela
  * da cópia quando a da cópia é mais nova: abrir a mesma cópia duas vezes não muda nada.
  */
@@ -239,8 +197,38 @@ export async function trazer(lista: Simulacao[]): Promise<{ trazidas: number; ja
   return { trazidas: novas.length, jaEstavam: lista.length - novas.length }
 }
 
+/** O que o app guardava quando as contas iam por link, com o nome de quem mandou. */
+const RESTOS_DO_ENVIO = ['autor', 'feitaEm', 'desafio', 'gabarito', 'enunciado']
+
+/**
+ * O envio por link não existe mais. As contas que chegaram assim ficam, como
+ * simulações comuns, e os nomes guardados saem do aparelho. Numa operação só do
+ * banco, para não passar por cima do que outra aba estiver gravando.
+ */
+export async function tirarRestosDoEnvio(): Promise<void> {
+  try {
+    localStorage.removeItem('maxprice:nome')
+  } catch {
+    // nada guardado
+  }
+  await guarda('readwrite', (loja) => {
+    const pedido = loja.openCursor()
+    pedido.onsuccess = () => {
+      const cursor = pedido.result
+      if (!cursor) return
+      const s: unknown = cursor.value
+      if (typeof s === 'object' && s !== null && RESTOS_DO_ENVIO.some((r) => r in s)) {
+        cursor.update(
+          Object.fromEntries(Object.entries(s).filter(([k]) => !RESTOS_DO_ENVIO.includes(k))),
+        )
+      }
+      cursor.continue()
+    }
+    return promisifyRequest(loja.transaction)
+  })
+}
+
 export const apagar = (id: string) => del(id, guarda).then(avisarAsOutras)
-export const apagarVarias = (ids: string[]) => delMany(ids, guarda).then(avisarAsOutras)
 export const apagarTudo = () => clear(guarda).then(avisarAsOutras)
 
 export async function abrir(id: string): Promise<Simulacao | null> {

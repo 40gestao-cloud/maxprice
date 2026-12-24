@@ -1,10 +1,9 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { Aviso, Botao, classesBotao, Painel, SubTitulo, Titulo, Vazio } from '../componentes/base'
 import { BarraPreco, Legenda } from '../componentes/BarraPreco'
 import { Simbolo } from '../componentes/Campo'
-import { Compartilhar } from '../componentes/Compartilhar'
-import { Enunciado, MandarDesafio, podeVirarDesafio } from '../componentes/Desafio'
 import { Etiqueta } from '../componentes/Etiqueta'
 import { Icone } from '../componentes/Icone'
 import { partesDe } from '../componentes/partesDoPreco'
@@ -22,9 +21,10 @@ import {
   type PrecoFormado,
   precoMinimo,
   UM,
+  ZERO,
 } from '../core'
 import {
-  custoDaConta,
+  contaDaCalculadora,
   decimalBR,
   ehValorLongo,
   enxuto,
@@ -33,22 +33,23 @@ import {
   reais,
 } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
-import { nomeGuardado } from '../lib/nome'
-import { foiRecebida, type Simulacao } from '../lib/simulacoes'
+import type { Simulacao } from '../lib/simulacoes'
 import { avisosDosDados } from '../simulacao/avisos'
 import { custosFixosDoMes, entradaDosCampos, faltaParaOEquilibrio } from '../simulacao/interpretar'
 
-const ANO = new Date().getFullYear()
+/** Lido a cada conta: a página pode ficar aberta na virada do ano. */
+const anoAtual = () => new Date().getFullYear()
 const HOJE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' })
 
 /** Só na folha impressa: de quem é o trabalho, com espaço para escrever à mão. */
-function Impressao({ autor, recebida }: { autor?: string; recebida: boolean }) {
-  // lidos uma vez ao abrir: a folha sai com o dia e o nome de quando foi aberta
-  const [hoje] = useState(() => HOJE.format(new Date()))
-  const [nome] = useState(() => {
-    // recebida sem nome: fica a linha para escrever, e não o nome de quem imprime
-    return recebida ? (autor ?? '') : nomeGuardado()
-  })
+function Impressao() {
+  const [hoje, setHoje] = useState(() => HOJE.format(new Date()))
+  // a página pode ter ficado aberta de um dia para o outro
+  useEffect(() => {
+    const atualizar = () => flushSync(() => setHoje(HOJE.format(new Date())))
+    window.addEventListener('beforeprint', atualizar)
+    return () => window.removeEventListener('beforeprint', atualizar)
+  }, [])
   return (
     <div className="mb-6 hidden border-b-2 border-tinta pb-3 print:block">
       <p className="text-lg font-extrabold">
@@ -56,12 +57,7 @@ function Impressao({ autor, recebida }: { autor?: string; recebida: boolean }) {
       </p>
       <div className="mt-3 grid grid-cols-[1fr_auto] gap-6">
         <p>
-          Aluno(a):{' '}
-          {nome ? (
-            <strong>{nome}</strong>
-          ) : (
-            <span className="inline-block w-64 border-b border-tinta" />
-          )}
+          Nome: <span className="inline-block w-64 border-b border-tinta" />
         </p>
         <p>{hoje}</p>
       </div>
@@ -69,11 +65,8 @@ function Impressao({ autor, recebida }: { autor?: string; recebida: boolean }) {
   )
 }
 
-type Props = { sim: Simulacao; aoMudar: (s: Simulacao) => void }
-
-export function Resultado({ sim, aoMudar }: Props) {
+export function Resultado({ sim }: { sim: Simulacao }) {
   const { id, nicho, campos } = sim
-  const recebida = foiRecebida(sim)
   const entrada = entradaDosCampos(nicho, campos)
   const r = entrada.ok ? formarPreco(entrada.valor) : entrada
   if (!entrada.ok || !r.ok) {
@@ -85,7 +78,7 @@ export function Resultado({ sim, aoMudar }: Props) {
         texto="Faltam dados ou algum valor precisa de correção."
       >
         <a href={enderecos.dados(id)} className={classesBotao('claro')}>
-          {recebida ? 'Ver os dados' : 'Voltar aos dados'}
+          Voltar aos dados
         </a>
       </Vazio>
     )
@@ -94,14 +87,8 @@ export function Resultado({ sim, aoMudar }: Props) {
   const m = p.memoria
   return (
     <>
-      <Impressao autor={sim.autor} recebida={recebida} />
+      <Impressao />
       <Titulo nicho={nicho}>{campos.produto.trim() || 'Preço de venda'}</Titulo>
-      {recebida && (
-        <p className="mt-3 inline-flex rounded-full bg-marca-clara px-3 py-1 text-sm font-bold text-marca">
-          {sim.autor ? `Recebida de ${sim.autor}` : 'Recebida sem nome'}
-        </p>
-      )}
-      <Enunciado sim={sim} />
       <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="grid min-w-0 grid-cols-1 gap-4">
           <Etiqueta>
@@ -117,11 +104,13 @@ export function Resultado({ sim, aoMudar }: Props) {
             <SubTitulo>Para onde vai o dinheiro</SubTitulo>
             <TabelaMemoria memoria={m} />
           </Painel>
-          {[...p.avisos, ...avisosDosDados(nicho, campos, ANO, m.precoAoCliente)].map((a) => (
-            <Aviso key={a.codigo} tipo="aviso">
-              {a.mensagem}
-            </Aviso>
-          ))}
+          {[...p.avisos, ...avisosDosDados(nicho, campos, anoAtual(), m.precoAoCliente)].map(
+            (a) => (
+              <Aviso key={a.codigo} tipo="aviso">
+                {a.mensagem}
+              </Aviso>
+            ),
+          )}
           <Equilibrio
             custos={custosFixosDoMes(nicho, campos)}
             informados={lerBR(campos.custos_fixos_mes)}
@@ -136,14 +125,6 @@ export function Resultado({ sim, aoMudar }: Props) {
         </div>
       </div>
       <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap print:hidden">
-        <Compartilhar
-          nicho={nicho}
-          campos={campos}
-          memoria={m}
-          desafio={sim.gabarito ? undefined : sim.desafio}
-          feitaEm={sim.feitaEm ?? sim.atualizadaEm}
-        />
-        {podeVirarDesafio(sim) && <MandarDesafio sim={sim} aoMudar={aoMudar} />}
         <a
           href={enderecos.comparar(sim.base ?? id, sim.base ? id : undefined)}
           className={classesBotao('secundario')}
@@ -152,8 +133,8 @@ export function Resultado({ sim, aoMudar }: Props) {
           {sim.base ? 'Comparar com a original' : 'Comparar cenários'}
         </a>
         <a href={enderecos.dados(id)} className={classesBotao('secundario')}>
-          <Icone nome={recebida ? 'abrir' : 'editar'} className="size-5" />
-          {recebida ? 'Ver os dados' : 'Mudar os dados'}
+          <Icone nome="editar" className="size-5" />
+          Mudar os dados
         </a>
         <Botao estilo="secundario" onClick={() => window.print()}>
           <Icone nome="imprimir" className="size-5" />
@@ -259,6 +240,9 @@ function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado:
       ? null
       : analisarPreco(comCustoFixoEmReais(entrada, calculado), lerBR(texto) ?? '')
   const minimo = precoMinimo(entrada, calculado)
+  // no próprio preço mínimo, o centavo que sobra é só do arredondamento das parcelas
+  const empata =
+    teste?.ok === true && minimo.ok && teste.valor.memoria.precoAoCliente.equals(minimo.valor)
   return (
     // na folha não dá para digitar: fica só na tela
     <Painel className="print:hidden">
@@ -294,7 +278,7 @@ function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado:
         {teste && !teste.ok && (
           <p className="mt-3 font-bold text-erro">{teste.erros[0]?.mensagem}</p>
         )}
-        {teste?.ok && <RespostaDoTeste memoria={teste.valor.memoria} />}
+        {teste?.ok && <RespostaDoTeste memoria={teste.valor.memoria} empata={empata} />}
       </div>
       {minimo.ok && (
         <p className="mt-3">
@@ -311,8 +295,9 @@ function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado:
   )
 }
 
-function RespostaDoTeste({ memoria: m }: { memoria: Memoria }) {
-  if (m.situacao === 'prejuizo') {
+function RespostaDoTeste({ memoria: m, empata }: { memoria: Memoria; empata: boolean }) {
+  const equilibrio = empata || m.situacao === 'equilibrio'
+  if (!equilibrio && m.situacao === 'prejuizo') {
     return (
       <div className="mt-3 rounded-xl bg-erro p-4 text-white">
         <p className="text-xl font-extrabold">Prejuízo de {reais(m.lucro.abs())}</p>
@@ -323,34 +308,35 @@ function RespostaDoTeste({ memoria: m }: { memoria: Memoria }) {
   return (
     <div className="mt-3 rounded-xl bg-lucro p-4">
       <p className="text-xl font-extrabold">
-        {m.situacao === 'equilibrio' ? 'Nem lucro nem prejuízo' : `Lucro de ${reais(m.lucro)}`}
+        {equilibrio ? 'Nem lucro nem prejuízo' : `Lucro de ${reais(m.lucro)}`}
       </p>
-      <p>Margem de {porcento(m.margemLucro, 1)} sobre o preço</p>
+      <p>Margem de {porcento(equilibrio ? ZERO : m.margemLucro, 1)} sobre o preço</p>
     </div>
   )
 }
 
 function Conta({ formado: p }: { formado: PrecoFormado }) {
-  // mostra casas a mais só quando o custo não é exato em centavos, para a
-  // divisão feita na calculadora do aluno bater com o preço
-  const custo = custoDaConta(p.custoTotal, p.markupDivisor)
+  // mostra casas a mais só quando fazem falta, para a divisão feita na
+  // calculadora do aluno bater com o preço
+  const { custo, casas } = contaDaCalculadora(p.custoTotal, p.markupDivisor)
   const percentuais = UM.minus(p.markupDivisor)
+  const divisor = enxuto(p.markupDivisor, casas)
   return (
     <Painel>
       <SubTitulo>A conta</SubTitulo>
       <ol className="mt-3 grid gap-4">
         <Passo numero={1} titulo="Some os percentuais do preço">
-          {porcento(percentuais, 4)}
+          {porcento(percentuais, casas - 2)}
         </Passo>
         <Passo numero={2} titulo="Tire de 1 para achar o markup divisor">
-          1 − {enxuto(percentuais, 6)} = {enxuto(p.markupDivisor, 6)}
+          1 − {enxuto(percentuais, casas)} = {divisor}
         </Passo>
         <Passo numero={3} titulo="Divida o custo pelo divisor" />
       </ol>
       <div className="mt-3 flex flex-col items-center gap-1 text-center sm:flex-row sm:gap-2">
         <Termo nome="Custo">{custo}</Termo>
         <span className="text-2xl font-extrabold text-marca">÷</span>
-        <Termo nome="Divisor">{enxuto(p.markupDivisor, 6)}</Termo>
+        <Termo nome="Divisor">{divisor}</Termo>
         <span className="text-2xl font-extrabold text-marca">=</span>
         <Termo nome="Preço" cheio>
           {reais(p.memoria.preco)}
