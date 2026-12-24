@@ -421,3 +421,38 @@ test('valor inserido pelo teclado do celular é lido como o colado', async ({ pa
   await page.keyboard.insertText('10\n20')
   await expect(quantidade).toHaveValue('10; 20')
 })
+
+test('teclado que compõe o texto: valor de uma vez, ou tecla a tecla', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'a composição passo a passo só se simula no Chrome')
+  await page.goto('/#/nova/comercio_varejo')
+  const cdp = await page.context().newCDPSession(page)
+  const compor = (text: string) =>
+    cdp.send('Input.imeSetComposition', {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    })
+  const preco = page.locator('#preco_unitario')
+  for (const [passos, fica] of [
+    [['5,899'], '5,899'],
+    [['-50'], '-50'],
+    [['1', '12', '12,', '12,5', '12,50'], '12,50'],
+    [['4', '45'], '45,00'],
+  ] as const) {
+    await preco.fill('')
+    await preco.focus()
+    for (const p of passos) await compor(p)
+    await page.keyboard.insertText(passos.at(-1)!)
+    await preco.blur()
+    await expect(preco).toHaveValue(fica)
+  }
+  const quantidade = page.locator('#quantidade_comprada')
+  await quantidade.fill('')
+  await quantidade.focus()
+  for (const p of ['1', '1 ', '1 0', '1 00', '1 000']) await compor(p)
+  await page.keyboard.insertText('1 000')
+  await expect(quantidade).toHaveValue('1 000')
+})
