@@ -324,6 +324,7 @@ Os testes ficam ao lado de cada arquivo do motor (`preco.test.ts`).
 - [x] Aula em slides do comércio, na tela e em PPTX
 - [x] Aulas da gastronomia, beleza e serviços
 - [x] Casos de TI, segurança do trabalho, design e manutenção em serviços
+- [x] Casos dos cursos do Senac: pedicure, sobrancelhas, maquiagem, penteado, massagem, depilação, podologia, cuidador de idosos, costura e elétrica
 - [x] Área Turismo e Eventos, com aula e três casos
 - [ ] Turismo e Eventos testado com uma turma
 

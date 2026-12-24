@@ -16,7 +16,7 @@ export const NICHOS = {
   },
   beleza_estetica: {
     nome: 'Beleza',
-    exemplo: 'Salão, barbearia, estética',
+    exemplo: 'Salão, estética, massagem',
     custo: 'Custo do atendimento',
     documento: 'Ficha de atendimento',
     etapas: ['Atendimento', 'Custo fixo', 'Venda', 'Lucro'],

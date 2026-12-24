@@ -14,7 +14,8 @@ export function Area({ nicho }: { nicho: Nicho }) {
   const capa = aula?.slides[0]
   const casos = casosDoNicho(nicho)
   // com muitos casos, a lista numa coluna só abriria um vazio no meio dos vizinhos:
-  // em tela larga ela ganha duas colunas; na média, fica ao lado dos dois empilhados
+  // em tela larga ela ganha duas colunas, e a capa e a etiqueta crescem com ela;
+  // na média, fica ao lado dos dois empilhados
   const muitos = casos.length > 4
   const colunas = !aula
     ? 'lg:grid-cols-2'
@@ -34,7 +35,7 @@ export function Area({ nicho }: { nicho: Nicho }) {
               href={enderecos.aula(nicho)}
               tabIndex={-1}
               aria-hidden
-              className="relative mt-4 flex aspect-video flex-col justify-center overflow-hidden rounded-xl bg-marca p-5 text-white max-lg:max-w-md"
+              className={`relative mt-4 flex aspect-video flex-col justify-center overflow-hidden rounded-xl bg-marca p-5 text-white max-lg:max-w-md ${muitos ? 'xl:aspect-auto xl:flex-1' : ''}`}
             >
               <Icone
                 nome={nicho}
@@ -87,8 +88,13 @@ export function Area({ nicho }: { nicho: Nicho }) {
         <Caminho titulo="Simular" texto="Com um produto ou serviço seu.">
           {/* a etiqueta tem a altura da capa da aula, e os dois botões também se repetem:
               as colunas ficam com o mesmo peso, sem vazio no meio */}
-          <div aria-hidden className="etiqueta-base mt-4 max-lg:max-w-md">
-            <div className="etiqueta flex items-center max-lg:h-44 lg:aspect-video justify-between bg-marca pr-7 pl-6 text-5xl font-extrabold text-white lg:text-6xl">
+          <div
+            aria-hidden
+            className={`etiqueta-base mt-4 max-lg:max-w-md ${muitos ? 'xl:flex-1' : ''}`}
+          >
+            <div
+              className={`etiqueta flex items-center max-lg:h-44 lg:aspect-video justify-between bg-marca pr-7 pl-6 text-5xl font-extrabold text-white lg:text-6xl ${muitos ? 'xl:aspect-auto xl:h-full' : ''}`}
+            >
               R$ ?
               <span className="size-8 rounded-full bg-white ring-4 ring-marca-escura" />
             </div>

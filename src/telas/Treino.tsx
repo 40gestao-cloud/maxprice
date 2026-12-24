@@ -37,12 +37,16 @@ import {
   lerProgresso,
   type Placar,
 } from '../lib/treino'
-import { IDS_NICHOS, NICHOS } from '../simulacao/nichos'
+import { IDS_NICHOS, type Nicho, NICHOS } from '../simulacao/nichos'
 
 const PASSOS: IdPasso[] = ['custo', 'percentuais', 'divisor', 'preco', 'lucro']
 
 /** Da área com menos casos à que tem mais; no empate, a ordem de sempre. */
 const AREAS = [...IDS_NICHOS].sort((a, b) => casosDoNicho(a).length - casosDoNicho(b).length)
+const temMuitos = (n: Nicho) => casosDoNicho(n).length > 3
+/** Com um número ímpar de áreas pequenas, a última ficaria sozinha na linha. */
+const PEQUENAS = AREAS.filter((n) => !temMuitos(n))
+const SOZINHA = PEQUENAS.length % 2 === 1 ? PEQUENAS.at(-1) : undefined
 
 export function Casos() {
   const [progresso, setProgresso] = useState(lerProgresso)
@@ -129,19 +133,19 @@ export function Casos() {
         </Confirmar>
       )}
 
-      {/* em tela larga, duas áreas por linha; a que tem mais casos vem por último e ocupa
-          a largura toda, para nenhuma deixar um vazio do lado */}
+      {/* em tela larga, duas áreas por linha; as que têm mais casos vêm por último e ocupam
+          a largura toda, como a que sobrar sem par, para nenhuma deixar um vazio do lado */}
       <div className="mt-8 grid gap-8 min-[1400px]:grid-cols-2">
         {AREAS.map((n) => {
           const casos = casosDoNicho(n)
           const daArea = casos.filter((c) => progresso[c.id]).length
-          const muitos = casos.length > 3
+          const muitos = temMuitos(n)
           return (
             <section
               key={n}
               data-nicho={n}
               aria-labelledby={`area-${n}`}
-              className={muitos ? 'min-[1400px]:col-span-2' : undefined}
+              className={muitos || n === SOZINHA ? 'min-[1400px]:col-span-2' : undefined}
             >
               <div className="flex items-center gap-3">
                 <span className="rounded-xl bg-marca p-2 text-white">

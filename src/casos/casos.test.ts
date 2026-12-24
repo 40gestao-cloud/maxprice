@@ -21,6 +21,14 @@ const GABARITO: Record<string, [string, string, string]> = {
   corte: ['23.00', '30', '32.86'],
   coloracao: ['112.35', '38', '181.21'],
   manicure: ['23.20', '20', '29.00'],
+  pedicure: ['30.90', '34', '46.82'],
+  sobrancelha: ['26.10', '32', '38.38'],
+  maquiagem: ['84.50', '35', '130.00'],
+  penteado: ['78.00', '38', '125.81'],
+  // 2 + 1,50 + 45 + 40: a estrutura custa 3.520 ÷ 110 h = 32 por hora
+  massagem: ['88.50', '29', '124.65'],
+  depilacao: ['49.50', '37', '78.57'],
+  podologia: ['64.70', '35', '99.54'],
   computador: ['115.00', '29', '161.97'],
   consultoria: ['1010.00', '35', '1553.85'],
   treinamento: ['660.00', '40', '1100.00'],
@@ -28,6 +36,9 @@ const GABARITO: Record<string, [string, string, string]> = {
   riscos: ['495.00', '34', '750.00'],
   marca: ['1160.00', '38', '1870.97'],
   pintura: ['507.00', '23', '658.44'],
+  cuidador: ['236.00', '21', '298.73'],
+  barra: ['18.50', '23', '24.03'],
+  eletrica: ['333.00', '32', '489.71'],
   // 36 + 24 + 100 · 45 + 15 + 27 + 15 · 15 + 20 + 35 + 5 + 3
   pousada: ['160.00', '32', '235.29'],
   barco: ['102.00', '36', '159.38'],
@@ -135,6 +146,19 @@ describe('dois enganos com o mesmo número', () => {
 })
 
 describe('em todos os casos', () => {
+  // nestes, dois enganos já davam o mesmo número, e o app mostra os dois
+  const COM_DOIS = ['batata', 'bolo', 'suporte', 'junina']
+  it.each(CASOS.filter((c) => !COM_DOIS.includes(c.id)))(
+    '$id: cada engano dá um número só dele',
+    ({ nicho, campos }) => {
+      for (const p of passosDoCaso(nicho, campos)) {
+        for (const e of p.erros) {
+          const a = avaliar(p, e.valor.toFixed(4).replace('.', ','))
+          expect(a, `${p.id}: ${e.codigo}`).toHaveProperty('mensagem', e.mensagem)
+        }
+      }
+    },
+  )
   it.each(CASOS)('$id: aceita o certo e nunca um engano conhecido', ({ nicho, campos }) => {
     for (const p of passosDoCaso(nicho, campos)) {
       expect(avaliar(p, p.certo.toString().replace('.', ','))).toEqual({ certo: true })
