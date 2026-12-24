@@ -81,8 +81,9 @@ export const enxuto = (valor: Decimal, casas: number): string => {
  * "45000" → "45.000" · "45000,5" → "45.000,5" · ",5" → "0,5"
  * Os pontos que chegam aqui são os de milhar já postos, por isso saem:
  * o ponto que a pessoa digita vira vírgula antes (ver useCampoDeReais).
+ * `casas`: um valor colado com casas demais é editado sem perder nenhuma.
  */
-export function digitarReais(texto: string): string {
+export function digitarReais(texto: string, casas = 2): string {
   const limpo = texto.replace(/[^\d,]/g, '')
   const virgula = limpo.indexOf(',')
   let inteiro = (virgula < 0 ? limpo : limpo.slice(0, virgula)).replace(/^0+(?=\d)/, '')
@@ -92,7 +93,7 @@ export function digitarReais(texto: string): string {
       : limpo
           .slice(virgula + 1)
           .replaceAll(',', '')
-          .slice(0, 2)
+          .slice(0, casas)
   if (centavos !== null && inteiro === '') inteiro = '0'
   return `${milhares(inteiro)}${centavos === null ? '' : `,${centavos}`}`
 }
@@ -143,9 +144,7 @@ export function lerColado(texto: string): string | null {
   const lido = lerBR(emIngles ? t.replaceAll(',', '') : t)
   if (lido === null || lido.startsWith('-')) return null
   const comVirgula = lido.replace('.', ',')
-  if (!passaDosCentavos(comVirgula)) return digitarReais(comVirgula)
-  const [inteiro = '', casas] = comVirgula.split(',')
-  return `${digitarReais(inteiro)},${casas}`
+  return digitarReais(comVirgula, passaDosCentavos(comVirgula) ? Infinity : 2)
 }
 
 /** Quantos algarismos e vírgulas há antes da posição: é isso que o cursor guarda. */

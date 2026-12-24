@@ -383,3 +383,41 @@ test('limpar o aparelho apaga também o treino aberto em outras abas', async ({ 
   await inicio.goto('/#/treino/cafe')
   await expect(inicio.getByText('Passo 1 de 5')).toBeAttached()
 })
+
+test('valor inserido pelo teclado do celular é lido como o colado', async ({ page }) => {
+  await page.goto('/#/nova/comercio_varejo')
+  const preco = page.locator('#preco_unitario')
+  for (const [texto, fica] of [
+    ['5,899', '5,899'],
+    ['1,234.56', '1.234,56'],
+    ['-50', '-50'],
+    ['10 20', '10; 20'],
+    ['1.500', '1.500,00'],
+    ['R$ 1.234,56', '1.234,56'],
+    ['.5', '0,50'],
+    ['12', '12,00'],
+  ] as const) {
+    await preco.fill('')
+    await preco.focus()
+    // uma inserção só, sem o evento de colar
+    await page.keyboard.insertText(texto)
+    await preco.blur()
+    await expect(preco).toHaveValue(fica)
+  }
+  // mexer num valor com casas demais não corta nenhuma
+  await preco.fill('')
+  await preco.focus()
+  await page.keyboard.insertText('5,899')
+  await page.keyboard.press('Home')
+  await page.keyboard.type('6')
+  await expect(preco).toHaveValue('65,899')
+  await page.keyboard.press('End')
+  await page.keyboard.press('Backspace')
+  await expect(preco).toHaveValue('65,89')
+
+  const quantidade = page.locator('#quantidade_comprada')
+  await quantidade.fill('')
+  await quantidade.focus()
+  await page.keyboard.insertText('10\n20')
+  await expect(quantidade).toHaveValue('10; 20')
+})

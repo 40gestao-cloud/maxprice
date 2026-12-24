@@ -15,7 +15,7 @@ import {
 } from '../componentes/base'
 import { Etiqueta } from '../componentes/Etiqueta'
 import { FichaDoCaso } from '../componentes/FichaDoCaso'
-import { aoColarNumero, useCampoDeReais } from '../componentes/useCampoDeReais'
+import { aoColarNumero, lerMudanca, useCampoDeReais } from '../componentes/useCampoDeReais'
 import { Icone } from '../componentes/Icone'
 import { type Caso, CASOS, casosDoNicho } from '../casos/casos'
 import { casoDoTreino, novaSemente } from '../casos/variar'
@@ -386,7 +386,7 @@ function Exercicio({ caso }: { caso: Caso }) {
                   <input
                     id="resposta"
                     value={texto}
-                    onChange={(e) => setTexto(e.target.value)}
+                    onChange={(e) => setTexto(lerMudanca(e))}
                     onPaste={aoColarNumero(texto, setTexto)}
                     inputMode="decimal"
                     autoComplete="off"

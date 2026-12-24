@@ -773,8 +773,10 @@ function conferir(def: DefCampo, texto: string): string | null {
   if (def.tipo === 'quantidade' && def.inteiro && v && !v.isInteger()) {
     return `${def.rotulo}: use um número inteiro.`
   }
-  if (def.tipo === 'reais' && passaDosCentavos(texto)) return `${def.rotulo}: ${CENTAVOS_DEMAIS}`
-  return leitor.erros[0]?.mensagem ?? null
+  if (leitor.erros[0]) return leitor.erros[0].mensagem
+  return def.tipo === 'reais' && passaDosCentavos(texto)
+    ? `${def.rotulo}: ${CENTAVOS_DEMAIS}`
+    : null
 }
 
 export function errosDosCampos(n: Nicho, etapa: number, c: Campos): Erros {
