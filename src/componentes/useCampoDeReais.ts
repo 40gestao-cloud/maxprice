@@ -32,6 +32,30 @@ const comOColado = (valor: string, inicio: number, fim: number, colado: string) 
   `${valor.slice(0, inicio)}${colado}${valor.slice(fim)}`.slice(0, MAXIMO_COLADO)
 
 /**
+ * O trecho que entrou de uma vez sem o "colar": a sugestão do teclado do celular com o
+ * que foi copiado, ou um valor arrastado. Tecla a tecla, ou texto ainda em composição, é null.
+ */
+function trechoInserido(e: ChangeEvent<HTMLInputElement>) {
+  const { inputType, data, isComposing } = e.nativeEvent as InputEvent
+  if (isComposing || !data || data.trim().length < 2) return null
+  if (!/^insert(Text|FromDrop|ReplacementText)$/.test(inputType ?? '')) return null
+  // o campo tira a quebra de linha; `data` ainda tem
+  const noCampo = data.replace(/[\r\n]/g, '')
+  const fim = e.target.selectionEnd ?? e.target.value.length
+  // valor arrastado fica selecionado: o fim é o do trecho, nos dois casos
+  const inicio = fim - noCampo.length
+  if (inicio < 0 || e.target.value.slice(inicio, fim) !== noCampo) return null
+  return { texto: data.trim(), inicio, fim }
+}
+
+/** O que mudou num campo de quantidade ou percentual, com dois números sempre à vista. */
+export function lerMudanca(e: ChangeEvent<HTMLInputElement>): string {
+  const t = trechoInserido(e)
+  if (!t || !saoDoisNumeros(t.texto)) return e.target.value
+  return comOColado(e.target.value, t.inicio, t.fim, separarNumeros(t.texto))
+}
+
+/**
  * Colar num campo de quantidade ou percentual. O navegador tira a quebra de linha,
  * e duas células da planilha ("10" e "20") virariam 1020.
  */
@@ -87,7 +111,8 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
   }
 
   const trocar = (bruto: string, posicao: number) => {
-    const novo = digitarReais(bruto)
+    // colado com casas demais: mexer nele também não corta nenhuma sem avisar
+    const novo = digitarReais(bruto, passaDosCentavos(valor) ? Infinity : 2)
     // passou do tamanho: a tecla não entra, como num campo cheio
     if (!cabeEmReais(novo) && novo.length >= valor.length) {
       cursor.current = Math.max(0, posicao - (bruto.length - valor.length))
@@ -97,9 +122,30 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
     aoMudar(novo)
   }
 
+  /** Um valor inteiro, colado ou inserido de uma vez, no lugar de `inicio` a `fim` de `base`. */
+  const inserir = (base: string, inicio: number, fim: number, texto: string) => {
+    esquecerPonto()
+    const colado = lerColado(texto)
+    if (colado === null) {
+      // não dá para usar: fica à vista como veio, e a conta aponta o erro
+      if (texto !== '') aoMudar(comOColado(base, inicio, fim, separarNumeros(texto)))
+      return
+    }
+    if (passaDosCentavos(colado) && cabeEmReais(colado)) {
+      // "5,899": cortar a terceira casa daria outro preço; fica inteiro, e a conta aponta o erro
+      return aoMudar(comOColado(base, inicio, fim, colado))
+    }
+    trocar(`${base.slice(0, inicio)}${colado}${base.slice(fim)}`, inicio + colado.length)
+  }
+
   return {
     ref,
     onChange: (e) => {
+      const trecho = trechoInserido(e)
+      // ".5" depois de "12" continua o número: segue como digitação
+      if (trecho && !/^[.,]/.test(trecho.texto)) {
+        return inserir(e.target.value, trecho.inicio, trecho.fim, trecho.texto)
+      }
       let bruto = e.target.value
       let posicao = e.target.selectionStart ?? bruto.length
       const ev = e.nativeEvent as InputEvent
@@ -136,22 +182,11 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
     },
     onPaste: (e) => {
       const texto = e.clipboardData.getData('text').trim()
-      const colado = lerColado(texto)
       e.preventDefault()
-      esquecerPonto()
       const el = e.currentTarget
       const inicio = el.selectionStart ?? valor.length
       const fim = el.selectionEnd ?? inicio
-      if (colado === null) {
-        // não dá para usar: fica à vista como veio, e a conta aponta o erro
-        if (texto !== '') aoMudar(comOColado(valor, inicio, fim, separarNumeros(texto)))
-        return
-      }
-      if (passaDosCentavos(colado) && cabeEmReais(colado)) {
-        // "5,899": cortar a terceira casa daria outro preço; fica inteiro, e a conta aponta o erro
-        return aoMudar(comOColado(valor, inicio, fim, colado))
-      }
-      trocar(`${valor.slice(0, inicio)}${colado}${valor.slice(fim)}`, inicio + colado.length)
+      inserir(valor, inicio, fim, texto)
     },
     // valor salvo antes desta formatação ("12.5") passa a ser editado sem mudar de sentido
     onFocus: () => {
