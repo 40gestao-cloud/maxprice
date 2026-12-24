@@ -41,6 +41,8 @@ export function Simulador({ id, etapa }: Props) {
   const [sumiu, setSumiu] = useState(false)
   const [semAcesso, setSemAcesso] = useState(false)
   const [semSalvar, setSemSalvar] = useState(false)
+  // o ano muda os avisos e o imposto: quem volta em janeiro vê os de janeiro
+  const [, setAno] = useState(() => new Date().getFullYear())
   const fila = useRef<Promise<unknown>>(Promise.resolve())
   const naEtapa = etapa !== null
 
@@ -64,7 +66,8 @@ export function Simulador({ id, etapa }: Props) {
     // recusou, e a pessoa precisa saber
     const naoFicou = () => !jaGuardada.current && !naEtapa && setSemSalvar(true)
     const lerDepoisDaFila = () => fila.current.then(() => lerGuardada(id))
-    const reler = () =>
+    const reler = () => {
+      setAno(new Date().getFullYear())
       void lerDepoisDaFila().then(
         (g) => {
           if (!g) return jaGuardada.current ? setSumiu(true) : naoFicou()
@@ -76,6 +79,7 @@ export function Simulador({ id, etapa }: Props) {
           naoFicou()
         },
       )
+    }
     reler()
     return aoMudarEmOutraAba(reler)
   }, [id, naEtapa])
@@ -97,7 +101,9 @@ export function Simulador({ id, etapa }: Props) {
   if (!sim) return semAcesso ? <SemAcesso /> : null
 
   const mudar = (campos: Campos) => {
-    const nova = { ...sim, campos, atualizadaEm: Date.now() }
+    // sempre depois da anterior, mesmo se o relógio do aparelho foi atrasado: é por
+    // esta data que as outras abas sabem qual gravação é a mais nova
+    const nova = { ...sim, campos, atualizadaEm: Math.max(Date.now(), sim.atualizadaEm + 1) }
     setSim(nova)
     // em fila: a última digitação é sempre a última gravação
     fila.current = fila.current

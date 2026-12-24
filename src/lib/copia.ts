@@ -3,7 +3,7 @@
 // sem a pessoa baixar o arquivo; e o que entra é conferido campo a campo.
 import { ehNicho } from '../simulacao/nichos'
 import { limparCampos } from './limpar'
-import { type Simulacao, VISITANTE } from './simulacoes'
+import { dataServe, type Simulacao, VISITANTE } from './simulacoes'
 import { limparProgresso, type Progresso } from './treino'
 
 const APP = 'maxprice'
@@ -35,8 +35,7 @@ export const nomeDoArquivo = (agora = new Date()) =>
 
 const texto = (v: unknown, maximo: number) =>
   typeof v === 'string' && v.length > 0 && v.length <= maximo ? v : undefined
-const data = (v: unknown) =>
-  typeof v === 'number' && Number.isFinite(v) && v > 0 && v < 8.64e15 ? v : undefined
+const data = (v: unknown) => (dataServe(v) ? v : undefined)
 
 function lerSimulacao(bruta: unknown): Simulacao | null {
   if (typeof bruta !== 'object' || bruta === null) return null

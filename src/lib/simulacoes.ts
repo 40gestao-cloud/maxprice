@@ -101,6 +101,9 @@ function itemInteiro(bruto: unknown): Item {
   return item
 }
 
+/** Data que o calendário consegue escrever: além disso, mostrá-la dá erro. */
+export const dataServe = (v: unknown): v is number => typeof v === 'number' && v > 0 && v < 8.64e15
+
 /** Um registro estragado fica de fora, em vez de derrubar a tela inteira. */
 function serve(s: unknown): s is Simulacao {
   if (typeof s !== 'object' || s === null) return false
@@ -110,7 +113,7 @@ function serve(s: unknown): s is Simulacao {
     ehNicho(nicho) &&
     typeof campos === 'object' &&
     campos !== null &&
-    Number.isFinite(atualizadaEm)
+    dataServe(atualizadaEm)
   )
 }
 

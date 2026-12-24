@@ -374,6 +374,8 @@ describe('Registro estragado', () => {
       guarda,
     )
     await set('y', null, guarda)
+    // data que não existe no calendário: escrevê-la na tela daria erro
+    await set('x', { ...cafe, id: 'x', dono: 'visitante', atualizadaEm: 9e15 }, guarda)
     render(<Simulacoes />)
     expect(await screen.findByText('Café 500 g')).toBeTruthy()
     expect(await listar()).toHaveLength(1)
@@ -567,5 +569,42 @@ describe('Virada do ano com a página aberta', () => {
     const aviso = (t: string) => t.match(/MEI[^.]*\./)?.[0]
     expect(aviso(antes)).toBeTruthy()
     expect(aviso(depois)).not.toBe(aviso(antes))
+  })
+
+  it('quem volta para a página já aberta vê o ano novo, sem mexer em nada', async () => {
+    const s = await guardada(cafe, {
+      regime: 'mei',
+      metodo_fixo: 'mes',
+      custos_fixos_mes: '900,00',
+      faturamento_mes: '12.000,00',
+    })
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 31) })
+    try {
+      render(<Simulador id={s.id} etapa={null} />)
+      expect(await screen.findByText(/Em 2026, o MEI/)).toBeTruthy()
+      vi.setSystemTime(new Date(2027, 0, 1))
+      fireEvent(document, new Event('visibilitychange'))
+      expect(await screen.findByText(/Em 2027, o MEI/)).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('Relógio do aparelho corrigido', () => {
+  it('a mudança mais nova vale, mesmo com a data da anterior no futuro', async () => {
+    const s = await guardada(cafe)
+    const futuro = Date.now() + 4 * 365 * 86_400_000
+    await salvar({ ...s, atualizadaEm: futuro })
+    // a recém-criada abre da memória: criar outra tira esta de lá
+    novaSimulacao(corte.nicho)
+    render(<Simulador id={s.id} etapa={0} />)
+    fireEvent.change(await screen.findByLabelText(/Nome do produto/), { target: { value: 'Novo' } })
+    // a outra aba só troca o que mostra por uma gravação com data maior
+    await waitFor(async () => {
+      const [gravada] = await listar()
+      expect(gravada!.campos.produto).toBe('Novo')
+      expect(gravada!.atualizadaEm).toBeGreaterThan(futuro)
+    })
   })
 })
