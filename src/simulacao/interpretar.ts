@@ -37,16 +37,17 @@ import {
   vagasParaEmpatar,
   ZERO,
 } from '../core'
-import { lerBR } from '../lib/numeros'
+import { lerBR, passaDosCentavos } from '../lib/numeros'
 import {
   type Campos,
+  CENTAVOS_DEMAIS,
   ehDiaria,
   type Erros,
   errosDosCampos,
   type Item,
   todosOsCampos,
 } from './campos'
-import { cobraPorHora, type Nicho, NICHOS, temEntrega } from './nichos'
+import { cobraPorHora, type Nicho, NICHOS, temEntrega, temItens } from './nichos'
 
 const numero = (t: string) => lerBR(t) ?? ''
 const fracao = (t: string) => {
@@ -317,6 +318,13 @@ export function errosDaEtapa(n: Nicho, etapa: number, c: Campos): Erros {
   const deOutra = (id: string) => todosOsCampos(n).some((d) => d.id === id && d.etapa !== etapa)
   if (r && !r.ok) {
     for (const p of r.erros) if (p.campo && !deOutra(p.campo)) erros[p.campo] ??= p.mensagem
+  }
+  if (etapa === 0 && temItens(n)) {
+    c.itens.forEach((i, k) => {
+      if (passaDosCentavos(i.preco)) {
+        erros[`item${k}_preco`] ??= `${nomeDoItem(i, k)}, preço: ${CENTAVOS_DEMAIS}`
+      }
+    })
   }
   if (etapa === 0 && n === 'gastronomia_alimentacao' && c.itens.every(emBranco)) {
     erros.itens = 'Coloque pelo menos um ingrediente.'

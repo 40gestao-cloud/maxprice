@@ -64,6 +64,7 @@ describe('valor em reais enquanto digita', () => {
     expect(completarReais('')).toBe('')
     expect(completarReais('abc')).toBe('abc')
     expect(completarReais('-5')).toBe('-5')
+    expect(completarReais('5,899')).toBe('5,899')
   })
 
   it('valor colado ou salvo antes é lido como o app lê', () => {
@@ -73,6 +74,7 @@ describe('valor em reais enquanto digita', () => {
     // ponto com três algarismos é milhar, como em todo o app
     expect(paraDigitarReais('1.500')).toBe('1.500')
     expect(paraDigitarReais('45.000,00')).toBe('45.000,00')
+    expect(paraDigitarReais('5,899')).toBe('5,899')
   })
 
   it.each([
@@ -92,6 +94,12 @@ describe('valor em reais enquanto digita', () => {
     ['10\t200,50', null],
     ['R$ 1 234,56', '1.234,56'],
     ['12,50 m2', null],
+    // cortar a terceira casa daria outro número: volta inteiro, e a conta aponta o erro
+    ['5,899', '5,899'],
+    ['0.004', '0,004'],
+    ['1,234', '1,234'],
+    ['R$ 1.234,5678', '1.234,5678'],
+    ['45,500', '45,50'],
     ['abc', null],
     ['', null],
   ])('colado "%s" → %s', (texto, valor) => expect(lerColado(texto)).toBe(valor))

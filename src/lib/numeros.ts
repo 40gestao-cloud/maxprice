@@ -103,29 +103,38 @@ export const algarismosInteiros = (texto: string) =>
   (texto.split(',')[0] ?? '').replace(/\D/g, '').length
 export const cabeEmReais = (texto: string) => algarismosInteiros(texto) <= MAXIMO_DE_ALGARISMOS
 
-/** Ao sair do campo: "45.000" → "45.000,00". Texto que não é número fica como está, para o erro aparecer. */
+/** "5,899": dinheiro só vai até o centavo. "45,500" é 45,50 e serve. */
+export function passaDosCentavos(texto: string): boolean {
+  const lido = lerBR(texto)
+  return lido !== null && new Decimal(lido).decimalPlaces() > 2
+}
+
+/** Ao sair do campo: "45.000" → "45.000,00". O que não é número, ou passa dos centavos, fica como está, para o erro aparecer. */
 export function completarReais(texto: string): string {
   // "12," é quem parou de digitar depois da vírgula
   const lido = lerBR(texto.replace(/,$/, ''))
   if (texto.trim() === '' || lido === null || lido.startsWith('-')) return texto
+  if (passaDosCentavos(texto)) return texto
   return decimalBR(new Decimal(lido), 2)
 }
 
 /**
  * Valor salvo antes desta formatação, como "12.5",
  * no jeito de digitar: lido como o app lê, e não com os pontos jogados fora.
+ * O que passa dos centavos fica como está: cortar daria outro número.
  */
 export function paraDigitarReais(texto: string): string {
   const lido = lerBR(texto)
   if (lido === null || lido.startsWith('-')) return digitarReais(texto)
-  return digitarReais(lido.replace('.', ','))
+  return passaDosCentavos(texto) ? texto : digitarReais(lido.replace('.', ','))
 }
 
 /**
  * O valor que a pessoa colou, no jeito de digitar. Vem escrito de qualquer jeito:
  * "45000.50", "R$ 1.234,56", "12,50/kg" ou "1,234.56", como nas planilhas em inglês.
  * null quando não é um valor que o campo aceite ("-50", "1e3"): jogar fora o que
- * sobra daria outro número sem a pessoa perceber.
+ * sobra daria outro número sem a pessoa perceber. Pelo mesmo motivo, "5,899" volta
+ * com as três casas, para a conta apontar o erro.
  */
 export function lerColado(texto: string): string | null {
   if (saoDoisNumeros(texto)) return null
@@ -133,7 +142,10 @@ export function lerColado(texto: string): string | null {
   const emIngles = /^[1-9]\d{0,2}((,\d{3})+\.\d+|(,\d{3}){2,})$/.test(t)
   const lido = lerBR(emIngles ? t.replaceAll(',', '') : t)
   if (lido === null || lido.startsWith('-')) return null
-  return digitarReais(lido.replace('.', ','))
+  const comVirgula = lido.replace('.', ',')
+  if (!passaDosCentavos(comVirgula)) return digitarReais(comVirgula)
+  const [inteiro = '', casas] = comVirgula.split(',')
+  return `${digitarReais(inteiro)},${casas}`
 }
 
 /** Quantos algarismos e vírgulas há antes da posição: é isso que o cursor guarda. */

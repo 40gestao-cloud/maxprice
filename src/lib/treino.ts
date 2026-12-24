@@ -5,6 +5,30 @@ const CHAVE = 'maxprice:treino'
 /** O caso pela metade: some ao fechar a aba. */
 const CHAVE_ANDAMENTO = 'maxprice:andamento'
 
+/** Conversa entre as abas: cada uma guarda o próprio caso pela metade, que só ela apaga. */
+let canal: BroadcastChannel | null | undefined
+const oCanal = () =>
+  (canal ??=
+    typeof BroadcastChannel === 'function' ? new BroadcastChannel('maxprice:treino') : null)
+
+/** Chama `f` quando o progresso é apagado em outra aba, ou ao limpar o aparelho nela. */
+export function aoApagarEmOutraAba(f: () => void): () => void {
+  const c = oCanal()
+  c?.addEventListener('message', f)
+  return () => c?.removeEventListener('message', f)
+}
+
+/** Ligado ao abrir o app: vale para a aba em qualquer tela, e não só no Treinar. */
+export const vigiarProgressoApagado = () => aoApagarEmOutraAba(apagarAndamento)
+
+function apagarAndamento() {
+  try {
+    sessionStorage.removeItem(CHAVE_ANDAMENTO)
+  } catch {
+    // nada guardado
+  }
+}
+
 /** Melhor placar de cada caso: respostas certas de primeira, de quantas. */
 export type Placar = { acertos: number; total: number }
 export type Progresso = Record<string, Placar>
@@ -52,10 +76,11 @@ export function guardarPlacar(id: string, placar: Placar): 'guardou' | 'jaEstava
 export function apagarProgresso() {
   try {
     localStorage.removeItem(CHAVE)
-    sessionStorage.removeItem(CHAVE_ANDAMENTO)
   } catch {
     // nada guardado
   }
+  apagarAndamento()
+  oCanal()?.postMessage('apagou')
 }
 
 /** Como o passo terminou: de primeira, depois de errar, ou vendo a resposta. */
