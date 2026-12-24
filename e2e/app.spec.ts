@@ -309,3 +309,77 @@ test('turismo: o treino aponta a casa cheia e chega ao fim', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Refazer' })).toBeVisible()
   expect(erros).toEqual([])
 })
+
+test('valor colado com mais de dois centavos fica inteiro e a conta aponta o erro', async ({
+  page,
+}) => {
+  const colar = (id: string, texto: string) =>
+    page.locator(`#${id}`).evaluate((el, t) => {
+      const dados = new DataTransfer()
+      dados.setData('text/plain', t)
+      ;(el as HTMLInputElement).select()
+      const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+      Object.defineProperty(e, 'clipboardData', { value: dados })
+      el.dispatchEvent(e)
+    }, texto)
+  const erro = 'Use no máximo dois algarismos depois da vírgula.'
+  const seguir = page.getByRole('button', { name: 'Continuar' })
+
+  await page.goto('/#/nova/comercio_varejo')
+  const preco = page.locator('#preco_unitario')
+  await preco.focus()
+  await colar('preco_unitario', '5,899')
+  await preco.blur()
+  await expect(preco).toHaveValue('5,899')
+  await seguir.click()
+  await expect(page.getByText(erro)).toBeVisible()
+  // o erro devolve o foco ao campo, e isso também não corta o valor
+  await expect(preco).toHaveValue('5,899')
+  await preco.fill('5,90')
+  await seguir.click()
+  await expect(page).toHaveURL(/\/2$/)
+
+  await page.goto('/#/nova/gastronomia_alimentacao')
+  await page.locator('#item0_preco').focus()
+  await colar('item0_preco', '1,234')
+  await seguir.click()
+  await expect(page.locator('#item0_preco-erro')).toHaveText(erro)
+
+  await simularCafe(page)
+  await page.locator('#teste').focus()
+  await colar('teste', '26,923')
+  await expect(page.getByText(/^Preço: use no máximo dois/)).toBeVisible()
+})
+
+test('limpar o aparelho apaga também o treino aberto em outras abas', async ({ page, context }) => {
+  const caso = await context.newPage()
+  await caso.goto('/#/treino/cafe')
+  await caso.locator('#resposta').fill('14,00')
+  await caso.getByRole('button', { name: 'Conferir' }).click()
+  await expect(caso.getByText('Passo 2 de 5')).toBeAttached()
+  // uma terceira aba com o caso pela metade, mas em outra tela
+  const inicio = await context.newPage()
+  await inicio.goto('/#/treino/cafe')
+  await inicio.locator('#resposta').fill('14,00')
+  await inicio.getByRole('button', { name: 'Conferir' }).click()
+  await expect(inicio.getByText('Passo 2 de 5')).toBeAttached()
+  await inicio.goto('/#/')
+
+  await page.goto('/#/')
+  await page.evaluate(() =>
+    localStorage.setItem('maxprice:treino', JSON.stringify({ cafe: { acertos: 4, total: 5 } })),
+  )
+  const lista = await context.newPage()
+  await lista.goto('/#/treino')
+  await expect(lista.getByText('4 de 5 de primeira')).toBeVisible()
+
+  await page.goto('/#/simulacoes')
+  await page.getByRole('button', { name: 'Limpar este aparelho' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Apagar tudo' }).click()
+  await expect(lista.getByText('4 de 5 de primeira')).toBeHidden()
+  await expect(caso.getByText('Passo 1 de 5')).toBeAttached()
+  await caso.reload()
+  await expect(caso.getByText('Passo 1 de 5')).toBeAttached()
+  await inicio.goto('/#/treino/cafe')
+  await expect(inicio.getByText('Passo 1 de 5')).toBeAttached()
+})

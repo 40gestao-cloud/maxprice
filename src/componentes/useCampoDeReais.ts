@@ -19,6 +19,7 @@ import {
   lerColado,
   marcasAntes,
   paraDigitarReais,
+  passaDosCentavos,
   posicaoDaMarca,
   saoDoisNumeros,
   separarNumeros,
@@ -145,6 +146,10 @@ export function useCampoDeReais(valor: string, aoMudar: (v: string) => void): Pr
         // não dá para usar: fica à vista como veio, e a conta aponta o erro
         if (texto !== '') aoMudar(comOColado(valor, inicio, fim, separarNumeros(texto)))
         return
+      }
+      if (passaDosCentavos(colado) && cabeEmReais(colado)) {
+        // "5,899": cortar a terceira casa daria outro preço; fica inteiro, e a conta aponta o erro
+        return aoMudar(comOColado(valor, inicio, fim, colado))
       }
       trocar(`${valor.slice(0, inicio)}${colado}${valor.slice(fim)}`, inicio + colado.length)
     },

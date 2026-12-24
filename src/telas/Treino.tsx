@@ -23,6 +23,7 @@ import { type Avaliacao, avaliar, type IdPasso, passosDoCaso } from '../casos/di
 import { lerBR } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
 import {
+  aoApagarEmOutraAba,
   apagarProgresso,
   type Fim,
   guardarAndamento,
@@ -41,6 +42,8 @@ const AREAS = [...IDS_NICHOS].sort((a, b) => casosDoNicho(a).length - casosDoNic
 export function Casos() {
   const [progresso, setProgresso] = useState(lerProgresso)
   const [confirmar, setConfirmar] = useState(false)
+  // zerado em outra aba, ou aparelho limpo nela: o placar daqui não vale mais
+  useEffect(() => aoApagarEmOutraAba(() => setProgresso({})), [])
   // o botão que abriu a janela some junto com o placar: o foco vai para o título
   const [zerou, setZerou] = useState(false)
   useEffect(() => {
@@ -294,6 +297,8 @@ function Exercicio({ caso }: { caso: Caso }) {
     setTentativas(0)
     setRetorno(null)
   }
+  // o aparelho foi limpo em outra aba: a próxima pessoa não acha o caso pela metade
+  useEffect(() => aoApagarEmOutraAba(recomecar), [])
 
   return (
     <>

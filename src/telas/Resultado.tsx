@@ -30,12 +30,14 @@ import {
   ehValorLongo,
   enxuto,
   lerBR,
+  passaDosCentavos,
   porcento,
   reais,
 } from '../lib/numeros'
 import { enderecos } from '../lib/rota'
 import type { Simulacao } from '../lib/simulacoes'
 import { avisosDosDados } from '../simulacao/avisos'
+import { CENTAVOS_DEMAIS } from '../simulacao/campos'
 import {
   custosFixosDoMes,
   entradaDosCampos,
@@ -249,8 +251,9 @@ function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado:
   const cheio = calculado.precoAoCliente
   const [texto, setTexto] = useState('')
   const deReais = useCampoDeReais(texto, setTexto)
+  const centavosDemais = passaDosCentavos(texto)
   const teste =
-    texto.trim() === ''
+    texto.trim() === '' || centavosDemais
       ? null
       : analisarPreco(comCustoFixoEmReais(entrada, calculado), lerBR(texto) ?? '')
   const minimo = precoMinimo(entrada, calculado)
@@ -289,6 +292,7 @@ function TestarPreco({ entrada, calculado }: { entrada: EntradaPreco; calculado:
         ))}
       </div>
       <div aria-live="polite">
+        {centavosDemais && <p className="mt-3 font-bold text-erro">Preço: {CENTAVOS_DEMAIS}</p>}
         {teste && !teste.ok && (
           <p className="mt-3 font-bold text-erro">{teste.erros[0]?.mensagem}</p>
         )}

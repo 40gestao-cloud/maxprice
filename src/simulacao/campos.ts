@@ -1,7 +1,7 @@
 // Os campos de cada nicho: rótulos, ajuda, regras e em que etapa ficam.
 // O formulário desenha a partir daqui e a validação também, para nunca divergirem.
 import { Leitor } from '../core'
-import { lerBR } from '../lib/numeros'
+import { lerBR, passaDosCentavos } from '../lib/numeros'
 import { cobraPorHora, type Nicho, temEntrega } from './nichos'
 
 /** Linha de insumo (gastronomia) ou de produto (beleza). Tudo como foi digitado. */
@@ -751,6 +751,9 @@ export const camposDaEtapa = (n: Nicho, etapa: number, c: Campos) =>
 /** Chave = id do campo, ou `item1_preco` para as linhas da lista. */
 export type Erros = Record<string, string | undefined>
 
+/** Só chega aqui colado ou de um arquivo: teclando, a terceira casa não entra. */
+export const CENTAVOS_DEMAIS = 'use no máximo dois algarismos depois da vírgula.'
+
 /** Confere um campo sozinho. Opcional em branco está certo. */
 function conferir(def: DefCampo, texto: string): string | null {
   if (def.tipo === 'texto' || def.tipo === 'escolha') return null
@@ -770,6 +773,7 @@ function conferir(def: DefCampo, texto: string): string | null {
   if (def.tipo === 'quantidade' && def.inteiro && v && !v.isInteger()) {
     return `${def.rotulo}: use um número inteiro.`
   }
+  if (def.tipo === 'reais' && passaDosCentavos(texto)) return `${def.rotulo}: ${CENTAVOS_DEMAIS}`
   return leitor.erros[0]?.mensagem ?? null
 }
 
